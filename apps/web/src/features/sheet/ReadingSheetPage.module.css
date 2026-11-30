@@ -351,7 +351,6 @@
   width: 100%;
   margin-top: 4mm;
   border-collapse: collapse;
-  table-layout: fixed;
 }
 
 .listTable th,
@@ -360,7 +359,8 @@
   border-bottom: 0.5pt solid var(--sheet-rule);
   text-align: left;
   vertical-align: bottom;
-  overflow-wrap: anywhere;
+  /* A word breaks only when it cannot fit its column: « septembre » stays whole. */
+  overflow-wrap: break-word;
 }
 
 .listTable th {
@@ -370,11 +370,11 @@
   border-bottom: 1pt solid var(--sheet-ink);
 }
 
-/* Title the widest; the date, the five stars and the page count as narrow as they read. */
-.listTable th:nth-child(1) { width: 44%; }
-.listTable th:nth-child(2) { width: 24%; }
-.listTable th:nth-child(3) { width: 20%; }
-.listTable th:nth-child(4) { width: 12%; text-align: right; }
+/* The title takes what the date, the five stars and the page count leave: they keep one line. */
+.listTable th:nth-child(1) { width: 100%; }
+.listTable th:not(:first-child),
+.listTable td:nth-child(2) { white-space: nowrap; }
+.listTable th:nth-child(4) { text-align: right; }
 .listTable td:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* A blank row is a line to write on: tall enough for a hand. */
@@ -383,9 +383,12 @@
   break-inside: avoid;
 }
 
-.listTable td:nth-child(3) {
+/* The five stars in one line, sized to their column rather than to the sheet's own rating. */
+.listTable td:nth-child(3),
+.listTable td:nth-child(3) .stars {
   color: var(--sheet-soft);
-  letter-spacing: 0.08em;
+  font-size: 0.85em;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 

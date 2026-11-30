@@ -47,13 +47,13 @@ describe('ReadingListPage (#661)', () => {
     const [, dune, ubik] = within(table).getAllByRole('row');
     const duneCells = within(dune).getAllByRole('cell');
     expect(duneCells[0]).toHaveTextContent('Dune');
-    expect(duneCells[1]).toHaveTextContent('3 février 2025');
+    expect(duneCells[1]).toHaveTextContent('03/02/2025');
     expect(within(duneCells[2]).getByRole('img', { name: 'Note : 4 sur 5' })).toBeInTheDocument();
     expect(duneCells[3]).toHaveTextContent('704');
 
     // A month known alone is printed as such; a missing rating or page count leaves the cell blank.
     const ubikCells = within(ubik).getAllByRole('cell');
-    expect(ubikCells[1]).toHaveTextContent('juin 2025');
+    expect(ubikCells[1]).toHaveTextContent('06/2025');
     expect(within(ubikCells[2]).queryByRole('img')).not.toBeInTheDocument();
     expect(ubikCells[3]).toHaveTextContent('');
   });
