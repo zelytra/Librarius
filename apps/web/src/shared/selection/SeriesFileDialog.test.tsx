@@ -75,6 +75,33 @@ describe('SelectionBar — a series made by hand (#659)', () => {
     expect(picked.stop).toHaveBeenCalled();
   });
 
+  /** Found in the browser: sent at once, two titles both founded the series, and one failed. */
+  test('sends the titles one after the other, so the first founds the series the next ones join', async () => {
+    let inFlight = 0;
+    let most = 0;
+    const posted: string[] = [];
+    server.use(
+      http.get('*/api/library/:id', ({ params }) => HttpResponse.json(ITEMS.find((it) => it.id === params.id))),
+      http.post('*/api/catalog-edits', async ({ request }) => {
+        inFlight += 1;
+        most = Math.max(most, inFlight);
+        posted.push(((await request.json()) as { targetId: string }).targetId);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        inFlight -= 1;
+        return HttpResponse.json({ id: 'e', status: 'APPLIED' }, { status: 201 });
+      }),
+    );
+    const { dialog } = await openDialog(['a', 'b']);
+
+    // A name of its own: the toasts of the tests before stay on screen.
+    await userEvent.type(await dialog.findByLabelText('Nom de la série'), 'En file');
+    await userEvent.click(dialog.getByRole('button', { name: 'Ranger 2 titres' }));
+
+    expect(await screen.findByText('2 titres rangés dans « En file ».')).toBeInTheDocument();
+    expect(posted).toEqual(['ed-a', 'ed-b']);
+    expect(most).toBe(1);
+  });
+
   test('a volume number can be changed or left blank', async () => {
     const posted = serves();
     const { dialog } = await openDialog(['a']);

@@ -141,7 +141,7 @@ import { fileURLToPath } from 'node:url';
  * `initial` comes back down to 199 kB for #663 (2026-11-30), by making that room: the heaviest
  * blocks of `fr.json` read only by a lazy screen left the bundled locale for namespaces their
  * chunks register, the way the FAQ's did — `landing:` (1.4 kB gz of the 21.2 kB file), `stats:`
- * (0.8), `catalogEdit:` (0.8) and `scan:` (0.8). Measured 195.8 kB, from 199.5. `admin` (1.2) was
+ * (0.8), `catalogEdit:` (0.8) and `scan:` (0.8). Measured 195.7 kB, from 199.5. `admin` (1.2) was
  * measured too and stays bundled: with both its languages in the admin chunk, that chunk
  * measured 11.3 kB, over the per-screen `chunk` budget, and loosening that budget for every screen
  * costs more than the 1.2 kB is worth. `settings`, `home`, `achievements`, `goal` and

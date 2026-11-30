@@ -7,7 +7,6 @@ import { activeLanguage } from '../../i18n/languages';
 import { useGetApiStatsReadings, type ReadingSpanDto } from '../../api/generated/librarius';
 import { SheetPrintLayout, Stars, type SheetOptions } from './ReadingSheetPage';
 import { printMargin, sheetSize, type SheetFormat, type SheetTheme } from './readingSheet';
-import { formatDate } from './formatDate';
 import styles from './ReadingSheetPage.module.css';
 import i18n from 'i18next';
 import fr from './readingList.fr.json';
@@ -24,12 +23,16 @@ const BLANK_ROWS: Record<SheetFormat, number> = { A4: 28, A5: 18, A6: 12 };
 /** Five outlined stars on a blank row, to colour in by hand. */
 const BLANK_STARS = '☆'.repeat(5);
 
-/** The finish date as the reader knows it: a day, or a month alone (#651). */
+/**
+ * The finish date as the reader knows it, a day or a month alone (#651), in figures: a column
+ * of a table, narrow on a phone's preview, where « 11 septembre 2025 » broke across lines.
+ */
 function finished(reading: ReadingSpanDto): string {
   if (!reading.finishedAt) return '';
-  if (!reading.finishedMonthOnly) return formatDate(reading.finishedAt) ?? '';
-  return new Intl.DateTimeFormat(activeLanguage(), { month: 'long', year: 'numeric' })
-    .format(new Date(reading.finishedAt));
+  const options: Intl.DateTimeFormatOptions = reading.finishedMonthOnly
+    ? { month: '2-digit', year: 'numeric' }
+    : { day: '2-digit', month: '2-digit', year: 'numeric' };
+  return new Intl.DateTimeFormat(activeLanguage(), options).format(new Date(reading.finishedAt));
 }
 
 /**

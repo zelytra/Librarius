@@ -65,20 +65,24 @@ export function SeriesFileDialog({
     if (!title) return;
     setSending(true);
     setFailed([]);
-    const results = await Promise.allSettled(
-      loaded.map((item) =>
+    // One after the other: the first title founds the series and the next ones join it. Sent
+    // at once, each found no series yet and tried to found it, and all but one failed.
+    const results: PromiseSettledResult<CatalogEditDto>[] = [];
+    for (const item of loaded) {
+      const [result] = await Promise.allSettled([
         postApiCatalogEdits({
           targetType: 'EDITION',
           targetId: item.book?.editionId ?? '',
           fields: { seriesTitle: title, volumeNumber: (volumes[item.id ?? ''] ?? '').trim() },
         }),
-      ),
-    );
+      ]);
+      results.push(result);
+    }
     setSending(false);
     const done = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     const missed = loaded.filter((_, index) => results[index].status === 'rejected');
     // An applied edit changes the library, the series and every screen reading them.
-    if (done.some((e: CatalogEditDto) => e.status === 'APPLIED')) void queryClient.invalidateQueries();
+    if (done.some((e) => e.status === 'APPLIED')) void queryClient.invalidateQueries();
     if (missed.length > 0) {
       setFailed(missed.map((item) => item.book?.title ?? ''));
       return;
