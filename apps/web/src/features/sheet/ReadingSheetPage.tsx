@@ -34,11 +34,15 @@ import styles from './ReadingSheetPage.module.css';
 const BLANK_LINES: Record<SheetFormat, number> = { A4: 6, A5: 4, A6: 3 };
 
 /**
- * The handwriting face of the default theme (#549), fetched by the sheet alone: no other
+ * The handwriting face of each theme written by hand, fetched by the sheet alone: no other
  * screen pays for it, and the stylesheet is not on the app's critical path. Until it arrives,
- * or offline, the system's own handwriting faces stand in (see `--sheet-hand`).
+ * or offline, the system's own handwriting faces stand in (see `--sheet-hand`). Caveat is the
+ * default theme's loose pen (#549); Kalam the classic sheet's upright, tidier hand (#660).
  */
-const HAND_FONT = 'https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap';
+const HAND_FONTS: Partial<Record<SheetTheme, string>> = {
+  handwritten: 'https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap',
+  classic: 'https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap',
+};
 
 function formatDate(value: string | undefined | null): string | null {
   if (!value) return null;
@@ -242,7 +246,7 @@ export function SheetPrintLayout({
     <div className={styles.page}>
       {/* No `precedence`: React would hold the sheet back until the font arrives, and offline
           forever. Unhoisted, the sheet paints at once in the fallback faces. */}
-      {theme === 'handwritten' && <link rel="stylesheet" href={HAND_FONT} />}
+      {HAND_FONTS[theme] && <link rel="stylesheet" href={HAND_FONTS[theme]} />}
       <div className={`sticky-header ${styles.toolbar}`}>
         <button type="button" className={styles.tool} onClick={() => navigate(-1)}>
           <Icon name="arrow_back" size={18} color="currentColor" />

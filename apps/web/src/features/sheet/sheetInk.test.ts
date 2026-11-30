@@ -11,4 +11,9 @@ describe('the reading sheet ink', () => {
   test('gives its headings the sheet ink, not the app theme ink', () => {
     expect(css).toMatch(/\.sheet :is\(h1, h2, h3\)\s*\{[^}]*color:\s*inherit/);
   });
+
+  /** #660: the classic theme writes in Kalam, the system's handwriting faces standing in. */
+  test('writes the classic sheet in a handwriting face', () => {
+    expect(css).toMatch(/\.sheet\[data-theme='classic'\]\s*\{[^}]*--sheet-hand:[^;]*'Kalam'[^;]*cursive;[^}]*--sheet-body: var\(--sheet-hand\)/);
+  });
 });

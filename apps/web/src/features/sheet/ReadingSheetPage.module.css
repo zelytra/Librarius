@@ -414,6 +414,14 @@
   background-position: left calc(var(--rule-gap) - 6px);
 }
 
+/* Classic: the typeset layout and its straight rules, filled in by a tidy, upright hand (#660)
+   rather than the default theme's loose pen. The system faces stand in until Kalam arrives. */
+.sheet[data-theme='classic'] {
+  --sheet-hand: 'Kalam', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  --sheet-body: var(--sheet-hand);
+  --sheet-display: var(--sheet-hand);
+}
+
 /* Notebook: a school exercise book's page — blue ruling and a red margin. */
 .sheet[data-theme='notebook'] {
   --sheet-rule: #9cc0e2;
