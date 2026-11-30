@@ -18,6 +18,7 @@ import { ErrorState, Loading } from '../../shared/ui/states';
 import { toast } from '../../shared/ui/toast';
 import { KINDS } from '../../shared/kinds';
 import styles from './CatalogEdit.module.css';
+import './catalogEditLocale';
 
 type Input = 'text' | 'textarea' | 'number' | 'date' | 'url' | 'series-status' | 'kind';
 
@@ -41,7 +42,7 @@ const EDITION_GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { name: 'genres', input: 'text' },
       { name: 'originalYear', input: 'number' },
       // A run the catalog did not detect is named here, and founded with the book (#659).
-      { name: 'seriesTitle', input: 'text', hint: 'catalogEdit.hints.seriesTitle' },
+      { name: 'seriesTitle', input: 'text', hint: 'catalogEdit:hints.seriesTitle' },
       { name: 'volumeNumber', input: 'number' },
     ],
   },
@@ -66,7 +67,7 @@ const SERIES_GROUPS: { title: string; fields: FieldSpec[] }[] = [
     title: 'series',
     fields: [
       { name: 'title', input: 'text' },
-      { name: 'kind', input: 'kind', hint: 'catalogEdit.hints.seriesKind' },
+      { name: 'kind', input: 'kind', hint: 'catalogEdit:hints.seriesKind' },
       { name: 'originalTitle', input: 'text' },
       { name: 'totalVolumes', input: 'number' },
       { name: 'status', input: 'series-status' },
@@ -89,7 +90,7 @@ export function CatalogEditButton({ targetType, targetId }: { targetType: Catalo
     <>
       <button type="button" className={styles.trigger} onClick={() => setOpen(true)}>
         <Icon name="edit" size={16} color="var(--faint)" />
-        {t('catalogEdit.trigger')}
+        {t('catalogEdit:trigger')}
       </button>
       {open && <EditDialog targetType={targetType} targetId={targetId} onClose={() => setOpen(false)} />}
     </>
@@ -111,13 +112,13 @@ function EditDialog({
   const current = useGetApiCatalogEditsFields(params, { query: { staleTime: 0, gcTime: 0 } });
 
   return (
-    <Modal title={t('catalogEdit.title')} description={t('catalogEdit.description')} onClose={onClose}>
+    <Modal title={t('catalogEdit:title')} description={t('catalogEdit:description')} onClose={onClose}>
       {current.isPending && <Loading />}
-      {current.isError && <ErrorState message={t('catalogEdit.loadError')} onRetry={() => void current.refetch()} />}
+      {current.isError && <ErrorState message={t('catalogEdit:loadError')} onRetry={() => void current.refetch()} />}
       {current.data &&
         (current.data.pendingByMe ? (
           <>
-            <p className={styles.notice}>{t('catalogEdit.alreadyPending')}</p>
+            <p className={styles.notice}>{t('catalogEdit:alreadyPending')}</p>
             <Button variant="secondary" size="block" onClick={onClose}>
               {t('common.close')}
             </Button>
@@ -182,16 +183,16 @@ function EditForm({
       toast.success(
         t(
           edit.appliedByTrust
-            ? 'catalogEdit.done.trusted'
+            ? 'catalogEdit:done.trusted'
             : edit.verification === 'PASSED'
-              ? 'catalogEdit.done.verified'
-              : 'catalogEdit.done.applied',
+              ? 'catalogEdit:done.verified'
+              : 'catalogEdit:done.applied',
         ),
       );
     } else if (edit.verification === 'FAILED') {
-      toast.info(t('catalogEdit.done.unverified'));
+      toast.info(t('catalogEdit:done.unverified'));
     } else {
-      toast.success(t('catalogEdit.done.pending'));
+      toast.success(t('catalogEdit:done.pending'));
     }
   }
 
@@ -211,15 +212,15 @@ function EditForm({
 
   return (
     <form id={formId} className={styles.form} onSubmit={submit} noValidate>
-      {trusted && <p className={styles.trustedNote}>{t('catalogEdit.trustedNote')}</p>}
+      {trusted && <p className={styles.trustedNote}>{t('catalogEdit:trustedNote')}</p>}
       {(isEdition ? EDITION_GROUPS : SERIES_GROUPS).map((group) => (
         <fieldset key={group.title} className={styles.group}>
-          <legend className={styles.legend}>{t(`catalogEdit.groups.${group.title}`)}</legend>
+          <legend className={styles.legend}>{t(`catalogEdit:groups.${group.title}`)}</legend>
           {group.fields.map((field) => (
             <FieldInput
               key={field.name}
               spec={field}
-              label={t(`catalogEdit.fields.${field.name}`)}
+              label={t(`catalogEdit:fields.${field.name}`)}
               value={values[field.name] ?? ''}
               onChange={(value) => setValues((before) => ({ ...before, [field.name]: value }))}
             />
@@ -229,8 +230,8 @@ function EditForm({
 
       {isEdition && (
         <fieldset className={styles.group}>
-          <legend className={styles.legend}>{t('catalogEdit.groups.sale')}</legend>
-          <p className={styles.hint}>{t('catalogEdit.saleHint')}</p>
+          <legend className={styles.legend}>{t('catalogEdit:groups.sale')}</legend>
+          <p className={styles.hint}>{t('catalogEdit:saleHint')}</p>
           {links.map((link, index) => (
             <div key={index} className={styles.linkRow}>
               <input
@@ -238,14 +239,14 @@ function EditForm({
                 inputMode="url"
                 className={styles.input}
                 value={link}
-                placeholder={t('catalogEdit.linkPlaceholder')}
-                aria-label={t('catalogEdit.linkLabel', { n: index + 1 })}
+                placeholder={t('catalogEdit:linkPlaceholder')}
+                aria-label={t('catalogEdit:linkLabel', { n: index + 1 })}
                 onChange={(event) => setLinks((before) => before.map((l, i) => (i === index ? event.target.value : l)))}
               />
               <button
                 type="button"
                 className={styles.remove}
-                aria-label={t('catalogEdit.removeLink', { n: index + 1 })}
+                aria-label={t('catalogEdit:removeLink', { n: index + 1 })}
                 onClick={() => setLinks((before) => before.filter((_, i) => i !== index))}
               >
                 <Icon name="close" size={18} color="var(--ink-soft)" />
@@ -255,7 +256,7 @@ function EditForm({
           {links.length < 8 && (
             <Button type="button" variant="secondary" size="compact" onClick={() => setLinks((before) => [...before, ''])}>
               <Icon name="add" size={16} color="currentColor" />
-              {t('catalogEdit.addLink')}
+              {t('catalogEdit:addLink')}
             </Button>
           )}
         </fieldset>
@@ -263,13 +264,13 @@ function EditForm({
 
       {refused && (
         <p role="alert" className={styles.error}>
-          {t(`catalogEdit.errors.${refused}`)}
+          {t(`catalogEdit:errors.${refused}`)}
         </p>
       )}
 
       <div className={styles.actions}>
         <Button type="submit" variant="primary" size="block" disabled={nothingChanged || isPending}>
-          {t('catalogEdit.submit')}
+          {t('catalogEdit:submit')}
           <Loading size="compact" pending={isPending} />
         </Button>
         <Button type="button" variant="ghost" size="block" onClick={onClose}>
@@ -301,10 +302,10 @@ function FieldInput({
   } else if (spec.input === 'series-status') {
     control = (
       <select id={id} className={styles.input} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{t('catalogEdit.unknown')}</option>
+        <option value="">{t('catalogEdit:unknown')}</option>
         {SERIES_STATUSES.map((status) => (
           <option key={status} value={status}>
-            {t(`catalogEdit.seriesStatus.${status}`)}
+            {t(`catalogEdit:seriesStatus.${status}`)}
           </option>
         ))}
       </select>

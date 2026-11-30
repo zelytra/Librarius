@@ -3,6 +3,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { activeLanguage } from '../../i18n/languages';
 import { useGetApiStatsValue } from '../../api/generated/librarius';
 import styles from './StatsPage.module.css';
+import './statsLocale';
 
 /**
  * What the library and the wishlist are worth (#421), at the publisher's price of a new copy
@@ -24,26 +25,26 @@ export function ValuePanel() {
 
   return (
     <div className={styles.panel}>
-      <div className={styles.panelTitle}>{t('stats.value.title')}</div>
+      <div className={styles.panelTitle}>{t('stats:value.title')}</div>
       <div className={styles.valueRow}>
         <div className={styles.valueCell}>
           <Icon name="collections_bookmark" size={20} color="var(--accent-deep)" />
           <div className={styles.valueAmount}>{money(data.library)}</div>
-          <div className={styles.valueLabel}>{t('stats.value.library')}</div>
+          <div className={styles.valueLabel}>{t('stats:value.library')}</div>
           <div className={styles.valueHint}>
-            {t('stats.value.priced', { priced: data.libraryPriced ?? 0, count: owned })}
+            {t('stats:value.priced', { priced: data.libraryPriced ?? 0, count: owned })}
           </div>
         </div>
         <div className={styles.valueCell}>
           <Icon name="favorite" size={20} color="var(--rose)" />
           <div className={styles.valueAmount}>{money(data.wishlist)}</div>
-          <div className={styles.valueLabel}>{t('stats.value.wishlist')}</div>
+          <div className={styles.valueLabel}>{t('stats:value.wishlist')}</div>
           <div className={styles.valueHint}>
-            {t('stats.value.priced', { priced: data.wishlistPriced ?? 0, count: wishes })}
+            {t('stats:value.priced', { priced: data.wishlistPriced ?? 0, count: wishes })}
           </div>
         </div>
       </div>
-      <p className={styles.panelEmpty}>{t('stats.value.source')}</p>
+      <p className={styles.panelEmpty}>{t('stats:value.source')}</p>
     </div>
   );
 }

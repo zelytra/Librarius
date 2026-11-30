@@ -14,6 +14,7 @@ import { ReadingCalendar } from './ReadingCalendar';
 import { AchievementsPanel } from './AchievementsPanel';
 import { pagesRead } from '../../shared/pagesRead';
 import styles from './StatsPage.module.css';
+import './statsLocale';
 
 /** Bar colours, cycled through in order. */
 const GENRE_BARS = [styles.bar1, styles.bar2, styles.bar3, styles.bar4];
@@ -26,7 +27,7 @@ function StatsContent() {
   if (loading) return <Loading />;
   // A failed call and an empty payload are the same thing here: there is nothing to
   // chart, and retrying is the only useful move.
-  if (!stats) return <ErrorState message={t('stats.unavailable')} onRetry={() => void refetch()} />;
+  if (!stats) return <ErrorState message={t('stats:unavailable')} onRetry={() => void refetch()} />;
 
   const read = stats.read ?? 0;
   const reading = stats.reading ?? 0;
@@ -38,12 +39,12 @@ function StatsContent() {
   const kindGoals = (stats.goals ?? []).filter((g) => (g.target ?? 0) > 0);
 
   const bigStats = [
-    { value: String(read), label: t('stats.cards.read'), icon: 'menu_book', ic: 'var(--success-ink)', tone: styles.tileSage },
+    { value: String(read), label: t('stats:cards.read'), icon: 'menu_book', ic: 'var(--success-ink)', tone: styles.tileSage },
     {
       value: pages.unknown ? '—' : (pages.estimated ? '≈ ' : '') + pages.value.toLocaleString(activeLanguage()),
-      label: t(pages.estimated || pages.unknown ? 'stats.cards.pagesEstimated' : 'stats.cards.pages'), icon: 'auto_stories', ic: 'var(--danger-ink)', tone: styles.tileRose },
-    { value: String(seriesCount), label: t('stats.cards.series'), icon: 'collections_bookmark', ic: 'var(--tint-violet-ink)', tone: styles.tileViolet },
-    { value: String(reading), label: t('stats.cards.reading'), icon: 'local_fire_department', ic: 'var(--warning-ink)', tone: styles.tileClay },
+      label: t(pages.estimated || pages.unknown ? 'stats:cards.pagesEstimated' : 'stats:cards.pages'), icon: 'auto_stories', ic: 'var(--danger-ink)', tone: styles.tileRose },
+    { value: String(seriesCount), label: t('stats:cards.series'), icon: 'collections_bookmark', ic: 'var(--tint-violet-ink)', tone: styles.tileViolet },
+    { value: String(reading), label: t('stats:cards.reading'), icon: 'local_fire_department', ic: 'var(--warning-ink)', tone: styles.tileClay },
   ];
 
   const maxGenre = Math.max(1, ...byGenre.map((g) => g.count ?? 0));
@@ -122,9 +123,9 @@ function StatsContent() {
       <ReadingCalendar />
 
       <div className={styles.panel}>
-        <div className={styles.panelTitle}>{t('stats.favoriteGenres')}</div>
+        <div className={styles.panelTitle}>{t('stats:favoriteGenres')}</div>
         {byGenre.length === 0 ? (
-          <p className={styles.panelEmpty}>{t('stats.noGenres')}</p>
+          <p className={styles.panelEmpty}>{t('stats:noGenres')}</p>
         ) : (
           <div className={styles.genres}>
             {byGenre.map((g, i) => (
@@ -157,7 +158,7 @@ export function StatsPage() {
   const { t } = useTranslation();
   return (
     <Screen>
-      <ScreenTitle className={styles.title}>{t('stats.title')}</ScreenTitle>
+      <ScreenTitle className={styles.title}>{t('stats:title')}</ScreenTitle>
       <LoginGate prompt={t('auth.prompts.stats')}>
         <StatsContent />
       </LoginGate>

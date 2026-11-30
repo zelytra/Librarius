@@ -27,6 +27,7 @@ import {
   type KindGroup,
 } from './timeline';
 import styles from './TimelineSection.module.css';
+import './statsLocale';
 
 /**
  * Reading over time.
@@ -82,13 +83,13 @@ function MonthlyBars({ months, metric, split, caption }: {
   const locale = activeLanguage();
 
   const details = (month: MonthPoint) => {
-    const head = t('stats.timeline.tooltip', {
+    const head = t('stats:timeline.tooltip', {
       month: long[month.month - 1],
       books: month.books,
       pages: month.pages.toLocaleString(locale),
     });
     const kinds = KIND_GROUPS.filter((kind) => month.byKind[kind] > 0)
-      .map((kind) => `${t(`stats.timeline.kinds.${kind}`)} ${month.byKind[kind]}`)
+      .map((kind) => `${t(`stats:timeline.kinds.${kind}`)} ${month.byKind[kind]}`)
       .join(' · ');
     return kinds ? `${head} — ${kinds}` : head;
   };
@@ -141,7 +142,7 @@ function MonthlyBars({ months, metric, split, caption }: {
           {KIND_GROUPS.map((kind) => (
             <span key={kind} className={styles.legendItem}>
               <span className={`${styles.legendDot} ${KIND_FILL[kind]}`} />
-              {t(`stats.timeline.kinds.${kind}`)}
+              {t(`stats:timeline.kinds.${kind}`)}
             </span>
           ))}
         </div>
@@ -225,7 +226,7 @@ function KindTotals({ months }: { months: MonthPoint[] }) {
   })).filter((row) => row.count > 0);
   return (
     <p className={styles.total}>
-      {totals.map((row) => `${t(`stats.timeline.kinds.${row.kind}`)} : ${row.count}`).join(' · ')}
+      {totals.map((row) => `${t(`stats:timeline.kinds.${row.kind}`)} : ${row.count}`).join(' · ')}
     </p>
   );
 }
@@ -250,7 +251,7 @@ function KindGoalChart({ goal, months, year }: { goal: KindGoalDto; months: Mont
         <span className={`${styles.legendDot} ${KIND_FILL[group]}`} aria-hidden="true" />
         <span className={styles.kindGoalTitle}>{t(`goal.kinds.${goal.kind ?? 'BOOK'}`)}</span>
         <span className={styles.kindGoalFigure}>
-          {t('stats.timeline.kindGoalFigure', {
+          {t('stats:timeline.kindGoalFigure', {
             current: reached.toLocaleString(activeLanguage()),
             target: target.toLocaleString(activeLanguage()),
             unit: units(target),
@@ -261,7 +262,7 @@ function KindGoalChart({ goal, months, year }: { goal: KindGoalDto; months: Mont
         values={[0, ...values]}
         target={target}
         tone={group}
-        caption={t('stats.timeline.cumulativeKindLabel', {
+        caption={t('stats:timeline.cumulativeKindLabel', {
           kind: t(`goal.kinds.${goal.kind ?? 'BOOK'}`),
           target,
           unit: units(target),
@@ -317,7 +318,7 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
   if (timeline.isPending) return <Loading />;
   if (timeline.isError || !timeline.data) {
     return (
-      <ErrorState message={t('stats.timeline.unavailable')} onRetry={() => void timeline.refetch()} />
+      <ErrorState message={t('stats:timeline.unavailable')} onRetry={() => void timeline.refetch()} />
     );
   }
 
@@ -344,14 +345,14 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
     <>
       <div className={styles.panel}>
         <div className={styles.panelHead}>
-          <div className={styles.panelTitle}>{t('stats.timeline.title')}</div>
+          <div className={styles.panelTitle}>{t('stats:timeline.title')}</div>
           {/* One year at a time, stepped with arrows (#658): a pill per year scrolled sideways
               on a phone once an imported history ran over a decade. */}
           <div className={styles.yearStepper}>
             <button
               type="button"
               className={styles.yearStep}
-              aria-label={t('stats.timeline.previousYear')}
+              aria-label={t('stats:timeline.previousYear')}
               disabled={older == null}
               onClick={() => setYear(older)}
             >
@@ -361,7 +362,7 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
             <button
               type="button"
               className={styles.yearStep}
-              aria-label={t('stats.timeline.nextYear')}
+              aria-label={t('stats:timeline.nextYear')}
               disabled={newer == null}
               onClick={() => setYear(newer)}
             >
@@ -375,8 +376,8 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
         <div className={styles.controls}>
           <Segmented<Metric>
             options={[
-              { id: 'books', label: t('stats.timeline.metrics.books') },
-              { id: 'pages', label: t('stats.timeline.metrics.pages') },
+              { id: 'books', label: t('stats:timeline.metrics.books') },
+              { id: 'pages', label: t('stats:timeline.metrics.pages') },
             ]}
             value={metric}
             onChange={setMetric}
@@ -384,8 +385,8 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
           {readAnything && (
             <Segmented<'all' | 'byKind'>
               options={[
-                { id: 'all', label: t('stats.timeline.views.all') },
-                { id: 'byKind', label: t('stats.timeline.views.byKind') },
+                { id: 'all', label: t('stats:timeline.views.all') },
+                { id: 'byKind', label: t('stats:timeline.views.byKind') },
               ]}
               value={split ? 'byKind' : 'all'}
               onChange={(id) => setSplit(id === 'byKind')}
@@ -399,11 +400,11 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
               months={months}
               metric={metric}
               split={split}
-              caption={t(`stats.timeline.chartLabel.${metric}`, { year })}
+              caption={t(`stats:timeline.chartLabel.${metric}`, { year })}
             />
             {split && <KindTotals months={months} />}
             <p className={styles.total}>
-              {t('stats.timeline.total', {
+              {t('stats:timeline.total', {
                 books: timeline.data.books ?? 0,
                 pages: (timeline.data.pages ?? 0).toLocaleString(activeLanguage()),
                 year,
@@ -412,31 +413,31 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
             {/* The year's titles in a table, to print (#661). */}
             <Link to={`/sheet/list?year=${year}`} className={styles.printList}>
               <Icon name="print" size={18} color="currentColor" />
-              {t('stats.timeline.printList', { year })}
+              {t('stats:timeline.printList', { year })}
             </Link>
           </>
         ) : (
-          <p className={styles.panelEmpty}>{t('stats.timeline.empty', { year })}</p>
+          <p className={styles.panelEmpty}>{t('stats:timeline.empty', { year })}</p>
         )}
       </div>
 
       {readAnything && (
         <div className={styles.panel}>
-          <div className={styles.panelTitle}>{t('stats.timeline.paceTitle')}</div>
+          <div className={styles.panelTitle}>{t('stats:timeline.paceTitle')}</div>
           <div className={styles.figures}>
             <Figure
               value={pagesPerDay.toLocaleString(activeLanguage(), { maximumFractionDigits: 1 })}
-              label={t('stats.timeline.pagesPerDay')}
+              label={t('stats:timeline.pagesPerDay')}
             />
             {/* Titles a month (#418), where "days per title" needed a start date imported
                 titles never carry and so printed a dash. */}
             <Figure
               value={booksPerMonth.toLocaleString(activeLanguage(), { maximumFractionDigits: 1 })}
-              label={t('stats.timeline.booksPerMonth')}
+              label={t('stats:timeline.booksPerMonth')}
             />
             <Figure
               value={long[(bestMonth?.month ?? 1) - 1]}
-              label={t('stats.timeline.bestMonth', { books: bestMonth?.books ?? 0 })}
+              label={t('stats:timeline.bestMonth', { books: bestMonth?.books ?? 0 })}
             />
           </div>
         </div>
@@ -446,22 +447,22 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
           the kinds — nothing when the year holds no reading or no goal. */}
       {kindGoals.length > 0 && readAnything && (
         <div className={styles.panel}>
-          <div className={styles.panelTitle}>{t('stats.timeline.cumulativeTitle')}</div>
+          <div className={styles.panelTitle}>{t('stats:timeline.cumulativeTitle')}</div>
           <div className={styles.kindGoals}>
             {kindGoals.map((goal) => (
               <KindGoalChart key={goal.kind} goal={goal} months={months} year={year} />
             ))}
           </div>
-          <p className={styles.legend}>{t('stats.timeline.cumulativeLegend')}</p>
+          <p className={styles.legend}>{t('stats:timeline.cumulativeLegend')}</p>
         </div>
       )}
 
       <div className={`${styles.panel} ${styles.panelWide}`}>
         <div className={styles.panelHead}>
-          <div className={styles.panelTitle}>{t('stats.timeline.breakdownTitle')}</div>
+          <div className={styles.panelTitle}>{t('stats:timeline.breakdownTitle')}</div>
           <Segmented<'all' | 'year'>
             options={[
-              { id: 'all', label: t('stats.timeline.scopes.all') },
+              { id: 'all', label: t('stats:timeline.scopes.all') },
               { id: 'year', label: String(year) },
             ]}
             value={scope}
@@ -469,12 +470,12 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
           />
         </div>
         <Segmented<BreakdownKey>
-          options={BREAKDOWNS.map((id) => ({ id, label: t(`stats.timeline.breakdowns.${id}`) }))}
+          options={BREAKDOWNS.map((id) => ({ id, label: t(`stats:timeline.breakdowns.${id}`) }))}
           value={dimension}
           onChange={setDimension}
         />
         {breakdownRows.length === 0 ? (
-          <p className={styles.panelEmpty}>{t('stats.timeline.noBreakdown')}</p>
+          <p className={styles.panelEmpty}>{t('stats:timeline.noBreakdown')}</p>
         ) : (
           <Breakdown rows={breakdownRows} />
         )}
