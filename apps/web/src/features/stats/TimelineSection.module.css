@@ -32,39 +32,6 @@
   margin-bottom: 12px;
 }
 
-.yearStepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.yearShown {
-  min-width: 4ch;
-  text-align: center;
-  font-family: var(--font-serif);
-  font-size: var(--fs-16);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.yearStep {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: var(--radius-round);
-  background: var(--surface-2);
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-
-.yearStep:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-
 .panelHead .panelTitle {
   margin-bottom: 0;
 }
