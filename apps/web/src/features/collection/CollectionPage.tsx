@@ -34,7 +34,7 @@ import styles from './CollectionPage.module.css';
 import { interleave, isKeyedSort, mergeByActivity } from './shelfOrder';
 import { ViewsBar, type ViewSettings } from './ViewsBar';
 import { ReorderGrid } from './ReorderGrid';
-import { medalInk } from '../categories/categoryPalette';
+import { medalInk } from '../../shared/ui/medalInk';
 import { SERIES_KEY, useSelection } from '../../shared/selection/useSelection';
 import { Selectable } from '../../shared/selection/Selectable';
 import { SelectButton, SelectionBar } from '../../shared/selection/SelectionBar';

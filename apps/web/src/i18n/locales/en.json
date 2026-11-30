@@ -716,7 +716,8 @@
       "cumulativeKindLabel": "{{kind}} read in {{year}}, against a goal of {{target}} {{unit}}",
       "scopes": {
         "all": "All time"
-      }
+      },
+      "printList": "Print the {{year}} list"
     },
     "value": {
       "title": "Estimated value",
@@ -1261,19 +1262,6 @@
     "multiError": "Couldn't prepare every sheet.",
     "multiEmpty": "No title to print."
   },
-  "readingList": {
-    "title": "Reading list",
-    "titleYear": "Read in {{year}}",
-    "columns": {
-      "title": "Title",
-      "finished": "Finished on",
-      "rating": "Rating",
-      "pages": "Pages"
-    },
-    "empty": "No reading finished in {{year}}.",
-    "error": "The year's readings could not be loaded.",
-    "print": "Print the {{year}} list"
-  },
   "statuses": {
     "readingTitle": "Reading",
     "ownershipTitle": "Ownership",
@@ -1529,7 +1517,8 @@
     "apply": "Apply",
     "pickSeries": "Pick the series “{{title}}”",
     "kind": "Kind of book",
-    "printSheets": "Print the reading sheets"
+    "printSheets": "Print the reading sheets",
+    "fileInSeries": "File in a series"
   },
   "feedback": {
     "open": "Report a problem",
@@ -1869,6 +1858,7 @@
       "synopsis": "Synopsis",
       "genres": "Genres",
       "originalYear": "Year first published",
+      "seriesTitle": "Series",
       "volumeNumber": "Volume number",
       "isbn13": "ISBN-13",
       "isbn10": "ISBN-10",
@@ -1909,6 +1899,7 @@
     "linkPlaceholder": "https://www.fnac.com/…",
     "trustedNote": "You are a trusted member: your change will apply at once for every reader.",
     "hints": {
+      "seriesTitle": "Created if it does not exist yet; left blank, the book belongs to no series.",
       "seriesKind": "Changes the kind of every volume of the series."
     }
   },

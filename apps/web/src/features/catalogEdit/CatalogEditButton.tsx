@@ -40,6 +40,8 @@ const EDITION_GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { name: 'synopsis', input: 'textarea' },
       { name: 'genres', input: 'text' },
       { name: 'originalYear', input: 'number' },
+      // A run the catalog did not detect is named here, and founded with the book (#659).
+      { name: 'seriesTitle', input: 'text', hint: 'catalogEdit.hints.seriesTitle' },
       { name: 'volumeNumber', input: 'number' },
     ],
   },

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../shared/ui/Icon';
-import { CATEGORY_PALETTE, medalInk } from './categoryPalette';
+import { CATEGORY_PALETTE } from './categoryPalette';
+import { medalInk } from '../../shared/ui/medalInk';
 import styles from './CategoriesPage.module.css';
 
 /**

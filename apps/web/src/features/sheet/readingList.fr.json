@@ -1,0 +1,12 @@
+{
+  "title": "Liste de lecture",
+  "titleYear": "Lectures de {{year}}",
+  "columns": {
+    "title": "Titre",
+    "finished": "Terminé le",
+    "rating": "Note",
+    "pages": "Pages"
+  },
+  "empty": "Aucune lecture terminée en {{year}}.",
+  "error": "Impossible de charger les lectures de l'année."
+}

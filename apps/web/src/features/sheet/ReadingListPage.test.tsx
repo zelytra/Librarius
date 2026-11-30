@@ -8,7 +8,7 @@ import { SHEET_THEME_STORAGE_KEY } from './readingSheet';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
-const { BlankReadingListPage, ReadingListPage } = await import('./ReadingListPage');
+const { ReadingListPage } = await import('./ReadingListPage');
 
 /** What `/api/stats/readings` answers for the year, and the window it was asked for. */
 function readingsReturn(readings: ReadingSpanDto[]) {
@@ -100,11 +100,13 @@ describe('ReadingListPage (#661)', () => {
   });
 });
 
-describe('BlankReadingListPage (#661)', () => {
-  test('rules empty rows to fill in by hand under the four columns', () => {
-    renderWithProviders(<BlankReadingListPage />);
+describe('the blank reading list (#661)', () => {
+  test('rules empty rows to fill in by hand under the four columns', async () => {
+    const asked = readingsReturn([]);
+    renderList('/sheet/list?blank');
 
-    const table = screen.getByRole('table', { name: 'Liste de lecture' });
+    const table = await screen.findByRole('table', { name: 'Liste de lecture' });
+    expect(asked).toEqual([]);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.length).toBeGreaterThan(10);
     expect(within(rows[0]).getAllByRole('cell')).toHaveLength(4);

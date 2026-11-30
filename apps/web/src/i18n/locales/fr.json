@@ -716,7 +716,8 @@
       "cumulativeKindLabel": "Cumul des {{kind}} en {{year}} comparé à l'objectif de {{target}} {{unit}}",
       "scopes": {
         "all": "Depuis toujours"
-      }
+      },
+      "printList": "Imprimer la liste de {{year}}"
     },
     "value": {
       "title": "Valeur estimée",
@@ -1261,19 +1262,6 @@
     "multiError": "Impossible de préparer toutes les fiches.",
     "multiEmpty": "Aucun titre à imprimer."
   },
-  "readingList": {
-    "title": "Liste de lecture",
-    "titleYear": "Lectures de {{year}}",
-    "columns": {
-      "title": "Titre",
-      "finished": "Terminé le",
-      "rating": "Note",
-      "pages": "Pages"
-    },
-    "empty": "Aucune lecture terminée en {{year}}.",
-    "error": "Impossible de charger les lectures de l'année.",
-    "print": "Imprimer la liste de {{year}}"
-  },
   "statuses": {
     "readingTitle": "Lecture",
     "ownershipTitle": "Possession",
@@ -1529,7 +1517,8 @@
     "apply": "Appliquer",
     "pickSeries": "Choisir la série « {{title}} »",
     "kind": "Type de livre",
-    "printSheets": "Imprimer les fiches de lecture"
+    "printSheets": "Imprimer les fiches de lecture",
+    "fileInSeries": "Ranger dans une série"
   },
   "feedback": {
     "open": "Signaler un problème",
@@ -1869,6 +1858,7 @@
       "synopsis": "Résumé",
       "genres": "Genres",
       "originalYear": "Année de première parution",
+      "seriesTitle": "Série",
       "volumeNumber": "Numéro de tome",
       "isbn13": "ISBN-13",
       "isbn10": "ISBN-10",
@@ -1909,6 +1899,7 @@
     "linkPlaceholder": "https://www.fnac.com/…",
     "trustedNote": "Tu es membre de confiance : ta modification s’appliquera aussitôt pour tous les lecteurs.",
     "hints": {
+      "seriesTitle": "Créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.",
       "seriesKind": "Change le type de tous les tomes de la série."
     }
   },

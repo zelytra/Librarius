@@ -6,8 +6,17 @@ import { EmptyState, ErrorState, Loading } from '../../shared/ui/states';
 import { activeLanguage } from '../../i18n/languages';
 import { useGetApiStatsReadings, type ReadingSpanDto } from '../../api/generated/librarius';
 import { SheetPrintLayout, Stars, type SheetOptions } from './ReadingSheetPage';
-import { formatDate, printMargin, sheetSize, type SheetFormat, type SheetTheme } from './readingSheet';
+import { printMargin, sheetSize, type SheetFormat, type SheetTheme } from './readingSheet';
+import { formatDate } from './formatDate';
 import styles from './ReadingSheetPage.module.css';
+import i18n from 'i18next';
+import fr from './readingList.fr.json';
+import en from './readingList.en.json';
+
+// The list's words ride with its chunk (#661): the French locale is bundled in the first
+// payload, whose budget is full, and only the print screen reads these.
+i18n.addResourceBundle('fr', 'readingList', fr, true, true);
+i18n.addResourceBundle('en', 'readingList', en, true, true);
 
 /** Rows ruled on a blank list, to fill in by hand: about what one page of each format holds. */
 const BLANK_ROWS: Record<SheetFormat, number> = { A4: 28, A5: 18, A6: 12 };
@@ -42,11 +51,11 @@ export function ReadingList({
   const { t } = useTranslation();
   const { format, rings } = options;
   const size = sheetSize(format);
-  const caption = year != null ? t('readingList.titleYear', { year }) : t('readingList.title');
+  const caption = year != null ? t('readingList:titleYear', { year }) : t('readingList:title');
   return (
     <article
       className={[styles.sheet, styles[format], rings && styles.rings].filter(Boolean).join(' ')}
-      aria-label={t('readingList.title')}
+      aria-label={t('readingList:title')}
       data-format={format}
       data-rings={rings}
       data-theme={theme}
@@ -59,17 +68,17 @@ export function ReadingList({
       }
     >
       <header className={styles.header}>
-        <span className={styles.kicker}>{t('readingList.title')}</span>
+        <span className={styles.kicker}>{t('readingList:title')}</span>
         <span className={styles.brand}>{t('app.name')}</span>
       </header>
       <h1 className={styles.bookTitle}>{caption}</h1>
       <table className={styles.listTable} aria-label={caption}>
         <thead>
           <tr>
-            <th scope="col">{t('readingList.columns.title')}</th>
-            <th scope="col">{t('readingList.columns.finished')}</th>
-            <th scope="col">{t('readingList.columns.rating')}</th>
-            <th scope="col">{t('readingList.columns.pages')}</th>
+            <th scope="col">{t('readingList:columns.title')}</th>
+            <th scope="col">{t('readingList:columns.finished')}</th>
+            <th scope="col">{t('readingList:columns.rating')}</th>
+            <th scope="col">{t('readingList:columns.pages')}</th>
           </tr>
         </thead>
         <tbody>
@@ -106,9 +115,9 @@ function ReadingListContent({ year }: { year: number }) {
   });
   if (isPending) return <Loading />;
   if (isError || !readings) {
-    return <ErrorState message={t('readingList.error')} onRetry={() => void refetch()} />;
+    return <ErrorState message={t('readingList:error')} onRetry={() => void refetch()} />;
   }
-  if (readings.length === 0) return <EmptyState icon="print" title={t('readingList.empty', { year })} />;
+  if (readings.length === 0) return <EmptyState icon="print" title={t('readingList:empty', { year })} />;
   return (
     <SheetPrintLayout coverToggle={false}>
       {(options, theme) => <ReadingList readings={readings} year={year} options={options} theme={theme} />}
@@ -116,10 +125,14 @@ function ReadingListContent({ year }: { year: number }) {
   );
 }
 
-/** The year's reading list, from Stats or Settings: `?year=` or the year in progress. */
+/**
+ * The year's reading list, from Stats or Settings: `?year=` or the year in progress; `?blank`
+ * prints the blank one, which needs no session.
+ */
 export function ReadingListPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
+  if (params.has('blank')) return <BlankReadingList />;
   const asked = Number(params.get('year'));
   const year = Number.isInteger(asked) && asked > 1900 ? asked : new Date().getFullYear();
   return (
@@ -130,7 +143,7 @@ export function ReadingListPage() {
 }
 
 /** A reading list with nothing on it, printed from Settings to fill in by hand. */
-export function BlankReadingListPage() {
+function BlankReadingList() {
   return (
     <SheetPrintLayout coverToggle={false}>
       {(options, theme) => <ReadingList options={options} theme={theme} />}

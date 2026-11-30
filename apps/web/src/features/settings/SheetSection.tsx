@@ -61,7 +61,7 @@ export function SheetSection() {
         <Icon name="table_view" size={18} color="var(--accent-deep)" />
         {t('settings.sheet.list')}
       </Link>
-      <Link to="/sheet/list/blank" className={styles.blank}>
+      <Link to="/sheet/list?blank" className={styles.blank}>
         <Icon name="print" size={18} color="var(--accent-deep)" />
         {t('settings.sheet.blankList')}
       </Link>

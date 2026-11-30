@@ -1,0 +1,16 @@
+{
+  "hint": "La série est créée si elle n’existe pas encore. Les tomes suivent l’ordre dans lequel tu as choisi les titres.",
+  "name": "Nom de la série",
+  "volume": "Tome de « {{title}} »",
+  "seriesLeftOut": "Les séries sélectionnées ne sont pas concernées.",
+  "submit_one": "Ranger {{count}} titre",
+  "submit_other": "Ranger {{count}} titres",
+  "applied_one": "{{count}} titre rangé dans « {{series}} ».",
+  "applied_other": "{{count}} titres rangés dans « {{series}} ».",
+  "pending_one": "Proposition envoyée pour {{count}} titre : un administrateur va la relire.",
+  "pending_other": "Proposition envoyée pour {{count}} titres : un administrateur va la relire.",
+  "failed_one": "{{count}} titre n’a pas pu être rangé : {{titles}}.",
+  "failed_other": "{{count}} titres n’ont pas pu être rangés : {{titles}}.",
+  "loadError": "Impossible de charger les titres choisis.",
+  "title": "Ranger dans une série"
+}

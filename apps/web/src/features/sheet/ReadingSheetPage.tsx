@@ -18,7 +18,6 @@ import {
 } from '../../api/generated/librarius';
 import {
   SHEET_FORMATS,
-  formatDate,
   pageRule,
   printMargin,
   readSheetTheme,
@@ -28,6 +27,7 @@ import {
   type SheetFormat,
   type SheetTheme,
 } from './readingSheet';
+import { formatDate } from './formatDate';
 import styles from './ReadingSheetPage.module.css';
 
 /** Ruled lines left to write on by hand, where the reader typed nothing, per format. */

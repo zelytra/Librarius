@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { CATEGORY_PALETTE, MEDAL_DARK_INK, medalInk } from './categoryPalette';
+import { CATEGORY_PALETTE } from '../../features/categories/categoryPalette';
+import { MEDAL_DARK_INK, medalInk } from './medalInk';
 
 /** WCAG 2.1 contrast ratio between two `#rrggbb` colours. */
 function contrast(a: string, b: string): number {

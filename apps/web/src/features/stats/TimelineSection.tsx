@@ -412,7 +412,7 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
             {/* The year's titles in a table, to print (#661). */}
             <Link to={`/sheet/list?year=${year}`} className={styles.printList}>
               <Icon name="print" size={18} color="currentColor" />
-              {t('readingList.print', { year })}
+              {t('stats.timeline.printList', { year })}
             </Link>
           </>
         ) : (
