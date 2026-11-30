@@ -979,18 +979,14 @@
     "blank": "Lignes à compléter à la main",
     "summary": "Résumé",
     "notes": "Notes et citations",
-    "days_one": "{{count}} jour",
-    "days_other": "{{count}} jours",
     "facts": {
       "series": "Série",
-      "publisher": "Éditeur",
       "pages": "Pages",
       "year": "Parution",
       "genres": "Genres",
       "isbn": "ISBN",
       "started": "Commencé le",
       "finished": "Terminé le",
-      "duration": "Durée de lecture",
       "rank": "Classement"
     },
     "coverAlt": "Couverture de {{title}}",
@@ -1004,7 +1000,13 @@
     "blankTitle": "Titre",
     "blankAuthor": "Auteur",
     "multiError": "Impossible de préparer toutes les fiches.",
-    "multiEmpty": "Aucun titre à imprimer."
+    "multiEmpty": "Aucun titre à imprimer.",
+    "media": {
+      "label": "Support",
+      "paper": "Livre physique",
+      "ebook": "Livre numérique",
+      "audio": "Livre audio"
+    }
   },
   "statuses": {
     "readingTitle": "Lecture",

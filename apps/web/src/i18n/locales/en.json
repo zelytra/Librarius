@@ -979,18 +979,14 @@
     "blank": "Lines to fill in by hand",
     "summary": "Summary",
     "notes": "Notes and quotes",
-    "days_one": "{{count}} day",
-    "days_other": "{{count}} days",
     "facts": {
       "series": "Series",
-      "publisher": "Publisher",
       "pages": "Pages",
       "year": "Published",
       "genres": "Genres",
       "isbn": "ISBN",
       "started": "Started on",
       "finished": "Finished on",
-      "duration": "Reading time",
       "rank": "Rank"
     },
     "coverAlt": "Cover of {{title}}",
@@ -1004,7 +1000,13 @@
     "blankTitle": "Title",
     "blankAuthor": "Author",
     "multiError": "Couldn't prepare every sheet.",
-    "multiEmpty": "No title to print."
+    "multiEmpty": "No title to print.",
+    "media": {
+      "label": "Format",
+      "paper": "Print book",
+      "ebook": "Ebook",
+      "audio": "Audiobook"
+    }
   },
   "statuses": {
     "readingTitle": "Reading",

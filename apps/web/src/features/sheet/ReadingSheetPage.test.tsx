@@ -1,11 +1,11 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { libraryItem } from '../../test/fixtures';
 import { http, HttpResponse, libraryItemReturns, server } from '../../test/server';
 import { resetAuth } from '../../test/oidcMock';
-import { SHEET_THEME_STORAGE_KEY, readingDays } from './readingSheet';
+import { SHEET_THEME_STORAGE_KEY } from './readingSheet';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -118,9 +118,59 @@ describe('ReadingSheetPage (#412)', () => {
     expect(await screen.findByRole('heading', { name: 'Le Nom du vent' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Note : 4 sur 5' })).toBeInTheDocument();
     expect(screen.getByText('Une prose qui chante.')).toBeInTheDocument();
-    expect(screen.getByText('Bragelonne')).toBeInTheDocument();
-    expect(screen.getByText('10 jours')).toBeInTheDocument();
+    expect(screen.getByText('720')).toBeInTheDocument();
     expect(await screen.findByText('Or')).toBeInTheDocument();
+  });
+
+  /** #674: neither the publisher nor the reading's duration is printed any more. */
+  test('prints neither the publisher nor how long the reading took', async () => {
+    libraryItemReturns(FINISHED);
+    renderSheet();
+
+    const sheet = await screen.findByRole('article', { name: 'Fiche de lecture' });
+    expect(sheet).not.toHaveTextContent('Bragelonne');
+    expect(sheet).not.toHaveTextContent('Éditeur');
+    expect(sheet).not.toHaveTextContent('Durée de lecture');
+    expect(sheet).not.toHaveTextContent('10 jours');
+    // The dates themselves stay.
+    expect(sheet).toHaveTextContent('Terminé le');
+  });
+
+  /** #673: the medium of the copy, ticked among the three. */
+  test.each([
+    ['OWNED', 'Livre physique'],
+    ['BORROWED', 'Livre physique'],
+    ['EBOOK', 'Livre numérique'],
+    ['AUDIOBOOK', 'Livre audio'],
+  ])('ticks the medium of a copy held as %s', async (ownership, ticked) => {
+    libraryItemReturns({ ...FINISHED, ownership });
+    renderSheet();
+
+    const media = within(await screen.findByRole('group', { name: 'Support' }));
+    const boxes = media.getAllByRole('checkbox');
+    expect(boxes.map((box) => box.getAttribute('aria-label'))).toEqual(['Livre physique', 'Livre numérique', 'Livre audio']);
+    for (const box of boxes) {
+      expect(box).toHaveAttribute('aria-checked', String(box.getAttribute('aria-label') === ticked));
+      // Icons alone (#673): no box and no word printed beside them, their name for assistive tech.
+      expect(box).not.toHaveTextContent(/Livre|✓/);
+    }
+  });
+
+  test('ticks no medium when the copy says nothing of it', async () => {
+    libraryItemReturns({ ...FINISHED, ownership: 'NOT_OWNED' });
+    renderSheet();
+
+    const media = within(await screen.findByRole('group', { name: 'Support' }));
+    expect(media.getAllByRole('checkbox').every((box) => box.getAttribute('aria-checked') === 'false')).toBe(true);
+  });
+
+  test.each(['A4 · page', 'A5 · demi-page', 'A6 · carte'])('keeps the medium on the %s', async (format) => {
+    libraryItemReturns({ ...FINISHED, ownership: 'EBOOK' });
+    renderSheet();
+    await screen.findByRole('group', { name: 'Support' });
+
+    await userEvent.click(screen.getByRole('button', { name: format }));
+    expect(screen.getByRole('checkbox', { name: 'Livre numérique' })).toHaveAttribute('aria-checked', 'true');
   });
 
   /** #427: the cover is on by default, and can still be left out to save ink. */
@@ -195,6 +245,17 @@ describe('ReadingSheetPage (#412)', () => {
 });
 
 describe('BlankSheetPage (#550)', () => {
+  /** #673: on the blank sheet the three media are there to tick by hand, none ticked. */
+  test('offers the three media to tick by hand', () => {
+    renderWithProviders(<BlankSheetPage />);
+    const media = within(screen.getByRole('group', { name: 'Support' }));
+    const boxes = media.getAllByRole('checkbox');
+    expect(boxes).toHaveLength(3);
+    expect(boxes.every((box) => box.getAttribute('aria-checked') === 'false')).toBe(true);
+    expect(screen.queryByText('Éditeur')).not.toBeInTheDocument();
+  });
+
+
   test('leaves every field to fill in, and frames an empty cover only when the cover is ticked', async () => {
     renderWithProviders(<BlankSheetPage />);
 
@@ -248,13 +309,5 @@ describe('ReadingSheetsPage (#551)', () => {
   test('says so when nothing was selected', async () => {
     renderWithProviders(<ReadingSheetsPage />, { route: '/sheets', path: '/sheets' });
     expect(await screen.findByText('Aucun titre à imprimer.')).toBeInTheDocument();
-  });
-});
-
-describe('readingDays', () => {
-  test('counts both ends, and needs both', () => {
-    expect(readingDays('2026-01-01', '2026-01-10')).toBe(10);
-    expect(readingDays('2026-01-01', null)).toBeNull();
-    expect(readingDays('2026-02-01', '2026-01-01')).toBeNull();
   });
 });
