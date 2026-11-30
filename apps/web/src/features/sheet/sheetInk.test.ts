@@ -30,4 +30,10 @@ describe('the reading sheet ink', () => {
     expect(css).toMatch(/\.listTable td \{[^}]*vertical-align:\s*middle/);
     expect(css).toMatch(/\.listTable :is\(th, td\):not\(:first-child\) \{ text-align: center; \}/);
   });
+
+  /** #676: the columns keep one width on every sheet, whatever their content. */
+  test('lays the list out in fixed columns', () => {
+    expect(css).toMatch(/\.listTable \{[^}]*table-layout:\s*fixed/);
+    for (const n of [2, 3, 4]) expect(css).toMatch(new RegExp(`\\.listTable th:nth-child\\(${n}\\) \\{ width: [\\d.]+mm; \\}`));
+  });
 });
