@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { keepPreviousData } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Segmented } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
@@ -408,6 +409,11 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
                 year,
               })}
             </p>
+            {/* The year's titles in a table, to print (#661). */}
+            <Link to={`/sheet/list?year=${year}`} className={styles.printList}>
+              <Icon name="print" size={18} color="currentColor" />
+              {t('readingList.print', { year })}
+            </Link>
           </>
         ) : (
           <p className={styles.panelEmpty}>{t('stats.timeline.empty', { year })}</p>

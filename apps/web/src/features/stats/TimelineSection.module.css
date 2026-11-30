@@ -382,3 +382,14 @@
 .curveManga { stroke: var(--rose); }
 .curveComic { stroke: var(--violet, #9b8fbf); }
 .curveOther { stroke: var(--muted); }
+
+.printList {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-deep);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  text-decoration: none;
+}

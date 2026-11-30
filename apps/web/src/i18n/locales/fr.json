@@ -1039,6 +1039,8 @@
         "notebook": "Cahier"
       },
       "blank": "Imprimer une fiche vierge",
+      "list": "Imprimer la liste de lecture de l'année",
+      "blankList": "Imprimer une liste vierge",
       "sampleTitle": "Le Petit Prince",
       "sampleAuthor": "Antoine de Saint-Exupéry",
       "sampleReview": "On ne voit bien qu'avec le cœur."
@@ -1258,6 +1260,19 @@
     "blankAuthor": "Auteur",
     "multiError": "Impossible de préparer toutes les fiches.",
     "multiEmpty": "Aucun titre à imprimer."
+  },
+  "readingList": {
+    "title": "Liste de lecture",
+    "titleYear": "Lectures de {{year}}",
+    "columns": {
+      "title": "Titre",
+      "finished": "Terminé le",
+      "rating": "Note",
+      "pages": "Pages"
+    },
+    "empty": "Aucune lecture terminée en {{year}}.",
+    "error": "Impossible de charger les lectures de l'année.",
+    "print": "Imprimer la liste de {{year}}"
   },
   "statuses": {
     "readingTitle": "Lecture",

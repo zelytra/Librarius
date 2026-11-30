@@ -345,6 +345,50 @@
   left: 4mm;
 }
 
+/* ── The reading list (#661) ───────────────────────────────────────────────────
+   A table of hairlines: no filled header, so it prints in a few strokes like the sheet. */
+.listTable {
+  width: 100%;
+  margin-top: 4mm;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.listTable th,
+.listTable td {
+  padding: 1.6mm 1.5mm;
+  border-bottom: 0.5pt solid var(--sheet-rule);
+  text-align: left;
+  vertical-align: bottom;
+  overflow-wrap: anywhere;
+}
+
+.listTable th {
+  font-family: var(--sheet-display);
+  font-weight: 600;
+  color: var(--sheet-soft);
+  border-bottom: 1pt solid var(--sheet-ink);
+}
+
+/* Title the widest; the date, the five stars and the page count as narrow as they read. */
+.listTable th:nth-child(1) { width: 44%; }
+.listTable th:nth-child(2) { width: 24%; }
+.listTable th:nth-child(3) { width: 20%; }
+.listTable th:nth-child(4) { width: 12%; text-align: right; }
+.listTable td:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* A blank row is a line to write on: tall enough for a hand. */
+.listTable tbody tr {
+  height: 8mm;
+  break-inside: avoid;
+}
+
+.listTable td:nth-child(3) {
+  color: var(--sheet-soft);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
 /* ── Themes (#549, #550) ───────────────────────────────────────────────────── */
 
 /* Handwritten, the default: a handwriting face, and rules that wobble like a pen's. The system
@@ -412,6 +456,11 @@
   background-repeat: repeat;
   background-size: 120px var(--rule-gap);
   background-position: left calc(var(--rule-gap) - 6px);
+}
+
+.sheet[data-theme='handwritten'] .listTable td {
+  border-bottom: none;
+  background: var(--wobble) repeat-x left bottom / 120px 6px;
 }
 
 /* Classic: the typeset layout and its straight rules, filled in by a tidy, upright hand (#660)

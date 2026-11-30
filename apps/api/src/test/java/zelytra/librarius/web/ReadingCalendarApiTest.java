@@ -52,6 +52,27 @@ class ReadingCalendarApiTest {
                 .then().statusCode(200).body("itemId", not(hasItem(id)));
     }
 
+    /** #661: the yearly reading list prints each title's rating and page count. */
+    @Test
+    void givesEachReadingItsRatingAndPageCount() {
+        String title = "Listed " + UUID.randomUUID();
+        String rated = given().auth().oauth2(token("bob")).contentType("application/json")
+                .body("{ \"book\": { \"kind\": \"BOOK\", \"title\": \"" + title + "\", \"pageCount\": 312 }, \"rating\": 4.5 }")
+                .when().post("/api/library").then().statusCode(201).extract().path("id");
+        given().auth().oauth2(token("bob")).contentType("application/json")
+                .body("{ \"status\": \"READ\", \"finishedAt\": \"2019-06-10\" }")
+                .when().put("/api/library/" + rated + "/progress").then().statusCode(204);
+        String bare = read("bob", title + " bare", "2019-06-01", "2019-06-12");
+
+        given().auth().oauth2(token("bob"))
+                .when().get("/api/stats/readings?from=2019-06-01&to=2019-06-30")
+                .then().statusCode(200)
+                .body("find { it.itemId == '" + rated + "' }.rating", is(4.5f))
+                .body("find { it.itemId == '" + rated + "' }.pageCount", is(312))
+                .body("find { it.itemId == '" + bare + "' }.rating", org.hamcrest.Matchers.nullValue())
+                .body("find { it.itemId == '" + bare + "' }.pageCount", org.hamcrest.Matchers.nullValue());
+    }
+
     @Test
     void refusesAWindowThatEndsBeforeItStarts() {
         given().auth().oauth2(token("bob"))

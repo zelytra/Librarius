@@ -1039,6 +1039,8 @@
         "notebook": "Notebook"
       },
       "blank": "Print a blank sheet",
+      "list": "Print this year's reading list",
+      "blankList": "Print a blank list",
       "sampleTitle": "The Little Prince",
       "sampleAuthor": "Antoine de Saint-Exupéry",
       "sampleReview": "One sees clearly only with the heart."
@@ -1258,6 +1260,19 @@
     "blankAuthor": "Author",
     "multiError": "Couldn't prepare every sheet.",
     "multiEmpty": "No title to print."
+  },
+  "readingList": {
+    "title": "Reading list",
+    "titleYear": "Read in {{year}}",
+    "columns": {
+      "title": "Title",
+      "finished": "Finished on",
+      "rating": "Rating",
+      "pages": "Pages"
+    },
+    "empty": "No reading finished in {{year}}.",
+    "error": "The year's readings could not be loaded.",
+    "print": "Print the {{year}} list"
   },
   "statuses": {
     "readingTitle": "Reading",

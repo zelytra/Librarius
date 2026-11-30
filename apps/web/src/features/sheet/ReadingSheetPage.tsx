@@ -6,7 +6,6 @@ import { LoginGate } from '../../shared/LoginGate';
 import { EmptyState, ErrorState, Loading } from '../../shared/ui/states';
 import { Icon } from '../../shared/ui/Icon';
 import { Segmented } from '../../shared/ui/primitives';
-import { activeLanguage } from '../../i18n/languages';
 import {
   getApiLibraryId,
   getApiSeriesId,
@@ -19,6 +18,7 @@ import {
 } from '../../api/generated/librarius';
 import {
   SHEET_FORMATS,
+  formatDate,
   pageRule,
   printMargin,
   readSheetTheme,
@@ -44,15 +44,8 @@ const HAND_FONTS: Partial<Record<SheetTheme, string>> = {
   classic: 'https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap',
 };
 
-function formatDate(value: string | undefined | null): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat(activeLanguage(), { day: 'numeric', month: 'long', year: 'numeric' }).format(parsed);
-}
-
 /** Five outlined stars, the rated ones filled: legible in black and white, a few dots of ink. */
-function Stars({ value }: { value: number }) {
+export function Stars({ value }: { value: number }) {
   const { t } = useTranslation();
   return (
     <span className={styles.stars} role="img" aria-label={t('sheet.ratingLabel', { rating: value })}>
@@ -229,8 +222,11 @@ export function ReadingSheet({
  */
 export function SheetPrintLayout({
   children,
+  coverToggle = true,
 }: {
   children: (options: SheetOptions, theme: SheetTheme) => ReactNode;
+  /** Whether what is printed has a cover to leave out: a reading list has none (#661). */
+  coverToggle?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -261,10 +257,12 @@ export function SheetPrintLayout({
           <input type="checkbox" checked={rings} onChange={(e) => setRings(e.target.checked)} />
           {t('sheet.rings')}
         </label>
-        <label className={styles.toggle}>
-          <input type="checkbox" checked={withCover} onChange={(e) => setWithCover(e.target.checked)} />
-          {t('sheet.withCover')}
-        </label>
+        {coverToggle && (
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={withCover} onChange={(e) => setWithCover(e.target.checked)} />
+            {t('sheet.withCover')}
+          </label>
+        )}
         <button type="button" className={`${styles.tool} ${styles.print}`} onClick={() => window.print()}>
           <Icon name="print" size={18} color="currentColor" />
           {t('sheet.print')}

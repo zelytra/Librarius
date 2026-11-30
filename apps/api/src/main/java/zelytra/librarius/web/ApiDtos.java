@@ -206,8 +206,10 @@ public final class ApiDtos {
      * and how many days that covered, both ends counted — null when the start is unknown.
      */
     /** @param finishedMonthOnly the reading ended in {@code finishedAt}'s month, on a day nobody gave (#651) */
+    /** {@code rating} is the reader's own, {@code pageCount} the edition's: the yearly reading list (#661). */
     public record ReadingSpanDto(UUID itemId, String title, String coverUrl, String kind,
-            LocalDate startedAt, LocalDate finishedAt, Integer days, boolean finishedMonthOnly) {
+            LocalDate startedAt, LocalDate finishedAt, Integer days, boolean finishedMonthOnly,
+            Double rating, Integer pageCount) {
     }
 
     /** {@code avatarVersion} is set while the member has a profile picture (#500). */

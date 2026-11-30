@@ -290,6 +290,15 @@ describe('StatsPage', () => {
     release();
   });
 
+  /** #661: the year shown, printed as a list. */
+  test("links to the reading list of the year shown", async () => {
+    timelineReturns(timeline({ points: [{ period: `${YEAR}-02`, books: 6, pages: 900 }], books: 6 }));
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByRole('link', { name: `Imprimer la liste de ${YEAR}` }))
+      .toHaveAttribute('href', `/sheet/list?year=${YEAR}`);
+  });
+
   test('signals a failing timeline without taking the counters down with it', async () => {
     server.use(http.get('*/api/stats/timeline', () => new HttpResponse(null, { status: 500 })));
     renderWithProviders(<StatsPage />);

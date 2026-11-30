@@ -7679,6 +7679,14 @@
           },
           "finishedMonthOnly" : {
             "type" : "boolean"
+          },
+          "rating" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "pageCount" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
