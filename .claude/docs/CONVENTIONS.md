@@ -111,6 +111,15 @@ that way: `apps/web/src/i18n/locales.test.ts` fails the build on the first key t
 in one file and not the other, so a new key is added to `fr.json` **and** `en.json` in the
 same commit — there is no "translate it later".
 
+**Copy read only by a lazy screen goes in a namespace of its own, not in `fr.json`**
+([#663](https://github.com/zelytra/Librarius/issues/663)). `fr.json` is bundled in the first
+payload, which sits on #79's 200 kB gz ceiling (`apps/web/scripts/check-bundle-size.mjs`). A
+lazy screen keeps its words next to it (`<ns>.fr.json`, `<ns>.en.json`) and registers them
+with `i18n.addResourceBundle` from the files that read them, which call them `'<ns>:key'`:
+`faq:`, `adminCatalog:`, `readingList:`, `seriesFile:`, `landing:`, `stats:`, `catalogEdit:`,
+`scan:`. Add each new namespace to the `test.each` list in `locales.test.ts`. Copy the eager
+shell or Home reads stays in `fr.json`.
+
 - French remains the locale the copy is **authored** in: write the French first, translate
   it, and let `fallbackLng` point at `fr`.
 - English is **American** spelling (`favorites`, `customize`, `catalog`), the default for

@@ -138,6 +138,15 @@ import { fileURLToPath } from 'node:url';
  * FAQ's does. Measured 199.5 kB. The ceiling is not a budget to re-derive past: the next eager
  * addition has to make room — the per-screen labels still in `fr.json` are where it is.
  *
+ * `initial` comes back down to 199 kB for #663 (2026-11-30), by making that room: the heaviest
+ * blocks of `fr.json` read only by a lazy screen left the bundled locale for namespaces their
+ * chunks register, the way the FAQ's did — `landing:` (1.4 kB gz of the 21.2 kB file), `stats:`
+ * (0.8), `catalogEdit:` (0.8) and `scan:` (0.8). Measured 195.7 kB, from 199.5. `admin` (1.2) was
+ * measured too and stays bundled: with both its languages in the admin chunk, that chunk
+ * measured 11.3 kB, over the per-screen `chunk` budget, and loosening that budget for every screen
+ * costs more than the 1.2 kB is worth. `settings`, `home`, `achievements`, `goal` and
+ * `notifications` weigh as much, but the eager shell or Home reads part of each.
+ *
  * Earlier re-derivations, kept because they are the precedent: the react-router 8 and
  * orval 8 upgrade (#157) trimmed both figures, more than @capacitor/core (#154) had
  * added. #146 and #152 did **not** move them — both landed behind the route split, in
@@ -145,7 +154,7 @@ import { fileURLToPath } from 'node:url';
  * re-derived when the baseline deliberately changes, never merely because a screen grew.
  */
 const BUDGET_KB = {
-  initial: 200,
+  initial: 199,
   chunk: 10,
   total: 435,
   // The English locale (#497), fetched on first use: 16.1 kB measured. A whole interface's copy

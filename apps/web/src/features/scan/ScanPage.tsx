@@ -28,6 +28,14 @@ import { addsToWishlistOnly } from '../../shared/statuses';
 import { toast } from '../../shared/ui/toast';
 import { cameraScanSupported, failureKind, onComputer, scanImage, startScanning, type CameraFailure } from './camera';
 import styles from './ScanPage.module.css';
+import i18n from 'i18next';
+import fr from './scan.fr.json';
+import en from './scan.en.json';
+
+// The words of the scan screen ride with its chunk (#663): the French locale is bundled in the
+// first payload, which sits on #79's 200 kB ceiling, and only this screen reads them.
+i18n.addResourceBundle('fr', 'scan', fr, true, true);
+i18n.addResourceBundle('en', 'scan', en, true, true);
 
 /** One scanned book and what it turned out to be, newest first on screen. */
 interface Entry {
@@ -63,9 +71,9 @@ export function ScanPage() {
         <button onClick={() => navigate(-1)} aria-label={t('common.back')} className={styles.backButton}>
           <Icon name="arrow_back" size={24} color="var(--ink)" />
         </button>
-        <h2 className={styles.title}>{t('scan.title')}</h2>
+        <h2 className={styles.title}>{t('scan:title')}</h2>
       </div>
-      <LoginGate prompt={t('scan.prompt')}>
+      <LoginGate prompt={t('scan:prompt')}>
         <Scanner />
       </LoginGate>
     </Screen>
@@ -161,9 +169,9 @@ function Scanner() {
     <div className={styles.layout}>
       <div className={styles.inputs}>
         <div className={styles.session}>
-          <span className={styles.sessionLabel}>{t('scan.session.label')}</span>
+          <span className={styles.sessionLabel}>{t('scan:session.label')}</span>
           <Segmented<SessionMode>
-            options={SESSION_MODES.map((id) => ({ id, label: t(`scan.session.modes.${id}`) }))}
+            options={SESSION_MODES.map((id) => ({ id, label: t(`scan:session.modes.${id}`) }))}
             value={mode}
             onChange={setMode}
           />
@@ -185,11 +193,11 @@ function Scanner() {
       <section aria-live="polite" className={styles.results}>
         {addedCount > 0 && (
           <p className={styles.sessionCount} role="status">
-            {t('scan.session.count', { count: addedCount })}
+            {t('scan:session.count', { count: addedCount })}
           </p>
         )}
         {entries.length === 0 ? (
-          <p className={styles.empty}>{t('scan.empty')}</p>
+          <p className={styles.empty}>{t('scan:empty')}</p>
         ) : (
           <ul className={styles.list}>
             {entries.map((entry) => (
@@ -235,24 +243,24 @@ function Camera({ onCode }: { onCode: (code: string) => boolean }) {
   return (
     <div className={styles.camera}>
       <div className={running ? styles.viewfinder : styles.viewfinderOff}>
-        <video ref={video} className={styles.video} aria-label={t('scan.camera.label')} />
+        <video ref={video} className={styles.video} aria-label={t('scan:camera.label')} />
         {running && <div className={styles.aim} aria-hidden="true" />}
         {!running && (
           <div className={styles.cameraIdle}>
             <Icon name="barcode_scanner" size={40} color="var(--muted)" />
             {state === 'off' && (
               <Button variant="primary" onClick={start}>
-                {t('scan.camera.start')}
+                {t('scan:camera.start')}
               </Button>
             )}
             {state !== 'off' && (
               <p role="alert" className={styles.cameraMessage}>
-                {t(`scan.camera.${state}`)}
+                {t(`scan:camera.${state}`)}
               </p>
             )}
             {(state === 'denied' || state === 'unavailable' || state === 'decoder') && (
               <Button variant="secondary" size="compact" onClick={start}>
-                {t('scan.camera.retry')}
+                {t('scan:camera.retry')}
               </Button>
             )}
           </div>
@@ -263,10 +271,10 @@ function Camera({ onCode }: { onCode: (code: string) => boolean }) {
           <span className={styles.hint}>
             {/* A laptop webcam is fixed-focus and low-resolution (#444): held close the barcode
                 is a blur, held far it is a few pixels wide. */}
-            {t(onComputer() ? 'scan.camera.hintComputer' : 'scan.camera.hint')}
+            {t(onComputer() ? 'scan:camera.hintComputer' : 'scan:camera.hint')}
           </span>
           <Button variant="secondary" size="compact" onClick={turnOff}>
-            {t('scan.camera.stop')}
+            {t('scan:camera.stop')}
           </Button>
         </div>
       )}
@@ -304,16 +312,16 @@ function PhotoEntry({ onCode }: { onCode: (code: string) => boolean }) {
         type="file"
         accept="image/*"
         className={styles.photoInput}
-        aria-label={t('scan.photo.label')}
+        aria-label={t('scan:photo.label')}
         onChange={(e) => void read(e.target.files?.[0])}
       />
       <Button variant="secondary" size="compact" onClick={() => input.current?.click()} disabled={state === 'reading'}>
         <Icon name="upload_file" size={18} color="var(--ink-soft)" />
-        {t(state === 'reading' ? 'scan.photo.reading' : 'scan.photo.open')}
+        {t(state === 'reading' ? 'scan:photo.reading' : 'scan:photo.open')}
       </Button>
       {state === 'none' && (
         <p role="alert" className={styles.manualError}>
-          {t('scan.photo.none')}
+          {t('scan:photo.none')}
         </p>
       )}
     </div>
@@ -338,7 +346,7 @@ function ManualEntry({ onSubmit }: { onSubmit: (code: string) => boolean }) {
   return (
     <form className={styles.manual} onSubmit={submit}>
       <label className={styles.manualLabel} htmlFor="scan-isbn">
-        {t('scan.manual.label')}
+        {t('scan:manual.label')}
       </label>
       <div className={styles.manualRow}>
         <input
@@ -346,7 +354,7 @@ function ManualEntry({ onSubmit }: { onSubmit: (code: string) => boolean }) {
           inputMode="numeric"
           autoComplete="off"
           className={styles.manualInput}
-          placeholder={t('scan.manual.placeholder')}
+          placeholder={t('scan:manual.placeholder')}
           value={value}
           aria-invalid={invalid}
           onChange={(e) => {
@@ -355,12 +363,12 @@ function ManualEntry({ onSubmit }: { onSubmit: (code: string) => boolean }) {
           }}
         />
         <Button type="submit" variant="primary" size="compact" disabled={!value.trim()}>
-          {t('scan.manual.submit')}
+          {t('scan:manual.submit')}
         </Button>
       </div>
       {invalid && (
         <p role="alert" className={styles.manualError}>
-          {t('scan.manual.invalid')}
+          {t('scan:manual.invalid')}
         </p>
       )}
     </form>
@@ -377,7 +385,7 @@ function ScanEntry({ entry, onUndo }: { entry: Entry; onUndo: () => void }) {
       <li className={styles.entry}>
         <div className={styles.entryBody}>
           <span className={styles.isbn}>{entry.isbn}</span>
-          <span className={error ? styles.verdictError : styles.pending}>{error ?? t('scan.pending')}</span>
+          <span className={error ? styles.verdictError : styles.pending}>{error ?? t('scan:pending')}</span>
         </div>
       </li>
     );
@@ -395,27 +403,27 @@ function ScanEntry({ entry, onUndo }: { entry: Entry; onUndo: () => void }) {
   let tone: string;
   let action: { label: string; go: () => void } | null = null;
   if (owned) {
-    verdict = t(`scan.verdict.owned.${owned.status ?? 'TO_READ'}`);
+    verdict = t(`scan:verdict.owned.${owned.status ?? 'TO_READ'}`);
     tone = styles.verdictOwned;
-    action = { label: t('scan.action.open'), go: () => navigate(`/detail/${owned.id}`) };
+    action = { label: t('scan:action.open'), go: () => navigate(`/detail/${owned.id}`) };
   } else if (wished) {
-    verdict = t('scan.verdict.wished');
+    verdict = t('scan:verdict.wished');
     tone = styles.verdictWished;
-    action = { label: t('scan.action.wishlist'), go: () => navigate('/wishlist') };
+    action = { label: t('scan:action.wishlist'), go: () => navigate('/wishlist') };
   } else if (entry.added && !entry.added.undone) {
     // Filed by the session: what it became, and the way back from a mis-scan.
     verdict = t(addedKeyOf(entry.added.target));
     tone = styles.verdictOwned;
-    action = entry.added.id ? { label: t('scan.session.undo'), go: onUndo } : null;
+    action = entry.added.id ? { label: t('scan:session.undo'), go: onUndo } : null;
   } else if (result.catalog) {
     const found = result.catalog;
-    verdict = t(entry.added?.undone ? 'scan.session.undone' : entry.addFailed ? 'scan.session.failed' : 'scan.verdict.new');
+    verdict = t(entry.added?.undone ? 'scan:session.undone' : entry.addFailed ? 'scan:session.failed' : 'scan:verdict.new');
     tone = styles.verdictNew;
-    action = { label: t('scan.action.add'), go: () => navigate(catalogPath(found), { state: { result: found } }) };
+    action = { label: t('scan:action.add'), go: () => navigate(catalogPath(found), { state: { result: found } }) };
   } else {
-    verdict = t('scan.verdict.unknown');
+    verdict = t('scan:verdict.unknown');
     tone = styles.verdictError;
-    action = { label: t('scan.action.manual'), go: () => navigate('/discover') };
+    action = { label: t('scan:action.manual'), go: () => navigate('/discover') };
   }
 
   return (
@@ -426,7 +434,7 @@ function ScanEntry({ entry, onUndo }: { entry: Entry; onUndo: () => void }) {
         <span className={styles.entryTitle}>{title}</span>
         {authors && <span className={styles.entryAuthor}>{authors}</span>}
         <span className={tone}>{verdict}</span>
-        {likely && <span className={styles.likely}>{t(`scan.likely.${result.match}`)}</span>}
+        {likely && <span className={styles.likely}>{t(`scan:likely.${result.match}`)}</span>}
       </div>
       {action && (
         <Button variant="secondary" size="compact" onClick={action.go}>
@@ -439,7 +447,7 @@ function ScanEntry({ entry, onUndo }: { entry: Entry; onUndo: () => void }) {
 
 function failureMessage(t: TFunction, error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 429) return t('scan.tooMany');
+    if (error.status === 429) return t('scan:tooMany');
     try {
       const parsed = JSON.parse(String(error.body)) as { message?: string };
       if (parsed.message) return parsed.message;
@@ -447,5 +455,5 @@ function failureMessage(t: TFunction, error: unknown): string {
       // Not a JSON payload: fall through.
     }
   }
-  return t('scan.failed');
+  return t('scan:failed');
 }

@@ -1,0 +1,66 @@
+{
+  "title": "Scan a book",
+  "prompt": "Sign in to scan your books.",
+  "empty": "Scan the barcode on the back of a book, or type its ISBN: you will know at once whether it is already yours.",
+  "pending": "Looking it up…",
+  "failed": "This book cannot be checked right now.",
+  "tooMany": "Too many lookups at once: wait a moment before the next one.",
+  "camera": {
+    "label": "Camera view",
+    "start": "Turn on the camera",
+    "stop": "Stop",
+    "retry": "Try again",
+    "hint": "Frame the barcode: the camera keeps reading, go through the whole stack.",
+    "starting": "Opening the camera…",
+    "unsupported": "This browser has no access to the camera. Type the ISBN below.",
+    "denied": "Camera access was refused. Allow it for this site in the browser settings, or type the ISBN below.",
+    "unavailable": "No camera available. Type the ISBN below.",
+    "decoder": "The barcode reader could not load. Check your connection and try again, or type the ISBN below.",
+    "hintComputer": "On a computer, hold the book 15–20 cm away, well lit, the barcode in the frame. If your webcam cannot read it, take a photo with your phone."
+  },
+  "manual": {
+    "label": "Or type the ISBN",
+    "placeholder": "978…",
+    "submit": "Check",
+    "invalid": "That is not a valid ISBN: check the digits on the back of the book."
+  },
+  "verdict": {
+    "owned": {
+      "READING": "Already yours · reading",
+      "READ": "Already yours · read",
+      "ABANDONED": "Already yours · given up",
+      "TO_READ": "Already yours · not started"
+    },
+    "wished": "On your wishlist",
+    "new": "Not yours yet",
+    "unknown": "No catalog knows this ISBN"
+  },
+  "likely": {
+    "TITLE": "Recognised by its title: perhaps another edition",
+    "SERIES_VOLUME": "Recognised by its series and volume number"
+  },
+  "action": {
+    "open": "Open",
+    "wishlist": "My wishlist",
+    "add": "Add",
+    "manual": "Add by hand"
+  },
+  "session": {
+    "label": "New books you scan",
+    "undo": "Undo",
+    "undone": "Addition undone",
+    "failed": "Could not add it: add it by hand",
+    "count_one": "{{count}} book added during this scan",
+    "count_other": "{{count}} books added during this scan",
+    "modes": {
+      "CHECK": "Check only",
+      "ADD": "Add straight away"
+    }
+  },
+  "photo": {
+    "open": "Read a photo of the barcode",
+    "label": "Photo of the barcode",
+    "reading": "Reading the photo…",
+    "none": "No readable barcode in this photo. Try a sharper one, the barcode flat."
+  }
+}

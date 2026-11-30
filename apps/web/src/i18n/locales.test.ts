@@ -11,6 +11,14 @@ import readingListEn from '../features/sheet/readingList.en.json';
 import readingListFr from '../features/sheet/readingList.fr.json';
 import seriesFileEn from '../shared/selection/seriesFile.en.json';
 import seriesFileFr from '../shared/selection/seriesFile.fr.json';
+import landingEn from '../features/landing/landing.en.json';
+import landingFr from '../features/landing/landing.fr.json';
+import statsEn from '../features/stats/stats.en.json';
+import statsFr from '../features/stats/stats.fr.json';
+import catalogEditEn from '../features/catalogEdit/catalogEdit.en.json';
+import catalogEditFr from '../features/catalogEdit/catalogEdit.fr.json';
+import scanEn from '../features/scan/scan.en.json';
+import scanFr from '../features/scan/scan.fr.json';
 
 /**
  * The locales, checked against each other rather than spot-checked.
@@ -42,6 +50,23 @@ function placeholders(value: string): string[] {
 const CLDR_CATEGORIES = /_(zero|one|two|few|many|other)$/;
 
 const locales = { en: flatten(en as Node), fr: flatten(fr as Node) };
+
+/**
+ * Copy read by one lazy screen only, moved out of the bundled French locale into a namespace
+ * its chunk registers (#663): the first payload sits on #79's 200 kB ceiling, and these blocks
+ * weighed the most of what only a lazy route reads.
+ */
+const CHUNK_NAMESPACES = ['landing', 'stats', 'catalogEdit', 'scan'];
+
+describe('the bundled locale', () => {
+  test('leaves the copy of lazy screens to their own chunks', () => {
+    const bundled = { fr: Object.keys(fr), en: Object.keys(en) };
+    expect({
+      fr: CHUNK_NAMESPACES.filter((ns) => bundled.fr.includes(ns)),
+      en: CHUNK_NAMESPACES.filter((ns) => bundled.en.includes(ns)),
+    }).toEqual({ fr: [], en: [] });
+  });
+});
 
 describe('locale parity', () => {
   test('the locales ship exactly the same keys', () => {
@@ -122,8 +147,15 @@ describe('keys the code uses', () => {
     { query: '?raw', import: 'default', eager: true },
   );
 
-  /** The locale's own top-level names — `home`, `collection`, `common`… */
-  const namespaces = [...new Set([...locales.fr.keys()].map((key) => key.split('.')[0]))];
+  /**
+   * The locale's own top-level names — `home`, `collection`, `common`… — and the blocks moved
+   * out of it into a chunk's namespace (#663): a `'stats.title'` left behind after `stats` became
+   * `stats:` is the same unresolved key, and has to fail the same way.
+   */
+  const namespaces = [
+    ...new Set([...locales.fr.keys()].map((key) => key.split('.')[0])),
+    ...CHUNK_NAMESPACES,
+  ];
   const keyLike = new RegExp(`'((?:${namespaces.join('|')})(?:\\.\\w+)+)'`, 'g');
 
   /** Every literal that looks like a key of ours, wherever it is written. */
@@ -159,10 +191,16 @@ describe('keys the code uses', () => {
     // The reading list (#661) and the « Ranger dans une série » dialog (#659), the same way.
     ['readingList', readingListFr, readingListEn],
     ['seriesFile', seriesFileFr, seriesFileEn],
+    // The lazy screens' blocks moved out of the bundled locale (#663), the same way.
+    ['landing', landingFr, landingEn],
+    ['stats', statsFr, statsEn],
+    ['catalogEdit', catalogEditFr, catalogEditEn],
+    ['scan', scanFr, scanEn],
   ])('every %s key written as a literal exists in its namespace, in both languages', (ns, frFile, enFile) => {
     const own = { fr: flatten(frFile as Node), en: flatten(enFile as Node) };
     expect([...own.en.keys()].sort()).toEqual([...own.fr.keys()].sort());
-    const pattern = new RegExp(`'${ns}:([\\w.]+)'`, 'g');
+    // Either quote: `AdminGlobe` writes its keys in double quotes.
+    const pattern = new RegExp(`['"]${ns}:([\\w.]+)['"]`, 'g');
     const unresolved = Object.entries(sources)
       .flatMap(([file, source]) => [...source.matchAll(pattern)].map((m) => ({ file, key: m[1] })))
       .filter(({ key }) => !resolves(key, own.fr))
