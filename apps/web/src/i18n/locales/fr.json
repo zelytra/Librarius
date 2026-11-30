@@ -670,6 +670,8 @@
     "unavailable": "Statistiques indisponibles.",
     "timeline": {
       "title": "Lectures par mois",
+      "previousYear": "Année précédente",
+      "nextYear": "Année suivante",
       "chartLabel": {
         "books": "Titres terminés chaque mois en {{year}}",
         "pages": "Pages lues chaque mois en {{year}}"
