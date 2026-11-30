@@ -21,7 +21,6 @@ import {
   pageRule,
   printMargin,
   readSheetTheme,
-  readingDays,
   sheetIdsFromParams,
   sheetSize,
   type SheetFormat,
@@ -55,6 +54,43 @@ export function Stars({ value }: { value: number }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** The three media a copy can be read on (#673), each with the holdings that mean it. */
+const MEDIA = [
+  { id: 'paper', icon: 'menu_book', ownerships: ['OWNED', 'BORROWED'] },
+  { id: 'ebook', icon: 'tablet_android', ownerships: ['EBOOK'] },
+  { id: 'audio', icon: 'headphones', ownerships: ['AUDIOBOOK'] },
+] as const;
+
+/**
+ * The copy's medium (#673): the three icons alone, the one the copy is held as ringed in ink,
+ * the others lighter — none ringed when the holding says nothing of it, nor on a blank sheet,
+ * circled by hand. Outlines only, like the rest of the sheet.
+ */
+function Media({ ownership }: { ownership?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.media} role="group" aria-label={t('sheet.media.label')}>
+      <span className={styles.mediaLabel} aria-hidden="true">{t('sheet.media.label')}</span>
+      {MEDIA.map((medium) => {
+        const ticked = (medium.ownerships as readonly string[]).includes(ownership ?? '');
+        return (
+          <span
+            key={medium.id}
+            className={styles.medium}
+            role="checkbox"
+            aria-checked={ticked}
+            aria-readonly="true"
+            aria-label={t(`sheet.media.${medium.id}`)}
+            title={t(`sheet.media.${medium.id}`)}
+          >
+            <Icon name={medium.icon} size={26} color="currentColor" />
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -99,7 +135,6 @@ export function ReadingSheet({
   const b = item?.book ?? {};
   const started = formatDate(item?.progress?.startedAt);
   const finished = formatDate(item?.progress?.finishedAt);
-  const days = readingDays(item?.progress?.startedAt, item?.progress?.finishedAt);
   const series = b.seriesTitle
     ? b.volumeNumber != null
       ? t('sheet.seriesVolume', { series: b.seriesTitle, volume: b.volumeNumber })
@@ -108,7 +143,6 @@ export function ReadingSheet({
 
   const facts: { label: string; value: string | null | undefined }[] = [
     { label: t('sheet.facts.series'), value: series },
-    { label: t('sheet.facts.publisher'), value: b.publisher },
     {
       label: t('sheet.facts.pages'),
       value: b.pageCount != null ? `${b.pageCountEstimated ? '≈ ' : ''}${b.pageCount}` : null,
@@ -118,7 +152,6 @@ export function ReadingSheet({
     { label: t('sheet.facts.isbn'), value: b.isbn13 },
     { label: t('sheet.facts.started'), value: started },
     { label: t('sheet.facts.finished'), value: finished },
-    { label: t('sheet.facts.duration'), value: days != null ? t('sheet.days', { count: days }) : null },
     { label: t('sheet.facts.rank'), value: rankLabel },
   ];
   // A blank sheet keeps a line under every label, to be filled in by hand.
@@ -188,6 +221,8 @@ export function ReadingSheet({
           </div>
         ))}
       </dl>
+
+      <Media ownership={item?.ownership} />
 
       <section className={styles.block}>
         <h2 className={styles.blockTitle}>{t('sheet.review')}</h2>

@@ -345,6 +345,44 @@
   left: 4mm;
 }
 
+/* ── The medium (#673) ──────────────────────────────────────────────────────
+   Three icons alone, large enough to read on paper: the one held ringed in ink, the others in
+   the sheet's softer ink. Outlines only, no filled area. */
+.media {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  margin-top: 3mm;
+}
+
+.mediaLabel {
+  font-family: var(--sheet-display);
+  font-weight: 600;
+  color: var(--sheet-soft);
+}
+
+.medium {
+  width: 10mm;
+  height: 10mm;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.2pt solid transparent;
+  border-radius: 50%;
+  color: var(--sheet-soft);
+}
+
+.medium[aria-checked='true'] {
+  border-color: var(--sheet-ink);
+  color: var(--sheet-ink);
+}
+
+/* A ring drawn by hand on the handwritten sheet: no two sides alike. */
+.sheet[data-theme='handwritten'] .medium[aria-checked='true'] {
+  border-radius: 55% 45% 50% 50% / 50% 55% 45% 50%;
+  transform: rotate(-4deg);
+}
+
 /* ── The reading list (#661) ───────────────────────────────────────────────────
    A table of hairlines: no filled header, so it prints in a few strokes like the sheet. */
 .listTable {
