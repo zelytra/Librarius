@@ -54,10 +54,12 @@ describe('ReadingListPage (#661)', () => {
     expect(within(duneCells[2]).getByRole('img', { name: 'Note : 4 sur 5' })).toBeInTheDocument();
     expect(duneCells[3]).toHaveTextContent('704');
 
-    // A month known alone is printed as such; a missing rating or page count leaves the cell blank.
+    // A month known alone is printed as such; a missing page count leaves the cell blank.
     const ubikCells = within(ubik).getAllByRole('cell');
     expect(ubikCells[1]).toHaveTextContent('06/2025');
-    expect(within(ubikCells[2]).queryByRole('img')).not.toBeInTheDocument();
+    // #676: an unrated title still shows the five stars, all outlined, to fill in by hand.
+    expect(ubikCells[2]).toHaveTextContent('☆☆☆☆☆');
+    expect(within(ubikCells[2]).queryByRole('img', { name: /Note/ })).not.toBeInTheDocument();
     expect(ubikCells[3]).toHaveTextContent('');
   });
 

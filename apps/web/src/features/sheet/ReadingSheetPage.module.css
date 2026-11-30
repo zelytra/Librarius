@@ -389,6 +389,8 @@
   width: 100%;
   margin-top: 3mm;
   border-collapse: collapse;
+  /* One width per column on every sheet of a list (#676), whatever the sheet holds. */
+  table-layout: fixed;
 }
 
 .listTable th,
@@ -408,8 +410,19 @@
   border-bottom: 1pt solid var(--sheet-ink);
 }
 
-/* The title takes what the date, the five stars and the page count leave: they keep one line. */
-.listTable th:nth-child(1) { width: 100%; }
+/* The date, the five stars and the page count keep one line in a set width (#676), the title
+   taking the rest. The widths are the widest each needed across the three themes, measured in
+   Chromium's print layout, plus a millimetre: the paper sets the face's size, so each format
+   has its own. */
+.listTable th:nth-child(2) { width: 24.5mm; }
+.listTable th:nth-child(3) { width: 45mm; }
+.listTable th:nth-child(4) { width: 14mm; }
+.A5 .listTable th:nth-child(2) { width: 22.5mm; }
+.A5 .listTable th:nth-child(3) { width: 41mm; }
+.A5 .listTable th:nth-child(4) { width: 13mm; }
+.A6 .listTable th:nth-child(2) { width: 19.5mm; }
+.A6 .listTable th:nth-child(3) { width: 30.5mm; }
+.A6 .listTable th:nth-child(4) { width: 11.5mm; }
 .listTable th:not(:first-child),
 .listTable td:nth-child(2) { white-space: nowrap; }
 /* The date, the stars and the page count centred across their column (#671); the title reads

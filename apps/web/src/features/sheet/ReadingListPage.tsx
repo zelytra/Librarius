@@ -96,7 +96,16 @@ function ListSheet({
                 <span className={styles.listTitle}>{reading.title}</span>
               </td>
               <td>{finished(reading)}</td>
-              <td>{reading.rating != null && <Stars value={reading.rating} />}</td>
+              {/* Unrated, the five stars stay, outlined, to fill in by hand (#676). */}
+              <td>
+                {reading.rating != null ? (
+                  <Stars value={reading.rating} />
+                ) : (
+                  <span aria-hidden="true">
+                    <Stars value={0} />
+                  </span>
+                )}
+              </td>
               <td>{reading.pageCount ?? ''}</td>
             </tr>
           ))}
