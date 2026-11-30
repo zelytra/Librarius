@@ -9,5 +9,7 @@
   },
   "empty": "Aucune lecture terminée en {{year}}.",
   "error": "Impossible de charger les lectures de l'année.",
-  "page": "{{page}} / {{pages}}"
+  "page": "{{page}} / {{pages}}",
+  "previousYear": "Année précédente",
+  "nextYear": "Année suivante"
 }

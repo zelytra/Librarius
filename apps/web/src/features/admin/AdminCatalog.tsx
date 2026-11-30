@@ -27,6 +27,7 @@ import i18n from 'i18next';
 import { useAdminPending } from './useUnreadReports';
 import { withCount } from './withCount';
 import styles from './AdminCatalog.module.css';
+import '../catalogEdit/catalogEditLocale';
 
 // The Catalogue tab's words ride with the admin chunk, in a namespace of their own: the French
 // locale is bundled in the first payload, whose budget is full, and only admins read these.
@@ -241,7 +242,7 @@ function hostOf(url: string) {
 function Change({ change }: { change: FieldChangeDto }) {
   const { t } = useTranslation();
   const field = change.field ?? '';
-  const label = field === 'saleLinks' ? t('catalogEdit.groups.sale') : t(`catalogEdit.fields.${field}`);
+  const label = field === 'saleLinks' ? t('catalogEdit:groups.sale') : t(`catalogEdit:fields.${field}`);
   const changedSince = (change.current ?? null) !== (change.before ?? null) && change.current !== change.after;
   return (
     <div className={styles.change}>

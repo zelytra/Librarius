@@ -9,5 +9,7 @@
   },
   "empty": "No reading finished in {{year}}.",
   "error": "The year's readings could not be loaded.",
-  "page": "{{page}} / {{pages}}"
+  "page": "{{page}} / {{pages}}",
+  "previousYear": "Previous year",
+  "nextYear": "Next year"
 }

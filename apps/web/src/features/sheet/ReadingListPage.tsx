@@ -174,7 +174,15 @@ function ReadingListContent({ year, onYear }: { year: number; onYear: (year: num
   }
   const years = offeredYears(thisYear, year, history.data?.points);
   return (
-    <SheetPrintLayout coverToggle={false} tools={<YearStepper years={years} value={year} onChange={onYear} />}>
+    <SheetPrintLayout coverToggle={false} tools={
+        <YearStepper
+          years={years}
+          value={year}
+          onChange={onYear}
+          previousLabel={t('readingList:previousYear')}
+          nextLabel={t('readingList:nextYear')}
+        />
+      }>
       {(options, theme) =>
         readings.length === 0 ? (
           <EmptyState icon="print" title={t('readingList:empty', { year })} />

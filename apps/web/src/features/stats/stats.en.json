@@ -1,0 +1,85 @@
+{
+  "title": "Statistics",
+  "cards": {
+    "read": "Books read",
+    "pages": "Pages read",
+    "series": "Series followed",
+    "reading": "In progress",
+    "pagesEstimated": "Pages read · estimate so far"
+  },
+  "favoriteGenres": "Favorite genres",
+  "noGenres": "No data yet — add titles to your library.",
+  "unavailable": "Statistics unavailable.",
+  "timeline": {
+    "title": "Reading by month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "chartLabel": {
+      "books": "Titles finished each month in {{year}}",
+      "pages": "Pages read each month in {{year}}"
+    },
+    "total": "{{books}} titles and {{pages}} pages finished in {{year}}.",
+    "empty": "No reading finished in {{year}}. Mark a title as read to start the history.",
+    "unavailable": "Reading history unavailable.",
+    "metrics": {
+      "books": "Titles",
+      "pages": "Pages"
+    },
+    "paceTitle": "Reading pace",
+    "pagesPerDay": "pages a day",
+    "bestMonth": "best month ({{books}})",
+    "noFigure": "—",
+    "cumulativeTitle": "Running total and goal",
+    "cumulativeLabel": "Running total for the year against the goal of {{target}} {{unit}}",
+    "cumulativeLegend": "Each curve is one kind's running total; the dotted line is the steady pace that reaches its goal on 31 December.",
+    "breakdownTitle": "What you have read",
+    "noBreakdown": "No data for this period yet.",
+    "breakdowns": {
+      "byAuthor": "Authors",
+      "byPublisher": "Publishers",
+      "byLanguage": "Languages",
+      "byRank": "Ranks"
+    },
+    "tooltip": "{{month}}: {{books}} books · {{pages}} pages",
+    "kinds": {
+      "BOOK": "Books",
+      "MANGA": "Manga",
+      "COMIC": "Comics",
+      "OTHER": "Other"
+    },
+    "views": {
+      "all": "All",
+      "byKind": "By kind"
+    },
+    "booksPerMonth": "titles a month",
+    "kindGoalFigure": "{{current}} / {{target}} {{unit}}",
+    "cumulativeKindLabel": "{{kind}} read in {{year}}, against a goal of {{target}} {{unit}}",
+    "scopes": {
+      "all": "All time"
+    },
+    "printList": "Print the {{year}} list"
+  },
+  "value": {
+    "title": "Estimated value",
+    "library": "your library (owned books)",
+    "wishlist": "your wishlist",
+    "priced_one": "{{priced}} of {{count}} title with a known price",
+    "priced_other": "{{priced}} of {{count}} titles with a known price",
+    "source": "Publisher's price of a new copy, from the BnF record (fixed book price in France). Prices fill in in the background; a wish with no known price counts at the price you estimated."
+  },
+  "calendar": {
+    "title": "Reading calendar",
+    "moreOnDay": "+{{count}}",
+    "more_one": "Show the other reading",
+    "more_other": "Show the {{count}} other readings",
+    "previous": "Previous month",
+    "next": "Next month",
+    "day_one": "{{date}}: {{count}} reading",
+    "day_other": "{{date}}: {{count}} readings",
+    "span_one": "From {{from}} to {{to}} · {{count}} day",
+    "span_other": "From {{from}} to {{to}} · {{count}} days",
+    "finishedOn": "Finished on {{date}}",
+    "empty": "No reading finished this month.",
+    "inMonth": "In {{month}}"
+  }
+}
