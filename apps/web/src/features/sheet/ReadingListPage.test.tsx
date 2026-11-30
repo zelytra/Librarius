@@ -1,10 +1,13 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
 import { resetAuth } from '../../test/oidcMock';
 import type { ReadingSpanDto } from '../../api/generated/librarius';
 import { SHEET_THEME_STORAGE_KEY } from './readingSheet';
+import { BLANK_LIST_ROWS, LIST_ROWS_PER_PAGE } from './readingListPages';
+import { timeline } from '../../test/fixtures';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -39,7 +42,7 @@ describe('ReadingListPage (#661)', () => {
     ]);
     renderList();
 
-    const table = await screen.findByRole('table', { name: 'Lectures de 2025' });
+    const table = await screen.findByRole('table', { name: 'Liste de lecture 2025' });
     expect(asked).toEqual([{ from: '2025-01-01', to: '2025-12-31' }]);
     const headers = within(table).getAllByRole('columnheader').map((th) => th.textContent);
     expect(headers).toEqual(['Titre', 'Terminé le', 'Note', 'Pages']);
@@ -56,6 +59,85 @@ describe('ReadingListPage (#661)', () => {
     expect(ubikCells[1]).toHaveTextContent('06/2025');
     expect(within(ubikCells[2]).queryByRole('img')).not.toBeInTheDocument();
     expect(ubikCells[3]).toHaveTextContent('');
+  });
+
+  /** #669: one line at the top — the list, its year and the brand — and no heading repeating it. */
+  test('names the list and its year once, in the header', async () => {
+    readingsReturn([{ itemId: 'a', title: 'Dune', finishedAt: '2025-02-03' }]);
+    renderList();
+
+    const sheet = await screen.findByRole('article', { name: 'Liste de lecture 2025' });
+    expect(within(sheet).getByText('Liste de lecture 2025')).toBeInTheDocument();
+    expect(within(sheet).queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  /** #666: past what a page holds, the rows go on to the next sheet. */
+  test('splits a long year across sheets, each with its column titles', async () => {
+    const perPage = LIST_ROWS_PER_PAGE.A4;
+    const count = perPage * 2 + 3;
+    readingsReturn(
+      Array.from({ length: count }, (_, i) => ({
+        itemId: `r${i}`,
+        title: `Titre ${i + 1}`,
+        finishedAt: `2025-01-${String((i % 28) + 1).padStart(2, '0')}`,
+      })),
+    );
+    renderList();
+
+    const sheets = await screen.findAllByRole('article', { name: /Liste de lecture 2025/ });
+    expect(sheets).toHaveLength(3);
+    expect(within(sheets[0]).getByText('1 / 3')).toBeInTheDocument();
+    expect(within(sheets[2]).getByText('3 / 3')).toBeInTheDocument();
+    for (const sheet of sheets) expect(within(sheet).getAllByRole('columnheader')).toHaveLength(4);
+    const bodyRows = (sheet: HTMLElement) => within(sheet).getAllByRole('row').slice(1);
+    expect(bodyRows(sheets[0])).toHaveLength(perPage);
+    expect(bodyRows(sheets[2])).toHaveLength(3);
+    // The order runs on from one sheet to the next.
+    expect(within(bodyRows(sheets[1])[0]).getAllByRole('cell')[0]).toHaveTextContent(`Titre ${perPage + 1}`);
+
+    // A smaller paper holds fewer rows, so more sheets.
+    await userEvent.click(screen.getByRole('button', { name: 'A6 · carte' }));
+    expect(screen.getAllByRole('article')).toHaveLength(Math.ceil(count / LIST_ROWS_PER_PAGE.A6));
+  });
+
+  test('prints no page number on a list that fits one sheet', async () => {
+    readingsReturn([{ itemId: 'a', title: 'Dune', finishedAt: '2025-02-03' }]);
+    renderList();
+    const sheet = await screen.findByRole('article');
+    expect(within(sheet).queryByText('1 / 1')).not.toBeInTheDocument();
+  });
+
+  /** #668: the year is picked on the print screen, over the years read in. */
+  test('steps to another year read in, from the print toolbar', async () => {
+    const asked = readingsReturn([{ itemId: 'a', title: 'Dune', finishedAt: '2025-02-03' }]);
+    const thisYear = new Date().getFullYear();
+    server.use(
+      http.get('*/api/stats/timeline', () =>
+        HttpResponse.json(timeline({ points: [{ period: '2019', books: 4, pages: 900 }, { period: '2025', books: 1, pages: 100 }] })),
+      ),
+    );
+    renderList('/sheet/list?year=2025');
+    await screen.findByRole('table');
+
+    // Back past the years with no reading, to 2019; nothing older.
+    await userEvent.click(screen.getByRole('button', { name: 'Année précédente' }));
+    await screen.findByText('2019', { selector: '[aria-live]' });
+    expect(asked.at(-1)).toEqual({ from: '2019-01-01', to: '2019-12-31' });
+    expect(screen.getByRole('button', { name: 'Année précédente' })).toBeDisabled();
+
+    // Forward again, up to this year — whose list is empty, the arrows still there.
+    for (let i = 0; i < 4 && !screen.getByRole('button', { name: 'Année suivante' }).hasAttribute('disabled'); i++) {
+      await userEvent.click(screen.getByRole('button', { name: 'Année suivante' }));
+    }
+    expect(await screen.findByText(String(thisYear), { selector: '[aria-live]' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Année suivante' })).toBeDisabled();
+  });
+
+  test('keeps the year arrows on a year with no reading', async () => {
+    readingsReturn([]);
+    renderList();
+    expect(await screen.findByText('Aucune lecture terminée en 2025.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Année précédente' })).toBeInTheDocument();
   });
 
   test('keeps the order of the finish dates', async () => {
@@ -95,7 +177,7 @@ describe('ReadingListPage (#661)', () => {
     readingsReturn([{ itemId: 'a', title: 'Dune', finishedAt: '2025-02-03' }]);
     renderList();
 
-    expect(await screen.findByRole('article', { name: 'Liste de lecture' })).toHaveAttribute('data-theme', 'classic');
+    expect(await screen.findByRole('article', { name: 'Liste de lecture 2025' })).toHaveAttribute('data-theme', 'classic');
     expect(screen.queryByLabelText('Inclure la couverture')).not.toBeInTheDocument();
   });
 });
@@ -107,8 +189,12 @@ describe('the blank reading list (#661)', () => {
 
     const table = await screen.findByRole('table', { name: 'Liste de lecture' });
     expect(asked).toEqual([]);
+    // Exactly one page of rows (#666): the blank list never runs onto a second sheet.
+    expect(screen.getAllByRole('article')).toHaveLength(1);
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.length).toBeGreaterThan(10);
+    expect(rows).toHaveLength(BLANK_LIST_ROWS.A4);
+    // No year to step through on a blank list.
+    expect(screen.queryByRole('button', { name: 'Année précédente' })).not.toBeInTheDocument();
     expect(within(rows[0]).getAllByRole('cell')).toHaveLength(4);
     expect(rows.every((row) => row.textContent?.trim() === '' || /☆/.test(row.textContent ?? ''))).toBe(true);
   });

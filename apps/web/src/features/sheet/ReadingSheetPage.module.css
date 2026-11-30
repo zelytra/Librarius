@@ -349,7 +349,7 @@
    A table of hairlines: no filled header, so it prints in a few strokes like the sheet. */
 .listTable {
   width: 100%;
-  margin-top: 4mm;
+  margin-top: 3mm;
   border-collapse: collapse;
 }
 
@@ -383,13 +383,28 @@
   break-inside: avoid;
 }
 
-/* The five stars in one line, sized to their column rather than to the sheet's own rating. */
+/* The five stars in one line, large enough to read on paper and to colour in by hand (#667). */
 .listTable td:nth-child(3),
 .listTable td:nth-child(3) .stars {
   color: var(--sheet-soft);
-  font-size: 0.85em;
+  font-size: 1.3em;
   letter-spacing: 0;
+  line-height: 1;
   white-space: nowrap;
+}
+
+/* A hairline between every two columns (#667), in the rules' own ink. */
+.listTable :is(th, td) + :is(th, td) {
+  border-left: 0.5pt solid var(--sheet-rule);
+}
+
+/* A title holds to two lines (#666): what keeps a sheet's rows inside its page. */
+.listTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* ── Themes (#549, #550) ───────────────────────────────────────────────────── */
@@ -544,4 +559,13 @@
 /* Caveat runs small, hence the handwritten theme's 1.3 scale — too large for a card (#590). */
 .A6.sheet[data-theme='handwritten'] {
   --scale: 1.12;
+}
+
+/* On a phone the preview is narrower than its paper: the list's stars come down to fit the
+   column, so the page count stays inside the sheet. The printed size is untouched (#667). */
+@media screen and (max-width: 600px) {
+  .listTable td:nth-child(3),
+  .listTable td:nth-child(3) .stars {
+    font-size: 0.9em;
+  }
 }

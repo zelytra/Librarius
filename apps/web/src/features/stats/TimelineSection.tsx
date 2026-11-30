@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Segmented } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
 import { Icon } from '../../shared/ui/Icon';
+import { YearStepper } from '../../shared/ui/YearStepper';
 import { toUnit } from '../../shared/goal';
 import { activeLanguage } from '../../i18n/languages';
 import {
@@ -335,40 +336,21 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
   const booksPerMonth = timeline.data.booksPerMonth ?? 0;
   const readAnything = (timeline.data.books ?? 0) > 0;
 
-  // Newest first: the one before the year shown is older, the one after it more recent.
   const years = offeredYears(thisYear, year, history.data?.points);
-  const shown = years.indexOf(year);
-  const older = years[shown + 1];
-  const newer = years[shown - 1];
 
   return (
     <>
       <div className={styles.panel}>
         <div className={styles.panelHead}>
           <div className={styles.panelTitle}>{t('stats:timeline.title')}</div>
-          {/* One year at a time, stepped with arrows (#658): a pill per year scrolled sideways
-              on a phone once an imported history ran over a decade. */}
-          <div className={styles.yearStepper}>
-            <button
-              type="button"
-              className={styles.yearStep}
-              aria-label={t('stats:timeline.previousYear')}
-              disabled={older == null}
-              onClick={() => setYear(older)}
-            >
-              <Icon name="arrow_back" size={20} color="currentColor" />
-            </button>
-            <span className={styles.yearShown} aria-live="polite">{year}</span>
-            <button
-              type="button"
-              className={styles.yearStep}
-              aria-label={t('stats:timeline.nextYear')}
-              disabled={newer == null}
-              onClick={() => setYear(newer)}
-            >
-              <Icon name="arrow_forward" size={20} color="currentColor" />
-            </button>
-          </div>
+          {/* One year at a time (#658): a pill per year scrolled sideways on a phone. */}
+          <YearStepper
+            years={years}
+            value={year}
+            onChange={setYear}
+            previousLabel={t('stats:timeline.previousYear')}
+            nextLabel={t('stats:timeline.nextYear')}
+          />
         </div>
 
         {/* The two switches on one row, with room before the chart (#396): the month

@@ -1,6 +1,6 @@
 {
   "title": "Reading list",
-  "titleYear": "Read in {{year}}",
+  "titleYear": "Reading list {{year}}",
   "columns": {
     "title": "Title",
     "finished": "Finished on",
@@ -8,5 +8,8 @@
     "pages": "Pages"
   },
   "empty": "No reading finished in {{year}}.",
-  "error": "The year's readings could not be loaded."
+  "error": "The year's readings could not be loaded.",
+  "page": "{{page}} / {{pages}}",
+  "previousYear": "Previous year",
+  "nextYear": "Next year"
 }

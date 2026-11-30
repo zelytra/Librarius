@@ -223,10 +223,13 @@ export function ReadingSheet({
 export function SheetPrintLayout({
   children,
   coverToggle = true,
+  tools,
 }: {
   children: (options: SheetOptions, theme: SheetTheme) => ReactNode;
   /** Whether what is printed has a cover to leave out: a reading list has none (#661). */
   coverToggle?: boolean;
+  /** Controls of what is printed, in the toolbar before the print button: the list's year (#668). */
+  tools?: ReactNode;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -263,6 +266,7 @@ export function SheetPrintLayout({
             {t('sheet.withCover')}
           </label>
         )}
+        {tools}
         <button type="button" className={`${styles.tool} ${styles.print}`} onClick={() => window.print()}>
           <Icon name="print" size={18} color="currentColor" />
           {t('sheet.print')}
