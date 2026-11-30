@@ -1,0 +1,16 @@
+{
+  "hint": "The series is created if it does not exist yet. The volumes follow the order in which you picked the titles.",
+  "name": "Series name",
+  "volume": "Volume of “{{title}}”",
+  "seriesLeftOut": "The selected series are left as they are.",
+  "submit_one": "File {{count}} title",
+  "submit_other": "File {{count}} titles",
+  "applied_one": "{{count}} title filed in “{{series}}”.",
+  "applied_other": "{{count}} titles filed in “{{series}}”.",
+  "pending_one": "Proposal sent for {{count}} title: an admin will review it.",
+  "pending_other": "Proposal sent for {{count}} titles: an admin will review it.",
+  "failed_one": "{{count}} title could not be filed: {{titles}}.",
+  "failed_other": "{{count}} titles could not be filed: {{titles}}.",
+  "loadError": "The selected titles could not be loaded.",
+  "title": "File in a series"
+}

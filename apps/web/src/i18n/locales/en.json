@@ -441,10 +441,12 @@
       "plum": "Plum",
       "raspberry": "Raspberry",
       "amber": "Amber",
-      "grey": "Gray"
+      "grey": "Gray",
+      "custom": "Custom color"
     },
     "color": "Color",
-    "newColor": "Color of the new category"
+    "newColor": "Color of the new category",
+    "customColor": "{{label}}: custom color"
   },
   "series": {
     "follow": "Follow this series",
@@ -670,6 +672,8 @@
     "unavailable": "Statistics unavailable.",
     "timeline": {
       "title": "Reading by month",
+      "previousYear": "Previous year",
+      "nextYear": "Next year",
       "chartLabel": {
         "books": "Titles finished each month in {{year}}",
         "pages": "Pages read each month in {{year}}"
@@ -712,7 +716,8 @@
       "cumulativeKindLabel": "{{kind}} read in {{year}}, against a goal of {{target}} {{unit}}",
       "scopes": {
         "all": "All time"
-      }
+      },
+      "printList": "Print the {{year}} list"
     },
     "value": {
       "title": "Estimated value",
@@ -1035,6 +1040,8 @@
         "notebook": "Notebook"
       },
       "blank": "Print a blank sheet",
+      "list": "Print this year's reading list",
+      "blankList": "Print a blank list",
       "sampleTitle": "The Little Prince",
       "sampleAuthor": "Antoine de Saint-Exupéry",
       "sampleReview": "One sees clearly only with the heart."
@@ -1510,7 +1517,8 @@
     "apply": "Apply",
     "pickSeries": "Pick the series “{{title}}”",
     "kind": "Kind of book",
-    "printSheets": "Print the reading sheets"
+    "printSheets": "Print the reading sheets",
+    "fileInSeries": "File in a series"
   },
   "feedback": {
     "open": "Report a problem",
@@ -1850,6 +1858,7 @@
       "synopsis": "Synopsis",
       "genres": "Genres",
       "originalYear": "Year first published",
+      "seriesTitle": "Series",
       "volumeNumber": "Volume number",
       "isbn13": "ISBN-13",
       "isbn10": "ISBN-10",
@@ -1890,6 +1899,7 @@
     "linkPlaceholder": "https://www.fnac.com/…",
     "trustedNote": "You are a trusted member: your change will apply at once for every reader.",
     "hints": {
+      "seriesTitle": "Created if it does not exist yet; left blank, the book belongs to no series.",
       "seriesKind": "Changes the kind of every volume of the series."
     }
   },

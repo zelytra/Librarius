@@ -85,3 +85,4 @@ const idList = (raw: string | null) => [...new Set((raw ?? '').split(',').filter
 export function sheetIdsFromParams(params: URLSearchParams): { items: string[]; series: string[] } {
   return { items: idList(params.get('items')), series: idList(params.get('series')) };
 }
+

@@ -1099,6 +1099,8 @@ export interface ReadingSpanDto {
   finishedAt?: LocalDate;
   days?: number;
   finishedMonthOnly?: boolean;
+  rating?: number;
+  pageCount?: number;
 }
 
 export type ReportTargetType = typeof ReportTargetType[keyof typeof ReportTargetType];

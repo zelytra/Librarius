@@ -12,3 +12,4 @@ export const CATEGORY_PALETTE: readonly { color: string; nameKey: string }[] = [
   { color: '#a5672a', nameKey: 'categories.colors.amber' },
   { color: '#6b6b6b', nameKey: 'categories.colors.grey' },
 ];
+

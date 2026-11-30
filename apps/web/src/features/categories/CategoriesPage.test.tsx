@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
@@ -84,6 +84,41 @@ describe('CategoriesPage', () => {
     await userEvent.click(screen.getByText('Créer'));
 
     await waitFor(() => expect(sent).toEqual({ label: 'Bleu', color: '#2f6f8f' }));
+  });
+
+  /** #657: past the palette, any colour the reader picks. */
+  test('creates a category in a colour of its own', async () => {
+    const state = categoriesReturn([...BUILTIN_CATEGORIES]);
+    let sent: unknown = null;
+    server.use(http.post('*/api/categories', async ({ request }) => {
+      sent = await request.json();
+      const created = customCategory({ id: 'cat-new', code: 'soleil', label: 'Soleil', color: '#f4d35e' });
+      state.push(created);
+      return HttpResponse.json(created);
+    }));
+    renderWithProviders(<CategoriesPage />);
+
+    await screen.findByText('Or');
+    await userEvent.type(screen.getByLabelText('Nom de la catégorie'), 'Soleil');
+    const custom = screen.getByLabelText('Couleur de la nouvelle catégorie : couleur personnalisée');
+    fireEvent.input(custom, { target: { value: '#f4d35e' } });
+    // The palette lets go of its pick: one colour is chosen, and it is this one.
+    const palette = screen.getByRole('radiogroup', { name: 'Couleur de la nouvelle catégorie' });
+    expect(within(palette).queryByRole('radio', { checked: true })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Créer'));
+
+    await waitFor(() => expect(sent).toEqual({ label: 'Soleil', color: '#f4d35e' }));
+  });
+
+  test('reopens a custom colour as the one picked', async () => {
+    categoriesReturn([...BUILTIN_CATEGORIES, customCategory({ color: '#f4d35e' })]);
+    renderWithProviders(<CategoriesPage />);
+
+    await userEvent.click(await screen.findByLabelText('Renommer Doré'));
+    const custom = screen.getByLabelText<HTMLInputElement>('Couleur : couleur personnalisée');
+    expect(custom.value).toBe('#f4d35e');
+    const palette = screen.getByRole('radiogroup', { name: 'Couleur' });
+    expect(within(palette).queryByRole('radio', { checked: true })).not.toBeInTheDocument();
   });
 
   test('a name already taken is reported instead of being swallowed', async () => {

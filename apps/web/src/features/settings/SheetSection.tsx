@@ -56,6 +56,15 @@ export function SheetSection() {
         <Icon name="print" size={18} color="var(--accent-deep)" />
         {t('settings.sheet.blank')}
       </Link>
+      {/* The reading list (#661): the year's titles in a table, or its blank rows. */}
+      <Link to="/sheet/list" className={styles.blank}>
+        <Icon name="table_view" size={18} color="var(--accent-deep)" />
+        {t('settings.sheet.list')}
+      </Link>
+      <Link to="/sheet/list?blank" className={styles.blank}>
+        <Icon name="print" size={18} color="var(--accent-deep)" />
+        {t('settings.sheet.blankList')}
+      </Link>
     </>
   );
 }

@@ -66,6 +66,9 @@ const ReadingSheetPage = lazy(() =>
 const BlankSheetPage = lazy(() =>
   import('./features/sheet/ReadingSheetPage').then((m) => ({ default: m.BlankSheetPage })),
 );
+const ReadingListPage = lazy(() =>
+  import('./features/sheet/ReadingListPage').then((m) => ({ default: m.ReadingListPage })),
+);
 const ReadingSheetsPage = lazy(() =>
   import('./features/sheet/ReadingSheetPage').then((m) => ({ default: m.ReadingSheetsPage })),
 );
@@ -162,6 +165,15 @@ function App() {
           element={
             <Suspense fallback={<Loading />}>
               <BlankSheetPage />
+            </Suspense>
+          }
+        />
+        {/* The year's reading list, or a blank one to fill in by hand with `?blank` (#661). */}
+        <Route
+          path="sheet/list"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ReadingListPage />
             </Suspense>
           }
         />

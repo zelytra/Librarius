@@ -6,7 +6,6 @@ import { LoginGate } from '../../shared/LoginGate';
 import { EmptyState, ErrorState, Loading } from '../../shared/ui/states';
 import { Icon } from '../../shared/ui/Icon';
 import { Segmented } from '../../shared/ui/primitives';
-import { activeLanguage } from '../../i18n/languages';
 import {
   getApiLibraryId,
   getApiSeriesId,
@@ -28,27 +27,25 @@ import {
   type SheetFormat,
   type SheetTheme,
 } from './readingSheet';
+import { formatDate } from './formatDate';
 import styles from './ReadingSheetPage.module.css';
 
 /** Ruled lines left to write on by hand, where the reader typed nothing, per format. */
 const BLANK_LINES: Record<SheetFormat, number> = { A4: 6, A5: 4, A6: 3 };
 
 /**
- * The handwriting face of the default theme (#549), fetched by the sheet alone: no other
+ * The handwriting face of each theme written by hand, fetched by the sheet alone: no other
  * screen pays for it, and the stylesheet is not on the app's critical path. Until it arrives,
- * or offline, the system's own handwriting faces stand in (see `--sheet-hand`).
+ * or offline, the system's own handwriting faces stand in (see `--sheet-hand`). Caveat is the
+ * default theme's loose pen (#549); Kalam the classic sheet's upright, tidier hand (#660).
  */
-const HAND_FONT = 'https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap';
-
-function formatDate(value: string | undefined | null): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat(activeLanguage(), { day: 'numeric', month: 'long', year: 'numeric' }).format(parsed);
-}
+const HAND_FONTS: Partial<Record<SheetTheme, string>> = {
+  handwritten: 'https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap',
+  classic: 'https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap',
+};
 
 /** Five outlined stars, the rated ones filled: legible in black and white, a few dots of ink. */
-function Stars({ value }: { value: number }) {
+export function Stars({ value }: { value: number }) {
   const { t } = useTranslation();
   return (
     <span className={styles.stars} role="img" aria-label={t('sheet.ratingLabel', { rating: value })}>
@@ -225,8 +222,11 @@ export function ReadingSheet({
  */
 export function SheetPrintLayout({
   children,
+  coverToggle = true,
 }: {
   children: (options: SheetOptions, theme: SheetTheme) => ReactNode;
+  /** Whether what is printed has a cover to leave out: a reading list has none (#661). */
+  coverToggle?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -242,7 +242,7 @@ export function SheetPrintLayout({
     <div className={styles.page}>
       {/* No `precedence`: React would hold the sheet back until the font arrives, and offline
           forever. Unhoisted, the sheet paints at once in the fallback faces. */}
-      {theme === 'handwritten' && <link rel="stylesheet" href={HAND_FONT} />}
+      {HAND_FONTS[theme] && <link rel="stylesheet" href={HAND_FONTS[theme]} />}
       <div className={`sticky-header ${styles.toolbar}`}>
         <button type="button" className={styles.tool} onClick={() => navigate(-1)}>
           <Icon name="arrow_back" size={18} color="currentColor" />
@@ -257,10 +257,12 @@ export function SheetPrintLayout({
           <input type="checkbox" checked={rings} onChange={(e) => setRings(e.target.checked)} />
           {t('sheet.rings')}
         </label>
-        <label className={styles.toggle}>
-          <input type="checkbox" checked={withCover} onChange={(e) => setWithCover(e.target.checked)} />
-          {t('sheet.withCover')}
-        </label>
+        {coverToggle && (
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={withCover} onChange={(e) => setWithCover(e.target.checked)} />
+            {t('sheet.withCover')}
+          </label>
+        )}
         <button type="button" className={`${styles.tool} ${styles.print}`} onClick={() => window.print()}>
           <Icon name="print" size={18} color="currentColor" />
           {t('sheet.print')}

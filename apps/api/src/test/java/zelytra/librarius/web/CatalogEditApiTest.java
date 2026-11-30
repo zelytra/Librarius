@@ -21,6 +21,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static zelytra.librarius.web.SocialTestSupport.token;
 
 /**
@@ -290,6 +291,86 @@ class CatalogEditApiTest {
         // Back to automatic, bob (a fresh account) is not trusted: his next proposal waits.
         propose("bob", proposal("EDITION", editionOf("bob", item), Map.of("publisher", "Waits"), null))
                 .statusCode(201).body("status", is("PENDING"));
+    }
+
+    // ── A series made by hand (#659) ─────────────────────────────────────────
+
+    /** The id of the series {@code user} holds under {@code title}, null when there is none. */
+    private static String seriesNamed(String user, String title) {
+        return given().auth().oauth2(token(user)).when().get("/api/series").then().statusCode(200)
+                .extract().jsonPath().getString("find { it.title == '" + title + "' }.id");
+    }
+
+    @Test
+    void anAdminFoundsASeriesTheCatalogMissedAndFilesBooksInIt() {
+        String run = "Hand-made run " + UUID.randomUUID();
+        String first = addBook("alice", "Volume one " + UUID.randomUUID(), randomIsbn());
+        String second = addBook("alice", "Volume two " + UUID.randomUUID(), randomIsbn());
+
+        propose("alice", proposal("EDITION", editionOf("alice", first), Map.of("seriesTitle", run, "volumeNumber", "1"), null))
+                .statusCode(201).body("status", is("APPLIED"));
+        String series = seriesNamed("alice", run);
+        assertNotNull(series, "the series is founded with the first book filed in it");
+        assertEquals(run, book("alice", first).getString("book.seriesTitle"));
+        assertEquals(1, book("alice", first).getInt("book.volumeNumber"));
+
+        // The second book joins the same run, its title written in another case.
+        propose("alice", proposal("EDITION", editionOf("alice", second), Map.of("seriesTitle", run.toUpperCase(), "volumeNumber", "2"), null))
+                .statusCode(201).body("status", is("APPLIED"));
+        assertEquals(series, seriesNamed("alice", run));
+        given().auth().oauth2(token("alice")).when().get("/api/series/" + series).then().statusCode(200)
+                .body("volumes.size()", is(2));
+    }
+
+    @Test
+    void aMembersSeriesWaitsForAnAdminThenReachesEveryReader() {
+        String run = "Proposed run " + UUID.randomUUID();
+        String isbn = randomIsbn();
+        String item = addBook("bob", "Lonely volume " + UUID.randomUUID(), isbn);
+
+        String edit = propose("bob", proposal("EDITION", editionOf("bob", item), Map.of("seriesTitle", run), null))
+                .statusCode(201).body("status", is("PENDING")).extract().path("id");
+        assertNull(book("bob", item).getString("book.seriesTitle"));
+        assertNull(seriesNamed("bob", run), "no series exists while the proposal waits");
+
+        decide("alice", edit, "approve", null).statusCode(200);
+        assertEquals(run, book("bob", item).getString("book.seriesTitle"));
+        assertNotNull(seriesNamed("bob", run));
+    }
+
+    @Test
+    void revertingTakesTheBookBackOutOfTheSeries() {
+        String run = "Reverted run " + UUID.randomUUID();
+        String item = addBook("alice", "Taken out " + UUID.randomUUID(), randomIsbn());
+        String edit = propose("alice", proposal("EDITION", editionOf("alice", item), Map.of("seriesTitle", run), null))
+                .statusCode(201).extract().path("id");
+
+        decide("alice", edit, "revert", null).statusCode(200);
+        assertNull(book("alice", item).getString("book.seriesTitle"));
+        assertNull(seriesNamed("alice", run), "a series with no volume left is listed for nobody");
+    }
+
+    @Test
+    void aBlankSeriesTakesTheBookOutOfItsSeries() {
+        String run = "Left run " + UUID.randomUUID();
+        String item = addBook("alice", "Leaving " + UUID.randomUUID(), randomIsbn());
+        String edition = editionOf("alice", item);
+        proposeEdition("alice", edition, Map.of("seriesTitle", run));
+
+        proposeEdition("alice", edition, Map.of("seriesTitle", ""));
+        assertNull(book("alice", item).getString("book.seriesTitle"));
+    }
+
+    @Test
+    void theFormIsSeededWithTheBooksSeries() {
+        String run = "Seeded run " + UUID.randomUUID();
+        String item = addBook("alice", "Seeded " + UUID.randomUUID(), randomIsbn());
+        String edition = editionOf("alice", item);
+        proposeEdition("alice", edition, Map.of("seriesTitle", run));
+
+        given().auth().oauth2(token("alice")).queryParam("targetType", "EDITION").queryParam("targetId", edition)
+                .when().get("/api/catalog-edits/fields").then().statusCode(200)
+                .body("fields.seriesTitle", is(run));
     }
 
     /** The EDIT notification {@code user} received about {@code editId}. */

@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { keepPreviousData } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Segmented } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
+import { Icon } from '../../shared/ui/Icon';
 import { toUnit } from '../../shared/goal';
 import { activeLanguage } from '../../i18n/languages';
 import {
@@ -296,11 +299,12 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
   const [scope, setScope] = useState<'all' | 'year'>('all');
   const allTime = useGetApiStatsBreakdown();
 
-  const timeline = useGetApiStatsTimeline({
-    from: `${year}-01-01`,
-    to: `${year}-12-31`,
-    granularity: 'month',
-  });
+  // The year shown stays on screen while the next one loads (#658): a new year is a new query,
+  // and swapping the whole section for a spinner made the page jump at every change.
+  const timeline = useGetApiStatsTimeline(
+    { from: `${year}-01-01`, to: `${year}-12-31`, granularity: 'month' },
+    { query: { placeholderData: keepPreviousData } },
+  );
   // Every year the reader finished something in, one bucket each: the years to offer. A fixed
   // "this year and last" hid the whole history of an imported library — readings from 2019 to
   // 2023 counted in the totals and could not be looked at.
@@ -330,17 +334,40 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
   const booksPerMonth = timeline.data.booksPerMonth ?? 0;
   const readAnything = (timeline.data.books ?? 0) > 0;
 
-  const years = offeredYears(thisYear, year, history.data?.points).map((value) => ({
-    id: String(value),
-    label: String(value),
-  }));
+  // Newest first: the one before the year shown is older, the one after it more recent.
+  const years = offeredYears(thisYear, year, history.data?.points);
+  const shown = years.indexOf(year);
+  const older = years[shown + 1];
+  const newer = years[shown - 1];
 
   return (
     <>
       <div className={styles.panel}>
         <div className={styles.panelHead}>
           <div className={styles.panelTitle}>{t('stats.timeline.title')}</div>
-          <Segmented options={years} value={String(year)} onChange={(id) => setYear(Number(id))} />
+          {/* One year at a time, stepped with arrows (#658): a pill per year scrolled sideways
+              on a phone once an imported history ran over a decade. */}
+          <div className={styles.yearStepper}>
+            <button
+              type="button"
+              className={styles.yearStep}
+              aria-label={t('stats.timeline.previousYear')}
+              disabled={older == null}
+              onClick={() => setYear(older)}
+            >
+              <Icon name="arrow_back" size={20} color="currentColor" />
+            </button>
+            <span className={styles.yearShown} aria-live="polite">{year}</span>
+            <button
+              type="button"
+              className={styles.yearStep}
+              aria-label={t('stats.timeline.nextYear')}
+              disabled={newer == null}
+              onClick={() => setYear(newer)}
+            >
+              <Icon name="arrow_forward" size={20} color="currentColor" />
+            </button>
+          </div>
         </div>
 
         {/* The two switches on one row, with room before the chart (#396): the month
@@ -382,6 +409,11 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
                 year,
               })}
             </p>
+            {/* The year's titles in a table, to print (#661). */}
+            <Link to={`/sheet/list?year=${year}`} className={styles.printList}>
+              <Icon name="print" size={18} color="currentColor" />
+              {t('stats.timeline.printList', { year })}
+            </Link>
           </>
         ) : (
           <p className={styles.panelEmpty}>{t('stats.timeline.empty', { year })}</p>

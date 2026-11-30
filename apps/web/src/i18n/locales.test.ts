@@ -7,6 +7,10 @@ import en from './locales/en.json';
 import fr from './locales/fr.json';
 import adminCatalogEn from '../features/admin/adminCatalog.en.json';
 import adminCatalogFr from '../features/admin/adminCatalog.fr.json';
+import readingListEn from '../features/sheet/readingList.en.json';
+import readingListFr from '../features/sheet/readingList.fr.json';
+import seriesFileEn from '../shared/selection/seriesFile.en.json';
+import seriesFileFr from '../shared/selection/seriesFile.fr.json';
 
 /**
  * The locales, checked against each other rather than spot-checked.
@@ -150,11 +154,17 @@ describe('keys the code uses', () => {
    * The namespaces a lazy chunk registers itself (#630): the admin Catalogue tab's words ride
    * with the admin screen, read as `adminCatalog:…`. Same guard, against their own files.
    */
-  test('every adminCatalog key written as a literal exists in its namespace, in both languages', () => {
-    const own = { fr: flatten(adminCatalogFr as Node), en: flatten(adminCatalogEn as Node) };
+  test.each([
+    ['adminCatalog', adminCatalogFr, adminCatalogEn],
+    // The reading list (#661) and the « Ranger dans une série » dialog (#659), the same way.
+    ['readingList', readingListFr, readingListEn],
+    ['seriesFile', seriesFileFr, seriesFileEn],
+  ])('every %s key written as a literal exists in its namespace, in both languages', (ns, frFile, enFile) => {
+    const own = { fr: flatten(frFile as Node), en: flatten(enFile as Node) };
     expect([...own.en.keys()].sort()).toEqual([...own.fr.keys()].sort());
+    const pattern = new RegExp(`'${ns}:([\\w.]+)'`, 'g');
     const unresolved = Object.entries(sources)
-      .flatMap(([file, source]) => [...source.matchAll(/'adminCatalog:([\w.]+)'/g)].map((m) => ({ file, key: m[1] })))
+      .flatMap(([file, source]) => [...source.matchAll(pattern)].map((m) => ({ file, key: m[1] })))
       .filter(({ key }) => !resolves(key, own.fr))
       .map(({ file, key }) => `${key} (${file.replace(/^\.\.\//, '')})`);
     expect(unresolved).toEqual([]);

@@ -1,0 +1,12 @@
+{
+  "title": "Reading list",
+  "titleYear": "Read in {{year}}",
+  "columns": {
+    "title": "Title",
+    "finished": "Finished on",
+    "rating": "Rating",
+    "pages": "Pages"
+  },
+  "empty": "No reading finished in {{year}}.",
+  "error": "The year's readings could not be loaded."
+}

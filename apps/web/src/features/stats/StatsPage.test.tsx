@@ -238,6 +238,67 @@ describe('StatsPage', () => {
     expect(screen.getByRole('img', { name: /objectif de 30 livres/ })).toBeInTheDocument();
   });
 
+  /** #658: a year is one step away, never a pill to scroll for, and the chart stays put. */
+  test('steps through the years with arrows bounded by the history', async () => {
+    server.use(
+      http.get('*/api/stats/timeline', ({ request }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get('granularity') === 'year') {
+          return HttpResponse.json(timeline({
+            points: [
+              { period: `${YEAR - 3}`, books: 2, pages: 300 },
+              { period: `${YEAR}`, books: 1, pages: 100 },
+            ],
+          }));
+        }
+        return HttpResponse.json(timeline());
+      }),
+    );
+    renderWithProviders(<StatsPage />);
+
+    const previous = await screen.findByRole('button', { name: 'Année précédente' });
+    const next = screen.getByRole('button', { name: 'Année suivante' });
+    expect(screen.getByText(String(YEAR), { selector: '[aria-live]' })).toBeInTheDocument();
+    expect(next).toBeDisabled();
+    // No pill per year any more: nothing to scroll sideways.
+    expect(screen.queryByRole('button', { name: String(YEAR - 3) })).not.toBeInTheDocument();
+
+    // The years with no reading in between are skipped: the next one back is the one read in.
+    await userEvent.click(previous);
+    expect(screen.getByText(String(YEAR - 1), { selector: '[aria-live]' })).toBeInTheDocument();
+    await userEvent.click(previous);
+    expect(screen.getByText(String(YEAR - 3), { selector: '[aria-live]' })).toBeInTheDocument();
+    expect(previous).toBeDisabled();
+    expect(next).toBeEnabled();
+  });
+
+  test('keeps the chart on screen while another year loads', async () => {
+    let release: () => void = () => {};
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    server.use(
+      http.get('*/api/stats/timeline', async ({ request }) => {
+        if (new URL(request.url).searchParams.get('from') === `${YEAR - 1}-01-01`) await pending;
+        return HttpResponse.json(timeline({ points: [{ period: `${YEAR}-02`, books: 6, pages: 900 }], books: 6 }));
+      }),
+    );
+    renderWithProviders(<StatsPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Année précédente' }));
+    // The section is not swapped for a spinner: the previous figures stay until the new ones come.
+    expect(screen.getByText('Lectures par mois')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    release();
+  });
+
+  /** #661: the year shown, printed as a list. */
+  test("links to the reading list of the year shown", async () => {
+    timelineReturns(timeline({ points: [{ period: `${YEAR}-02`, books: 6, pages: 900 }], books: 6 }));
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByRole('link', { name: `Imprimer la liste de ${YEAR}` }))
+      .toHaveAttribute('href', `/sheet/list?year=${YEAR}`);
+  });
+
   test('signals a failing timeline without taking the counters down with it', async () => {
     server.use(http.get('*/api/stats/timeline', () => new HttpResponse(null, { status: 500 })));
     renderWithProviders(<StatsPage />);

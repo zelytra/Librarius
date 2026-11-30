@@ -63,6 +63,9 @@ public class CatalogFields {
         edition.put("kind", new Field<>(e -> e.work.kind.name(), CatalogFields::kind, this::writeWorkKind));
         edition.put("originalYear", new Field<>(e -> str(e.work.originalYear), integer(-3000, 2100),
                 (e, v) -> e.work.originalYear = toInt(v)));
+        // The run the book belongs to (#659), named: found or founded by title within its kind.
+        edition.put("seriesTitle", new Field<>(e -> e.work.series == null ? null : e.work.series.title, text(512),
+                this::writeWorkSeries));
         edition.put("volumeNumber", new Field<>(e -> str(e.work.volumeNumber), integer(0, 100_000),
                 (e, v) -> e.work.volumeNumber = toInt(v)));
         edition.put("isbn13", new Field<>(e -> e.isbn13, isbn("97[89]\\d{10}", 13), (e, v) -> e.isbn13 = v));
@@ -172,6 +175,27 @@ public class CatalogFields {
             });
             e.work.seriesTitle = e.work.series.title;
         }
+    }
+
+    /**
+     * Files the book in the series of its kind with this title, founded when the catalog has
+     * none (#659): how a reader names a run no provider detected. Blank takes it out of any.
+     */
+    private void writeWorkSeries(Edition e, String value) {
+        if (value == null) {
+            e.work.series = null;
+            e.work.seriesTitle = null;
+            return;
+        }
+        Kind kind = e.work.kind;
+        e.work.series = seriesRepository.findByKindAndTitle(kind, value).orElseGet(() -> {
+            Series founded = new Series();
+            founded.kind = kind;
+            founded.title = value;
+            seriesRepository.persist(founded);
+            return founded;
+        });
+        e.work.seriesTitle = e.work.series.title;
     }
 
     /** A series changes kind as a whole: every one of its volumes follows, so the run stays one. */

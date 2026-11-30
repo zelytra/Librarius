@@ -199,3 +199,32 @@
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* « Ranger dans une série » (#659): each title of the selection beside its volume number. */
+.volumes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.volumeTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-14);
+  overflow-wrap: anywhere;
+}
+
+.volumeInput {
+  flex: 0 0 72px;
+  width: 72px;
+  text-align: center;
+}

@@ -441,10 +441,12 @@
       "plum": "Prune",
       "raspberry": "Framboise",
       "amber": "Ambre",
-      "grey": "Gris"
+      "grey": "Gris",
+      "custom": "Couleur personnalisée"
     },
     "color": "Couleur",
-    "newColor": "Couleur de la nouvelle catégorie"
+    "newColor": "Couleur de la nouvelle catégorie",
+    "customColor": "{{label}} : couleur personnalisée"
   },
   "series": {
     "follow": "Suivre cette série",
@@ -670,6 +672,8 @@
     "unavailable": "Statistiques indisponibles.",
     "timeline": {
       "title": "Lectures par mois",
+      "previousYear": "Année précédente",
+      "nextYear": "Année suivante",
       "chartLabel": {
         "books": "Titres terminés chaque mois en {{year}}",
         "pages": "Pages lues chaque mois en {{year}}"
@@ -712,7 +716,8 @@
       "cumulativeKindLabel": "Cumul des {{kind}} en {{year}} comparé à l'objectif de {{target}} {{unit}}",
       "scopes": {
         "all": "Depuis toujours"
-      }
+      },
+      "printList": "Imprimer la liste de {{year}}"
     },
     "value": {
       "title": "Valeur estimée",
@@ -1035,6 +1040,8 @@
         "notebook": "Cahier"
       },
       "blank": "Imprimer une fiche vierge",
+      "list": "Imprimer la liste de lecture de l'année",
+      "blankList": "Imprimer une liste vierge",
       "sampleTitle": "Le Petit Prince",
       "sampleAuthor": "Antoine de Saint-Exupéry",
       "sampleReview": "On ne voit bien qu'avec le cœur."
@@ -1510,7 +1517,8 @@
     "apply": "Appliquer",
     "pickSeries": "Choisir la série « {{title}} »",
     "kind": "Type de livre",
-    "printSheets": "Imprimer les fiches de lecture"
+    "printSheets": "Imprimer les fiches de lecture",
+    "fileInSeries": "Ranger dans une série"
   },
   "feedback": {
     "open": "Signaler un problème",
@@ -1850,6 +1858,7 @@
       "synopsis": "Résumé",
       "genres": "Genres",
       "originalYear": "Année de première parution",
+      "seriesTitle": "Série",
       "volumeNumber": "Numéro de tome",
       "isbn13": "ISBN-13",
       "isbn10": "ISBN-10",
@@ -1890,6 +1899,7 @@
     "linkPlaceholder": "https://www.fnac.com/…",
     "trustedNote": "Tu es membre de confiance : ta modification s’appliquera aussitôt pour tous les lecteurs.",
     "hints": {
+      "seriesTitle": "Créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.",
       "seriesKind": "Change le type de tous les tomes de la série."
     }
   },

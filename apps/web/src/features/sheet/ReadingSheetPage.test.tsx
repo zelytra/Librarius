@@ -88,6 +88,29 @@ describe('ReadingSheetPage (#412)', () => {
     expect(await screen.findByRole('article', { name: 'Fiche de lecture' })).toHaveAttribute('data-theme', 'notebook');
   });
 
+  /** #660: the classic sheet is written by hand too, in a face of its own. */
+  test.each([
+    ['handwritten', 'Caveat'],
+    ['classic', 'Kalam'],
+  ])('fetches the handwriting face of the %s theme', async (theme, family) => {
+    localStorage.setItem(SHEET_THEME_STORAGE_KEY, theme);
+    libraryItemReturns(FINISHED);
+    const { container } = renderSheet();
+    await screen.findByRole('article', { name: 'Fiche de lecture' });
+    const fonts = [...container.ownerDocument.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+      .map((link) => link.href);
+    expect(fonts).toHaveLength(1);
+    expect(fonts[0]).toContain(`family=${family}`);
+  });
+
+  test('fetches no face for the notebook theme', async () => {
+    localStorage.setItem(SHEET_THEME_STORAGE_KEY, 'notebook');
+    libraryItemReturns(FINISHED);
+    const { container } = renderSheet();
+    await screen.findByRole('article', { name: 'Fiche de lecture' });
+    expect(container.ownerDocument.querySelectorAll('link[rel="stylesheet"]')).toHaveLength(0);
+  });
+
   test('lays out the rating, the review and the facts of the book', async () => {
     libraryItemReturns(FINISHED);
     renderSheet();

@@ -16,7 +16,7 @@ const FIELDS = {
   targetId: 'ed-1',
   fields: {
     title: 'Dune', kind: 'BOOK', authors: 'Frank Herbert', synopsis: null, genres: null, originalYear: '1965',
-    volumeNumber: null, isbn13: '9782266320481', isbn10: null, publisher: 'Pocket', language: 'fr',
+    seriesTitle: null, volumeNumber: null, isbn13: '9782266320481', isbn10: null, publisher: 'Pocket', language: 'fr',
     pageCount: '928', format: null, releaseDate: null, coverUrl: null, listPrice: null,
   },
   saleLinks: [{ store: 'FNAC', url: 'https://www.fnac.com/a1' }],
@@ -70,6 +70,22 @@ describe('CatalogEditButton', () => {
     });
     expect(await screen.findByText('Proposition envoyée : un administrateur va la relire.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  /** #659: a run the catalog missed is named on the book, and founded with it. */
+  test('files the book in a series named by hand, with its volume number', async () => {
+    const posted = serves(FIELDS, { status: 'APPLIED', verification: 'NOT_RUN', appliedByTrust: true });
+    const dialog = await open();
+
+    const series = await dialog.findByLabelText('Série');
+    expect(dialog.getByText('Créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.'))
+      .toBeInTheDocument();
+    await userEvent.type(series, 'Le Cycle de Dune');
+    await userEvent.type(dialog.getByLabelText('Numéro de tome'), '1');
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la proposition' }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].fields).toEqual({ seriesTitle: 'Le Cycle de Dune', volumeNumber: '1' });
   });
 
   test('sends the whole list of sale links once one is added', async () => {

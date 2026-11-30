@@ -105,7 +105,7 @@ public class StatsResource {
                             ? (int) java.time.temporal.ChronoUnit.DAYS.between(started, finished) + 1 : null;
                     return new zelytra.librarius.web.ApiDtos.ReadingSpanDto((java.util.UUID) row[0],
                             (String) row[1], (String) row[2], String.valueOf(row[3]), started, finished, days,
-                            Boolean.TRUE.equals(row[6]));
+                            Boolean.TRUE.equals(row[6]), (Double) row[7], (Integer) row[8]);
                 })
                 .toList();
     }

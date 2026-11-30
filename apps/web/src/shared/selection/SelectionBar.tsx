@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -20,6 +20,9 @@ import { Icon } from '../ui/Icon';
 import { SERIES_KEY, type Selection } from './useSelection';
 import { bulkRequest, type Draft } from './bulkRequest';
 import styles from './Selection.module.css';
+
+// Opened rarely, and the library screen it sits on is part of the first paint: its own chunk.
+const SeriesFileDialog = lazy(() => import('./SeriesFileDialog').then((m) => ({ default: m.SeriesFileDialog })));
 
 const changesIn = (draft: Draft) => Object.values(draft).filter((v) => v !== undefined).length;
 
@@ -47,6 +50,9 @@ export function SelectionBar({ selection }: { selection: Selection }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>({});
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // « Ranger dans une série » (#659): titles only, a selected series already is one.
+  const [filing, setFiling] = useState(false);
+  const titles = [...selection.selected].filter((id) => !id.startsWith(SERIES_KEY)).length;
   const { data: categories = [] } = useGetApiCategories({ query: { enabled: open } });
   const count = selection.selected.size;
   const pending = changesIn(draft);
@@ -79,7 +85,7 @@ export function SelectionBar({ selection }: { selection: Selection }) {
       {/* Room under the last row, so the floating bar never hides the last titles (#472). */}
       <div className={styles.spacer} aria-hidden="true" />
       {/* Hidden while the sheet is open: it would sit over the sheet's own footer. */}
-      {!open && (
+      {!open && !filing && (
       <div className={styles.bar} data-selection-bar role="region" aria-label={t('selection.title')}>
         <span className={styles.count}>{t('selection.count', { count })}</span>
         <Button variant="secondary" size="compact" onClick={selection.stop}>
@@ -96,10 +102,32 @@ export function SelectionBar({ selection }: { selection: Selection }) {
         >
           <Icon name="print" size={20} color="currentColor" />
         </button>
+        <button
+          type="button"
+          className={styles.iconAction}
+          disabled={titles === 0}
+          aria-label={t('selection.fileInSeries')}
+          title={t('selection.fileInSeries')}
+          onClick={() => setFiling(true)}
+        >
+          <Icon name="collections_bookmark" size={20} color="currentColor" />
+        </button>
         <Button variant="primary" size="compact" disabled={count === 0} onClick={() => setOpen(true)}>
           {t('selection.edit')}
         </Button>
       </div>
+      )}
+      {filing && (
+        <Suspense fallback={null}>
+          <SeriesFileDialog
+            selected={selection.selected}
+            onClose={() => setFiling(false)}
+            onDone={() => {
+              setFiling(false);
+              selection.stop();
+            }}
+          />
+        </Suspense>
       )}
       {open && (
         <Modal title={t('selection.sheetTitle', { count })} onClose={close} description={t('selection.sheetHint')}>
