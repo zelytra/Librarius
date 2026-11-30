@@ -24,4 +24,10 @@ describe('the reading sheet ink', () => {
     expect(size).toBeGreaterThanOrEqual(1.2);
     expect(css).toMatch(/\.listTable :is\(th, td\) \+ :is\(th, td\)\s*\{[^}]*border-left:\s*0\.5pt solid var\(--sheet-rule\)/);
   });
+
+  /** #671: every cell sits mid-row; the date, the stars and the pages are centred in their column. */
+  test('centres the list cells', () => {
+    expect(css).toMatch(/\.listTable td \{[^}]*vertical-align:\s*middle/);
+    expect(css).toMatch(/\.listTable :is\(th, td\):not\(:first-child\) \{ text-align: center; \}/);
+  });
 });

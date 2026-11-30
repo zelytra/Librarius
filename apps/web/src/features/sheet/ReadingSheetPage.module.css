@@ -358,7 +358,7 @@
   padding: 1.6mm 1.5mm;
   border-bottom: 0.5pt solid var(--sheet-rule);
   text-align: left;
-  vertical-align: bottom;
+  vertical-align: middle;
   /* A word breaks only when it cannot fit its column: « septembre » stays whole. */
   overflow-wrap: break-word;
 }
@@ -374,8 +374,10 @@
 .listTable th:nth-child(1) { width: 100%; }
 .listTable th:not(:first-child),
 .listTable td:nth-child(2) { white-space: nowrap; }
-.listTable th:nth-child(4) { text-align: right; }
-.listTable td:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+/* The date, the stars and the page count centred across their column (#671); the title reads
+   from the left. */
+.listTable :is(th, td):not(:first-child) { text-align: center; }
+.listTable td:nth-child(4) { font-variant-numeric: tabular-nums; }
 
 /* A blank row is a line to write on: tall enough for a hand. */
 .listTable tbody tr {
@@ -405,6 +407,50 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+
+/* The list's sheets (#671): drawn at their paper's width everywhere, the preview scaled down
+   to the screen by `--preview-zoom`, so the rows on screen are the rows that print. */
+.listFrame {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.listSheet {
+  width: var(--sheet-width);
+  max-width: none;
+}
+
+@media screen {
+  .listSlot {
+    width: calc(var(--sheet-width) * var(--preview-zoom, 1));
+    height: calc(var(--sheet-height) * var(--preview-zoom, 1));
+  }
+
+  .listSlot .listSheet {
+    height: var(--sheet-height);
+    aspect-ratio: auto;
+    transform: scale(var(--preview-zoom, 1));
+    transform-origin: top left;
+  }
+}
+
+/* The measuring sheet: the paper's exact box, laid out but never seen nor printed. */
+.listProbe {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.listProbe .listSheet {
+  height: var(--sheet-height);
+  min-height: 0;
+  aspect-ratio: auto;
 }
 
 /* ── Themes (#549, #550) ───────────────────────────────────────────────────── */
@@ -530,8 +576,13 @@
     display: none;
   }
 
-  .stack {
+  .stack,
+  .listFrame {
     display: block;
+  }
+
+  .listProbe {
+    display: none;
   }
 
   /* The page has no margin, so the browser has nowhere to print its own header and footer
@@ -559,13 +610,4 @@
 /* Caveat runs small, hence the handwritten theme's 1.3 scale — too large for a card (#590). */
 .A6.sheet[data-theme='handwritten'] {
   --scale: 1.12;
-}
-
-/* On a phone the preview is narrower than its paper: the list's stars come down to fit the
-   column, so the page count stays inside the sheet. The printed size is untouched (#667). */
-@media screen and (max-width: 600px) {
-  .listTable td:nth-child(3),
-  .listTable td:nth-child(3) .stars {
-    font-size: 0.9em;
-  }
 }

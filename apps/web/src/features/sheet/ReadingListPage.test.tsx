@@ -90,8 +90,11 @@ describe('ReadingListPage (#661)', () => {
     expect(within(sheets[2]).getByText('3 / 3')).toBeInTheDocument();
     for (const sheet of sheets) expect(within(sheet).getAllByRole('columnheader')).toHaveLength(4);
     const bodyRows = (sheet: HTMLElement) => within(sheet).getAllByRole('row').slice(1);
-    expect(bodyRows(sheets[0])).toHaveLength(perPage);
-    expect(bodyRows(sheets[2])).toHaveLength(3);
+    const filled = (sheet: HTMLElement) => bodyRows(sheet).filter((row) => row.textContent?.includes('Titre'));
+    expect(filled(sheets[0])).toHaveLength(perPage);
+    expect(filled(sheets[2])).toHaveLength(3);
+    // #671: the last sheet runs to its bottom too, its free rows left to write on by hand.
+    expect(bodyRows(sheets[2])).toHaveLength(perPage);
     // The order runs on from one sheet to the next.
     expect(within(bodyRows(sheets[1])[0]).getAllByRole('cell')[0]).toHaveTextContent(`Titre ${perPage + 1}`);
 
@@ -148,7 +151,9 @@ describe('ReadingListPage (#661)', () => {
     renderList();
 
     const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1);
-    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Premier', 'Second']);
+    // The empty rows closing the sheet (#671) come after the readings.
+    const titles = rows.map((row) => within(row).getAllByRole('cell')[0].textContent).filter(Boolean);
+    expect(titles).toEqual(['Premier', 'Second']);
   });
 
   test('defaults to the current year', async () => {
@@ -197,5 +202,9 @@ describe('the blank reading list (#661)', () => {
     expect(screen.queryByRole('button', { name: 'Année précédente' })).not.toBeInTheDocument();
     expect(within(rows[0]).getAllByRole('cell')).toHaveLength(4);
     expect(rows.every((row) => row.textContent?.trim() === '' || /☆/.test(row.textContent ?? ''))).toBe(true);
+    // #671: an empty row's stars are a rated row's stars, all five outlined — same face, size, spacing.
+    const stars = within(rows[0]).getAllByRole('cell')[2].firstElementChild?.firstElementChild;
+    expect(stars?.children).toHaveLength(5);
+    expect(stars?.textContent).toBe('☆☆☆☆☆');
   });
 });
