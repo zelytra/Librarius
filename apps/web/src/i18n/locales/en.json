@@ -441,10 +441,12 @@
       "plum": "Plum",
       "raspberry": "Raspberry",
       "amber": "Amber",
-      "grey": "Gray"
+      "grey": "Gray",
+      "custom": "Custom color"
     },
     "color": "Color",
-    "newColor": "Color of the new category"
+    "newColor": "Color of the new category",
+    "customColor": "{{label}}: custom color"
   },
   "series": {
     "follow": "Follow this series",

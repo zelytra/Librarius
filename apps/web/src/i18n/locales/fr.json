@@ -441,10 +441,12 @@
       "plum": "Prune",
       "raspberry": "Framboise",
       "amber": "Ambre",
-      "grey": "Gris"
+      "grey": "Gris",
+      "custom": "Couleur personnalisée"
     },
     "color": "Couleur",
-    "newColor": "Couleur de la nouvelle catégorie"
+    "newColor": "Couleur de la nouvelle catégorie",
+    "customColor": "{{label}} : couleur personnalisée"
   },
   "series": {
     "follow": "Suivre cette série",

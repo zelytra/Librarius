@@ -34,6 +34,7 @@ import styles from './CollectionPage.module.css';
 import { interleave, isKeyedSort, mergeByActivity } from './shelfOrder';
 import { ViewsBar, type ViewSettings } from './ViewsBar';
 import { ReorderGrid } from './ReorderGrid';
+import { medalInk } from '../categories/categoryPalette';
 import { SERIES_KEY, useSelection } from '../../shared/selection/useSelection';
 import { Selectable } from '../../shared/selection/Selectable';
 import { SelectButton, SelectionBar } from '../../shared/selection/SelectionBar';
@@ -194,7 +195,7 @@ function CoverTile({
         {rankColor && (
           // The medal colour depends on the rank, so it stays on the element.
           <span className={styles.rankBadge} style={{ background: rankColor }}>
-            <Icon name={rankIcon} size={14} fill color="var(--on-accent)" />
+            <Icon name={rankIcon} size={14} fill color={medalInk(rankColor)} />
           </span>
         )}
         {!selecting && (

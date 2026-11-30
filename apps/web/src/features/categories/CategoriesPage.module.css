@@ -167,7 +167,12 @@
   gap: 8px;
 }
 
+.swatches {
+  display: contents;
+}
+
 .swatch {
+  position: relative;
   width: 44px;
   height: 44px;
   display: inline-flex;
@@ -183,6 +188,34 @@
 }
 
 .swatch:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+/* The reader's own colour (#657): a dashed ring until it is the colour picked. The native
+   input covers the whole swatch, transparent, so a tap anywhere on it opens the picker. */
+.customSwatch {
+  border: 2px dashed var(--muted);
+  background: var(--surface-2);
+}
+
+.customSwatch[data-picked] {
+  border: 2px solid var(--ink);
+}
+
+.colorInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.customSwatch:focus-within {
   outline: 2px solid var(--accent-deep);
   outline-offset: 2px;
 }
