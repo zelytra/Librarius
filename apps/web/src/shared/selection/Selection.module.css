@@ -28,7 +28,7 @@
   aspect-ratio: 0.68;
   border-radius: var(--radius-tile);
   pointer-events: none;
-  transition: box-shadow 0.12s ease, background 0.12s ease;
+  transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard), background var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .on .frame {

@@ -487,6 +487,31 @@
      capped at half the shorter side. */
   --radius-round: 999px;
 
+  /* ── Motion (#683) ────────────────────────────────────────────────────────
+     Every transition and every animation that plays once is timed with these —
+     `motion.test.ts` fails on a hard-coded `200ms ease-out`. Loops (the spinner,
+     the shimmer) keep their own rhythm. Under `prefers-reduced-motion: reduce`
+     global.css stills all of them at once, so no component has to remember.
+
+     Durations, by what moves:
+     - instant: the press of a button, which has to follow the finger;
+     - fast: a colour, a background, a border changing state (a tab, a chip);
+     - base: something entering — a screen, a dialog, a sheet, an image;
+     - slow: a value being drawn — a gauge, a progress bar;
+     - deliberate: a staged moment the reader is meant to watch (the book stack). */
+  --motion-duration-instant: 100ms;
+  --motion-duration-fast: 160ms;
+  --motion-duration-base: 240ms;
+  --motion-duration-slow: 400ms;
+  --motion-duration-deliberate: 600ms;
+  /* Easings: standard for a change in place, decelerate for an entrance (fast
+     start, soft landing), accelerate for an exit, spring for a small overshoot
+     that confirms a choice (a status picked, a toast). */
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --motion-ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --motion-ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.3);
+
   /* Hairline drawn on a theme swatch, whose colour is the palette it stands
      for rather than the palette in use. */
   --shadow-swatch: inset 0 0 0 1px rgba(0, 0, 0, 0.04);

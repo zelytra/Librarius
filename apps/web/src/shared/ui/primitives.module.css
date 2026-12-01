@@ -88,7 +88,7 @@
 
 /* A press is felt (#413): the button gives under the finger, then springs back. */
 .button {
-  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  transition: transform var(--motion-duration-instant) var(--motion-ease-standard), box-shadow var(--motion-duration-instant) var(--motion-ease-standard), filter var(--motion-duration-instant) var(--motion-ease-standard);
 }
 
 .button:active:not(:disabled) {
@@ -158,6 +158,8 @@
   font-family: inherit;
   border: 1.5px solid var(--line);
   background: var(--surface);
+  /* Picked and unpicked ease into each other (#686). */
+  transition: background var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
   color: var(--ink-soft);
 }
 
@@ -214,6 +216,7 @@
   background: transparent;
   color: var(--muted);
   box-shadow: none;
+  transition: background var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .segmentOn {

@@ -42,10 +42,23 @@
   align-items: center;
   gap: 4px;
   color: var(--faint);
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .tabContentActive {
   color: var(--accent-deep);
+}
+
+/* The tab just picked settles with a small spring (#686): the class arrives with the
+   navigation, so the icon plays it once, on the tab that became current. */
+.tabContentActive :global(.material-symbol) {
+  animation: tab-settle var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+@keyframes tab-settle {
+  from {
+    transform: scale(0.85);
+  }
 }
 
 .label {
@@ -81,6 +94,16 @@
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-strong);
   padding: 6px;
+  /* Rises out of the bar it belongs to (#685). */
+  transform-origin: bottom center;
+  animation: sheet-rise var(--motion-duration-base) var(--motion-ease-decelerate) both;
+}
+
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
 }
 
 .sheetList {
@@ -103,6 +126,7 @@
   font-size: var(--fs-14);
   font-weight: 600;
   text-decoration: none;
+  transition: background var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .sheetEntry:hover,

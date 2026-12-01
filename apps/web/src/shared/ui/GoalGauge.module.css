@@ -28,7 +28,7 @@
 .arc {
   stroke: var(--accent);
   stroke-linecap: round;
-  transition: stroke-dashoffset 400ms ease;
+  transition: stroke-dashoffset var(--motion-duration-slow) var(--motion-ease-standard);
 }
 
 /* The figures sit in the hole of the ring, centred on the same box as the SVG. */

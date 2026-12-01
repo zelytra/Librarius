@@ -37,7 +37,7 @@
   font-weight: 500;
   line-height: 1.35;
   cursor: pointer;
-  animation: pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation: pop var(--motion-duration-base) var(--motion-ease-spring) both;
 }
 
 .icon {
@@ -47,7 +47,7 @@
 
 .success .icon {
   color: var(--tint-sage);
-  animation: tick 420ms 80ms ease-out both;
+  animation: tick var(--motion-duration-slow) var(--motion-duration-instant) var(--motion-ease-decelerate) both;
 }
 
 .info .icon {

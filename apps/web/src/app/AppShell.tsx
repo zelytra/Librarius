@@ -12,6 +12,7 @@ import { TermsWatcher } from '../features/legal/TermsWatcher';
 import { FeedbackButton } from '../shared/feedback/FeedbackButton';
 import { note } from '../shared/feedback/diagnostics';
 import { useScrollMemory } from './scrollMemory';
+import { usePageTransition } from './pageTransition';
 import styles from './AppShell.module.css';
 
 /**
@@ -32,6 +33,8 @@ export function AppShell() {
   // Back to a screen, the scroll is where it was left (#600).
   const content = useRef<HTMLElement>(null);
   useScrollMemory(content);
+  // A new screen eases in rather than cutting from the last one (#684).
+  usePageTransition(content);
   // Once the profile is loaded, the account's saved language drives the interface (#75).
   useProfileLanguage();
   useProfilePreferences();

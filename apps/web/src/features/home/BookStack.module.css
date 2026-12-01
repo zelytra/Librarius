@@ -31,7 +31,7 @@
   align-items: center;
   gap: 3px;
   min-height: 86px;
-  animation: rise 420ms ease-out both;
+  animation: rise var(--motion-duration-slow) var(--motion-ease-decelerate) both;
 }
 
 /* Outlined rather than left as a bare tint. The pastel fills are the app's own language —
@@ -178,7 +178,7 @@
   z-index: 0;
   pointer-events: none;
   background: linear-gradient(to top, var(--sky-bottom, #cfe8ff), var(--sky-top, #5aa9f0));
-  transition: background 600ms ease;
+  transition: background var(--motion-duration-deliberate) var(--motion-ease-standard);
 }
 
 /* Stars, drawn once and shown from the edge of space up. */
@@ -223,7 +223,7 @@
   box-shadow: var(--body-glow, 0 0 28px 8px rgb(255 214 94 / 55%));
   opacity: var(--body-opacity, 1);
   transform: scale(calc(0.85 + var(--sky-progress, 0) * 0.3));
-  transition: transform 600ms ease;
+  transition: transform var(--motion-duration-deliberate) var(--motion-ease-standard);
 }
 
 /* Saturn's ring. */

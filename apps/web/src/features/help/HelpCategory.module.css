@@ -61,7 +61,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .question > :last-child {
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-duration-fast) var(--motion-ease-decelerate);
   }
 }
 

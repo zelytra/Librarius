@@ -121,7 +121,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 240ms ease;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .mediaLoaded {

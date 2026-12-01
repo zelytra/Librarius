@@ -240,7 +240,7 @@
   height: 18px;
   border-radius: var(--radius-round);
   background: var(--surface);
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .trackOn .thumb {

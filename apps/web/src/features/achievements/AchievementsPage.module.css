@@ -87,7 +87,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--accent-deep);
-  transition: width 500ms ease;
+  transition: width var(--motion-duration-slow) var(--motion-ease-standard);
 }
 
 .levelHint {
