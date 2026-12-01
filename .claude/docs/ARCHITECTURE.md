@@ -12,7 +12,7 @@ Browser (React 19 PWA)
    ├──────────────► Keycloak  (librarius realm)
    │                    ▲ JWT validation (JWKS)
    │  Bearer JWT        │
-   └──────────────► Quarkus 3 / Java 21 API ──► PostgreSQL 16 (Flyway + Panache)
+   └──────────────► Quarkus 4 / Java 21 API ──► PostgreSQL 16 (Flyway + Panache)
                           │
                           ├──► Open Library  (REST, books)
                           ├──► BnF           (SRU/XML, books)

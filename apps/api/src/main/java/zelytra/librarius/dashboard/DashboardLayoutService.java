@@ -1,8 +1,8 @@
 package zelytra.librarius.dashboard;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -131,7 +131,7 @@ public class DashboardLayoutService {
         String payload;
         try {
             payload = json.writeValueAsString(sections);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // The known sections are plain strings and booleans: this can only mean a
             // future section carries something that does not serialise.
             throw new IllegalStateException("Dashboard layout not serialisable", e);
@@ -150,7 +150,7 @@ public class DashboardLayoutService {
         try {
             List<StoredSection> stored = json.readValue(payload, PAYLOAD_TYPE);
             return stored.stream().map(s -> new DashboardSectionDto(s.code(), s.hidden())).toList();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // A payload written by an older shape of the section list: treat it as
             // nothing stored so normalize() rebuilds the default rather than failing GET.
             Log.warnf("Discarding unreadable dashboard layout payload: %s", e.getMessage());

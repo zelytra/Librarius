@@ -1,7 +1,7 @@
 package zelytra.librarius.export;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
@@ -193,7 +193,7 @@ public class ExportService {
     private byte[] writeJson(ExportDto document) {
         try {
             return json.writerWithDefaultPrettyPrinter().writeValueAsBytes(document);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new InternalServerErrorException("Could not serialise the export.", e);
         }
     }

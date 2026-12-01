@@ -1,6 +1,6 @@
 package zelytra.librarius.catalog.provider;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.smallrye.mutiny.Uni;
 import zelytra.librarius.catalog.CatalogProvider;
 
