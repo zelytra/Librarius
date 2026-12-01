@@ -6,7 +6,7 @@
 .dragging {
   opacity: 0.55;
   transform: scale(0.97);
-  transition: transform 0.12s ease;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .controls {

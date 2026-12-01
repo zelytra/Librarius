@@ -3,7 +3,6 @@
    palette alike. */
 .scrim {
   composes: scrim from './dialog.module.css';
-  animation: fade 160ms ease-out both;
 }
 
 /* Full screen on a phone, a centred panel past 600 px: the shared dialog frame (#476). */
@@ -12,7 +11,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: rise 200ms ease-out both;
 }
 
 @media (min-width: 600px) {
@@ -58,24 +56,4 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scrim,
-  .panel {
-    animation: none;
-  }
 }

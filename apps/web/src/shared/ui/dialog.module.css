@@ -3,6 +3,9 @@
  * corners, scrolling inside — and a centred panel past 600 px. `Modal` uses the same rules;
  * the hand-built sheets (add, outcome, report, onboarding) compose these two classes and keep
  * only what is theirs, such as their width on a large screen.
+ *
+ * The entrance lives here too (#685), so every dialog arrives the same way: the scrim fades
+ * in, the panel rises a few pixels as it does. Reduced motion is global.css's net.
  */
 .scrim {
   position: fixed;
@@ -12,6 +15,7 @@
   display: flex;
   align-items: stretch;
   justify-content: center;
+  animation: dialog-fade var(--motion-duration-fast) var(--motion-ease-standard) both;
 }
 
 .panel {
@@ -25,6 +29,20 @@
   padding-top: max(22px, env(safe-area-inset-top));
   padding-bottom: max(24px, env(safe-area-inset-bottom));
   outline: none;
+  animation: dialog-rise var(--motion-duration-base) var(--motion-ease-decelerate) both;
+}
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 @media (min-width: 600px) {

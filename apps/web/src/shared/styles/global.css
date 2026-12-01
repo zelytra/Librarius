@@ -83,17 +83,6 @@ button {
     'wght' 400;
 }
 
-@keyframes rise {
-  from {
-    transform: translateY(8px) scaleY(0.4);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 /* Number fields without the browser's spin arrows: drawn by the platform, white on a light
    theme they looked like a stray widget inside the app's own fields, and a page count or a
    price is typed — on a phone the numeric keyboard does the rest. */
@@ -114,7 +103,7 @@ input[type='number']::-webkit-outer-spin-button {
   outline-offset: 4px;
   border-radius: var(--radius-panel-lg);
   scroll-margin-top: 16px;
-  animation: highlight-pulse 0.8s ease-in-out 3 alternate;
+  animation: highlight-pulse var(--motion-duration-deliberate) var(--motion-ease-standard) 4 alternate;
 }
 
 @keyframes highlight-pulse {
@@ -127,7 +116,21 @@ input[type='number']::-webkit-outer-spin-button {
   }
 }
 
+/* #683: one net for every motion in the app, rather than a block per component that a new
+   animation can forget. Near-zero rather than `none`, so `animationend`/`transitionend` still
+   fire and an animation that fills its end state still lands there. */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .highlight-target {
     animation: none;
   }

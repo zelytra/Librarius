@@ -31,6 +31,8 @@
   border-radius: var(--radius-control);
   color: var(--faint);
   text-decoration: none;
+  /* The pill fades in and out rather than snapping (#686). */
+  transition: background var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .entry:hover {

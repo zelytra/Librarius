@@ -56,3 +56,29 @@
   /* Room to scroll the last line of a screen past the report button (#489). */
   padding-bottom: 72px;
 }
+
+/* Changing screen (#684): `usePageTransition` sets `data-enter` as the new screen commits.
+   Forward, it fades in while rising a few pixels — the reader moved on; back, it only fades,
+   so the scroll position put back by #600 does not appear to slide. Nothing stays applied once
+   it has played: a lasting transform would make this area the box every `position: fixed`
+   dialog inside a screen is placed against. */
+.content[data-enter='forward'] {
+  animation: page-forward var(--motion-duration-base) var(--motion-ease-decelerate);
+}
+
+.content[data-enter='back'] {
+  animation: page-back var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+@keyframes page-forward {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes page-back {
+  from {
+    opacity: 0;
+  }
+}

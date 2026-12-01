@@ -301,7 +301,7 @@
   height: 100%;
   border-radius: var(--radius-bar);
   background: var(--accent);
-  transition: width 0.2s ease;
+  transition: width var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .progressSummary {
