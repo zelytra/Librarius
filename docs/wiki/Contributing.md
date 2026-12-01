@@ -17,6 +17,12 @@ at the root of the repository — this page is the short version.
   touches is tested; a test is never deleted, skipped or loosened to get green.
 - **UI/UX**: design tokens and shared components, WCAG 2.1 AA, feedback for every action,
   mobile first, and a look in a real browser at phone width before the pull request.
+- **Motion**: every transition and one-off animation is timed with the motion tokens of
+  `shared/styles/tokens.css` (`--motion-duration-*`, `--motion-ease-*`); `motion.test.ts`
+  fails on a hard-coded duration or easing. Animate `opacity` and `transform` only. A single
+  rule in `global.css` stills everything under `prefers-reduced-motion: reduce`, so no
+  component carries its own. Screen changes (`app/pageTransition.ts`) and dialog entrances
+  (`shared/ui/dialog.module.css`) are already animated in one place each.
 
 ## Git flow
 

@@ -454,6 +454,9 @@ the evidence in the PR (rendered text, computed styles, no console error).
   key helpers (`getGetApiLibraryQueryKey()`) rather than hand-written strings.
 - New styles: CSS Modules backed by the tokens (`tokens.css`). Inline is reserved for
   genuinely dynamic values.
+- Motion goes through the motion tokens (`--motion-duration-*`, `--motion-ease-*`), never a
+  hard-coded `200ms ease-out` — `motion.test.ts` fails on one. Animate `opacity` and
+  `transform`, not layout; leave reduced motion to the net in `global.css` (#683).
 - **Changing a token value means changing it twice.** The Keycloak sign-in pages are
   themed from a hand-copy of the palette, radii and typefaces in
   `infra/helm/librarius/files/keycloak-theme/login/resources/css/librarius.css`. Keycloak

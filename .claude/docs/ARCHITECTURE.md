@@ -110,6 +110,19 @@ src/
   tints (`--tint-*`), screen padding (`--screen-pad-*`). `style={{…}}` is reserved for
   genuinely dynamic values: a colour derived from a title, a computed width, a gauge
   percentage.
+- **Motion** ([#683](https://github.com/zelytra/Librarius/issues/683)): every transition and
+  every animation that plays once is timed with `--motion-duration-*` (`instant` for a press,
+  `fast` for a state change, `base` for an entrance, `slow` for a value drawn, `deliberate`
+  for a staged moment) and `--motion-ease-*` (`standard`, `decelerate` for an entrance,
+  `accelerate` for an exit, `spring` for a confirming overshoot). `motion.test.ts` scans every
+  stylesheet and fails on a hard-coded duration or easing; loops (spinner, shimmer) are
+  exempt. **Reduced motion is one rule in `global.css`**, which stills every animation,
+  transition and smooth scroll at once: a component needs no `prefers-reduced-motion` block
+  of its own. Screens: `usePageTransition` (`app/pageTransition.ts`) sets `data-enter` on the
+  shell's `<main>` when the path changes — `forward` rises and fades in, `back` only fades so
+  the restored scroll (#600) does not slide; a query-string change and the first screen are
+  not animated (#684). Dialogs: the entrance lives in `shared/ui/dialog.module.css`, so every
+  dialog composing it arrives the same way (#685).
 - **Layout and breakpoints** ([#171](https://github.com/zelytra/Librarius/issues/171)):
   two widths, `--bp-tablet` (600px) and `--bp-desktop` (1120px), both measured against the
   app's own cover column rather than a device catalogue — the reasoning is written out in
