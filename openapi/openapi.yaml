@@ -5897,8 +5897,3 @@ info:
   title: Librarius API
   version: 1.0.0
   description: API de Ma Bibliothèque (Librarius)
-servers:
-- url: http://localhost:8080
-  description: Auto generated value
-- url: http://0.0.0.0:8080
-  description: Auto generated value

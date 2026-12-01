@@ -1,7 +1,7 @@
 package zelytra.librarius.opinion;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -157,7 +157,7 @@ public class ExternalOpinionService {
         String wanted = fold(searched);
         List<String> names = new ArrayList<>();
         JsonNode title = media.path("title");
-        title.fields().forEachRemaining(entry -> names.add(entry.getValue().asText(null)));
+        title.properties().forEach(entry -> names.add(entry.getValue().asText(null)));
         media.path("synonyms").forEach(s -> names.add(s.asText(null)));
         return names.stream().anyMatch(name -> name != null && fold(name).equals(wanted));
     }

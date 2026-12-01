@@ -1,8 +1,8 @@
 package zelytra.librarius.imports;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import zelytra.librarius.domain.BookFormat;
 import zelytra.librarius.domain.Kind;
 import zelytra.librarius.domain.LibraryStatus;
@@ -48,7 +48,7 @@ public final class MangacollecImporter {
         JsonNode root;
         try {
             root = body == null ? null : JSON.readTree(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             root = null;
         }
         if (!looksLikeCollection(root)) {

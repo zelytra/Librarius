@@ -27,7 +27,7 @@ final class BooknodeHistoryParser {
     private BooknodeHistoryParser() {
     }
 
-    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final tools.jackson.databind.ObjectMapper JSON = new tools.jackson.databind.ObjectMapper();
 
     /** The Vue root a fetched history page carries its year's readings on, as JSON (#653). */
     private static Element root(Document page) {
@@ -62,7 +62,7 @@ final class BooknodeHistoryParser {
                     years.add(year.get("year").asInt());
                 }
             }
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             return years;
         }
         return years;
@@ -115,7 +115,7 @@ final class BooknodeHistoryParser {
         try {
             readMonths(JSON.readTree(root.attr("data-current-year-details")), year,
                     JSON.readTree(root.attr("data-lists")), latest);
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             // A page whose JSON does not read dates nothing; the library is imported regardless.
         }
     }
@@ -139,8 +139,8 @@ final class BooknodeHistoryParser {
         return new ArrayList<>(latest.values());
     }
 
-    private static void readMonths(com.fasterxml.jackson.databind.JsonNode months, int year,
-            com.fasterxml.jackson.databind.JsonNode lists, Map<String, ImportedBook> latest) {
+    private static void readMonths(tools.jackson.databind.JsonNode months, int year,
+            tools.jackson.databind.JsonNode lists, Map<String, ImportedBook> latest) {
         for (var month : months) {
             LocalDate first = firstOfMonth(month.path("month_name").asText("") + " " + year);
             if (first == null) {

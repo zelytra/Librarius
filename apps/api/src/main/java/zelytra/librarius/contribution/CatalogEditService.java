@@ -1,8 +1,8 @@
 package zelytra.librarius.contribution;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -443,7 +443,7 @@ public class CatalogEditService {
     private String write(Map<String, Change> changes) {
         try {
             return json.writeValueAsString(changes);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }
@@ -451,7 +451,7 @@ public class CatalogEditService {
     private Map<String, Change> read(String changes) {
         try {
             return json.readValue(changes, new TypeReference<LinkedHashMap<String, Change>>() { });
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }

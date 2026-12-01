@@ -1,8 +1,8 @@
 package zelytra.librarius.catalog;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.agroal.api.AgroalDataSource;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.logging.Log;
@@ -258,7 +258,7 @@ public class CatalogCacheStore {
         String payload;
         try {
             payload = json.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             Log.warnf("Catalog cache payload not serialisable for %s: %s", provider,
                     e.getMessage());
             return;
@@ -283,7 +283,7 @@ public class CatalogCacheStore {
     private List<CatalogResult> deserialize(String payload) {
         try {
             return json.readValue(payload, PAYLOAD_TYPE);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // A stored payload written by an older shape of CatalogResult: treat it as a
             // miss so the next fetch overwrites it.
             Log.warnf("Discarding unreadable catalog cache payload: %s", e.getMessage());
