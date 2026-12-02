@@ -166,13 +166,7 @@ public class CatalogFields {
         e.work.kind = kind;
         Series current = e.work.series;
         if (current != null && current.kind != kind) {
-            e.work.series = seriesRepository.findByKindAndTitle(kind, current.title).orElseGet(() -> {
-                Series moved = new Series();
-                moved.kind = kind;
-                moved.title = current.title;
-                seriesRepository.persist(moved);
-                return moved;
-            });
+            e.work.series = seriesRepository.findOrFound(kind, current.title);
             e.work.seriesTitle = e.work.series.title;
         }
     }
@@ -188,13 +182,7 @@ public class CatalogFields {
             return;
         }
         Kind kind = e.work.kind;
-        e.work.series = seriesRepository.findByKindAndTitle(kind, value).orElseGet(() -> {
-            Series founded = new Series();
-            founded.kind = kind;
-            founded.title = value;
-            seriesRepository.persist(founded);
-            return founded;
-        });
+        e.work.series = seriesRepository.findOrFound(kind, value);
         e.work.seriesTitle = e.work.series.title;
     }
 

@@ -290,13 +290,7 @@ public class ArchiveImportService {
             if (dto.kind() == null || dto.title() == null || dto.title().isBlank()) {
                 continue;
             }
-            Series run = series.findByKindAndTitle(dto.kind(), dto.title()).orElseGet(() -> {
-                Series created = new Series();
-                created.kind = dto.kind();
-                created.title = dto.title().trim();
-                series.persist(created);
-                return created;
-            });
+            Series run = series.findOrFound(dto.kind(), dto.title());
             follows.follow(userId, run.id);
         }
     }

@@ -45,6 +45,29 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
     }
 
     /**
+     * The series of this kind with this title, founded when the catalog has none.
+     *
+     * <p>Founded with {@code on conflict do nothing} rather than a {@code persist}: two
+     * transactions founding the same run at once (#665) would otherwise both find none, both
+     * insert, and the second fail on {@code uq_series_kind_title}. Here the second insert waits
+     * for the first to commit, does nothing, and the lookup after it finds the first one's row.
+     */
+    public Series findOrFound(Kind kind, String title) {
+        Optional<Series> found = findByKindAndTitle(kind, title);
+        if (found.isPresent()) {
+            return found.get();
+        }
+        getEntityManager()
+                .createNativeQuery("insert into series (id, kind, title) values (:id, :kind, :title)"
+                        + " on conflict (kind, lower(title)) do nothing")
+                .setParameter("id", UUID.randomUUID())
+                .setParameter("kind", kind.name())
+                .setParameter("title", title.trim())
+                .executeUpdate();
+        return findByKindAndTitle(kind, title).orElseThrow();
+    }
+
+    /**
      * How many volumes of a series the user owns, and how many of those they have read.
      *
      * @param seriesId the series the counters belong to
