@@ -112,7 +112,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
         : null;
   if (!source) {
     e.alert(
-      'Librarius : ouvre ta bibliothèque sur Booknode, Babelio ou Mangacollec (connecté à ton compte), puis clique à nouveau sur ce favori.',
+      'Pagivore : ouvre ta bibliothèque sur Booknode, Babelio ou Mangacollec (connecté à ton compte), puis clique à nouveau sur ce favori.',
     );
     return;
   }
@@ -126,7 +126,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
   );
   e.document.body.appendChild(banner);
   const say = (text: string) => {
-    banner.textContent = 'Librarius — ' + text;
+    banner.textContent = 'Pagivore — ' + text;
   };
 
   /** A page of the site, decoded in the charset it declares (Babelio serves ISO-8859-1). */
@@ -335,13 +335,13 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
       const collection = await mangacollec();
       if (!collection) {
         e.alert(
-          'Librarius : impossible de lire ta collection (' + notes.join(', ') + '). ' +
+          'Pagivore : impossible de lire ta collection (' + notes.join(', ') + '). ' +
             'Sur mangacollec.com, connecté à ton compte, ouvre ta collection depuis le menu du site, puis clique à nouveau sur ce favori.',
         );
         return;
       }
       e.save({ format: 'librarius-collect', version: 2, source, collectedAt: new Date().toISOString(), pages: [collection] });
-      say('collection récupérée : importe le fichier dans Librarius (Réglages → Importer).');
+      say('collection récupérée : importe le fichier dans Pagivore (Réglages → Importer).');
       return;
     }
     /* Booknode's reading history (#651): the one page that says when a book was read — by the */
@@ -386,18 +386,18 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     if (source === 'booknode' && /\/historique\/?$/.test(e.location.pathname)) {
       const history = await historyOf(e.document);
       if (!history.trim()) {
-        e.alert('Librarius : aucune lecture trouvée dans cet historique Booknode.');
+        e.alert('Pagivore : aucune lecture trouvée dans cet historique Booknode.');
         return;
       }
       e.save({ format: 'librarius-collect', version: 2, source, collectedAt: new Date().toISOString(), pages: [history] });
-      say('historique collecté : importe le fichier dans Librarius (Réglages → Importer).');
+      say('historique collecté : importe le fichier dans Pagivore (Réglages → Importer).');
       return;
     }
     let firstUrl = e.location.href;
     if (source === 'booknode') {
       const handle = /\/profil\/([^/?#]+)/.exec(e.location.pathname);
       if (!handle) {
-        e.alert('Librarius : ouvre ta page de profil Booknode (booknode.com/profil/ton-pseudo), puis clique à nouveau sur ce favori.');
+        e.alert('Pagivore : ouvre ta page de profil Booknode (booknode.com/profil/ton-pseudo), puis clique à nouveau sur ce favori.');
         return;
       }
       firstUrl = 'https://' + host + '/profil/' + handle[1] + '/biblio-table?page=1';
@@ -475,8 +475,8 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     if (kept.length === 0) {
       e.alert(
         source === 'babelio'
-          ? 'Librarius : aucun livre trouvé. Ouvre « Mes livres » sur Babelio, connecté à ton compte, puis relance la collecte.'
-          : 'Librarius : aucun livre trouvé sur ce profil Booknode.',
+          ? 'Pagivore : aucun livre trouvé. Ouvre « Mes livres » sur Babelio, connecté à ton compte, puis relance la collecte.'
+          : 'Pagivore : aucun livre trouvé sur ce profil Booknode.',
       );
       return;
     }
@@ -490,13 +490,13 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     });
     say(
       urls.length +
-        ' pages collectées : importe le fichier dans Librarius (Réglages → Importer).' +
+        ' pages collectées : importe le fichier dans Pagivore (Réglages → Importer).' +
         (source === 'booknode' && !historyRead
           ? ' L’historique de lecture n’a pas pu être lu : pour les dates de lecture, ouvre ton historique Booknode et clique à nouveau sur ce favori.'
           : ''),
     );
   } catch (error) {
-    e.alert('Librarius : la collecte s’est interrompue (' + String(error) + '). Recharge la page et réessaie.');
+    e.alert('Pagivore : la collecte s’est interrompue (' + String(error) + '). Recharge la page et réessaie.');
   } finally {
     (frame as HTMLIFrameElement | null)?.remove();
     setTimeout(() => banner.remove(), 8000);
@@ -523,7 +523,7 @@ export function postToApp(file: CollectedFile): void {
 
 /**
  * The script the app injects into every page of the in-app window (#570): it pins one
- * « Importer dans Librarius » button over the page — once, however often it is injected — and
+ * « Importer dans Pagivore » button over the page — once, however often it is injected — and
  * the button starts the bookmarklet's own collector, saving through {@link postToApp}. The
  * label is French, like the collector's own messages: it is drawn inside a French site's page,
  * out of reach of the app's translations.
@@ -534,7 +534,7 @@ export function inAppCollectorScript(): string {
   var button = document.createElement('button');
   button.id = 'librarius-collect';
   button.type = 'button';
-  button.textContent = 'Importer dans Librarius';
+  button.textContent = 'Importer dans Pagivore';
   button.setAttribute('style', 'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);' +
     'min-height:48px;padding:12px 20px;border:none;border-radius:24px;background:#5f6f52;color:#fff;' +
     'font:600 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)');

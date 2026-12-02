@@ -49,7 +49,7 @@
     },
     "pages": {
       "q": "Pourquoi le nombre de pages affiche « ≈ » ?",
-      "a": "Quand aucun catalogue ne connaît la longueur, Librarius l’estime (moyenne de la série, ou longueur typique du genre). Corrige le vrai nombre avec « Proposer une modification », en bas de la fiche : il comptera pour tous les lecteurs, dans les statistiques et les objectifs."
+      "a": "Quand aucun catalogue ne connaît la longueur, Pagivore l’estime (moyenne de la série, ou longueur typique du genre). Corrige le vrai nombre avec « Proposer une modification », en bas de la fiche : il comptera pour tous les lecteurs, dans les statistiques et les objectifs."
     },
     "categories": {
       "q": "À quoi servent Platine, Or, Argent, Bronze ?",
@@ -81,7 +81,7 @@
     },
     "trustHow": {
       "q": "Comment devient-on « de confiance » ?",
-      "a": "Librarius le calcule chaque jour à partir de ton activité : au moins trois mois d’ancienneté, au moins dix titres marqués lus, et moins de trois signalements retenus contre tes contributions sur les six derniers mois. Un administrateur peut aussi l’accorder à la main. Il n’y a rien à demander ni à cocher."
+      "a": "Pagivore le calcule chaque jour à partir de ton activité : au moins trois mois d’ancienneté, au moins dix titres marqués lus, et moins de trois signalements retenus contre tes contributions sur les six derniers mois. Un administrateur peut aussi l’accorder à la main. Il n’y a rien à demander ni à cocher."
     },
     "trustGives": {
       "q": "Que change le statut de confiance ?",
@@ -93,7 +93,7 @@
     },
     "admin": {
       "q": "Que signifie le badge « Admin » ?",
-      "a": "Ce membre administre Librarius : il relit les modifications et les signalements, et répond aux problèmes envoyés depuis l’application."
+      "a": "Ce membre administre Pagivore : il relit les modifications et les signalements, et répond aux problèmes envoyés depuis l’application."
     },
     "visibility": {
       "q": "Qui voit mes lectures et mes avis ?",

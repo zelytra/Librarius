@@ -550,14 +550,14 @@ describe('the in-app collector', () => {
     const run = new Function(inAppCollectorScript());
     run();
     run();
-    const buttons = screen.getAllByRole('button', { name: 'Importer dans Librarius' });
+    const buttons = screen.getAllByRole('button', { name: 'Importer dans Pagivore' });
     expect(buttons).toHaveLength(1);
   });
 
   test('starts the collector when the button is pressed', async () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     new Function(inAppCollectorScript())();
-    screen.getByRole('button', { name: 'Importer dans Librarius' }).click();
+    screen.getByRole('button', { name: 'Importer dans Pagivore' }).click();
     // On a page that is none of the three sites, the collector says where to go.
     await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringMatching(/Booknode, Babelio ou Mangacollec/)));
     alert.mockRestore();

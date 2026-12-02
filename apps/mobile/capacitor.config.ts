@@ -13,7 +13,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'fr.zelytra.librarius',
   // Shown under the icon on the device, hence French like the rest of the interface.
-  appName: 'Ma Bibliothèque',
+  appName: 'Pagivore',
   webDir: '../web/dist',
   plugins: {
     // An app that targets API 35 or later draws edge to edge, and Capacitor 8 leaves the

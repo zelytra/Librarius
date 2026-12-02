@@ -1,7 +1,9 @@
 # Librarius — project instructions
 
-Personal library for **books & manga**: collection, reading tracking, wishlist, catalog
-discovery, statistics. React PWA + Quarkus API + PostgreSQL + Keycloak.
+**Pagivore** — code name *Librarius* — is a personal library for **books & manga**:
+collection, reading tracking, wishlist, catalog discovery, statistics. The public name is Pagivore (#699): user-facing copy, app names and the
+sign-in page say Pagivore; code, packages, chart, images, realm and database keep `librarius`.
+React PWA + Quarkus API + PostgreSQL + Keycloak.
 
 > 📚 **Full working documentation for agents: [`.claude/docs/`](.claude/docs/README.md).**
 > Read at least [INVENTORY](.claude/docs/INVENTORY.md),

@@ -1,4 +1,4 @@
-# Functional specification — Librarius
+# Functional specification — Pagivore (code name Librarius)
 
 > This document describes **the product we are aiming at**. What is already shipped is
 > marked ✅, what is left to build 🔜. The factual state of the code lives in

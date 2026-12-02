@@ -77,8 +77,10 @@ spec:
                 sleep 5
               done
 
-              # Session lifetimes (#381): what the realm JSON says, on the live realm.
+              # Session lifetimes (#381): what the realm JSON says, on the live realm. The
+              # display name too (#699): the import only applies it to a realm it creates.
               $kc update realms/librarius \
+                -s 'displayName=Pagivore' \
                 -s ssoSessionIdleTimeout={{ .Values.keycloak.sessions.idle }} \
                 -s ssoSessionMaxLifespan={{ .Values.keycloak.sessions.max }} \
                 -s offlineSessionIdleTimeout={{ .Values.keycloak.sessions.offlineIdle }}
@@ -182,7 +184,7 @@ spec:
               mobile_id=$($kc get clients -r librarius -q clientId=librarius-mobile --fields id --format csv --noquotes)
               if [ -z "$mobile_id" ]; then
                 $kc create clients -r librarius -s clientId=librarius-mobile \
-                  -s 'name=Librarius native app' "${mobile_args[@]}"
+                  -s 'name=Pagivore native app' "${mobile_args[@]}"
                 echo "client librarius-mobile created"
               else
                 $kc update "clients/$mobile_id" -r librarius "${mobile_args[@]}"

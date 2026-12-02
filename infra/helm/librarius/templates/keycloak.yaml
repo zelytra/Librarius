@@ -28,7 +28,7 @@ data:
       "eventsExpiration": 2592000,
       "adminEventsEnabled": true,
       "loginWithEmailAllowed": true,
-      "displayName": "Ma Bibliothèque",
+      "displayName": "Pagivore",
       "loginTheme": "librarius",
       "internationalizationEnabled": true,
       "supportedLocales": ["fr", "en"],
@@ -40,14 +40,14 @@ data:
       "defaultRoles": ["user", "offline_access"],
       "clients": [
         {
-          "clientId": "librarius-web", "name": "Librarius PWA", "enabled": true,
+          "clientId": "librarius-web", "name": "Pagivore PWA", "enabled": true,
           "publicClient": true, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
           "redirectUris": ["https://{{ .Values.domain }}/*"],
           "webOrigins": ["+"],
           "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "+" }
         },
         {
-          "clientId": "librarius-mobile", "name": "Librarius native app", "enabled": true,
+          "clientId": "librarius-mobile", "name": "Pagivore native app", "enabled": true,
           "publicClient": true, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
           "redirectUris": ["fr.zelytra.librarius://auth"],
           "webOrigins": ["https://localhost", "capacitor://localhost"],

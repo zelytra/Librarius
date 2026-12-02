@@ -1,6 +1,6 @@
 apiVersion: v2
 name: librarius
-description: Ma Bibliothèque (Librarius) — stack complète (web + api + postgres + keycloak)
+description: Pagivore (code name Librarius) — stack complète (web + api + postgres + keycloak)
 type: application
 version: 1.0.0-rc.2
 appVersion: "1.0.0-rc.2"

@@ -10,9 +10,12 @@
   <img alt="French and English" src="https://img.shields.io/badge/languages-FR%20%C2%B7%20EN-c9a66b?style=flat-square">
 </p>
 
-# Librarius
+# Pagivore
 
-**A home for every book and manga you own, read, or want.** Librarius keeps your collection,
+> *Librarius* is the project's code name: the repository, the packages and the
+> infrastructure keep it; **Pagivore** is the name the app goes by (#699).
+
+**A home for every book and manga you own, read, or want.** Pagivore keeps your collection,
 tracks your reading page by page, follows your series volume by volume and tells you when the
 next one comes out. It works on your phone, your tablet and your desktop, in light or dark.
 

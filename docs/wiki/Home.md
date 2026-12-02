@@ -1,6 +1,7 @@
 # Librarius developer wiki
 
-Librarius is a personal library manager for **books and manga**: collection, reading
+**Pagivore** (code name *Librarius*, which the repository, the packages, the chart and the
+Keycloak realm keep — #699) is a personal library manager for **books and manga**: collection, reading
 progress, wishlist and catalog discovery, behind a React PWA talking to a Quarkus API and a
 PostgreSQL database, with Keycloak for sign-in. The interface is French-only today; this
 wiki, like the rest of the codebase, is in English.

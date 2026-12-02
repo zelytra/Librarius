@@ -51,8 +51,8 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'Librarius',
-        short_name: 'Librarius',
+        name: 'Pagivore',
+        short_name: 'Pagivore',
         description: 'Votre bibliothèque personnelle de livres et mangas.',
         lang: 'fr',
         theme_color: '#9aab92',

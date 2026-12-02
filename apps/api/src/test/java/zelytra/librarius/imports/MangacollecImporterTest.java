@@ -95,6 +95,6 @@ class MangacollecImporterTest {
     void anImportByPseudoIsRefusedAndPointsAtTheCollector() {
         ImportException refused = assertThrows(ImportException.class,
                 () -> new MangacollecUserImporter().fetch("alice"));
-        org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("Librarius : collecter"));
+        org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("Pagivore : collecter"));
     }
 }
