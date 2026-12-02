@@ -20,6 +20,8 @@ with it.
   privileges behind network policies, the realm locks accounts after failed passwords, and
   nginx sends a Content-Security-Policy. `.github/workflows/chart.yml` checks the rendered
   manifests; the admin console is reached with `kubectl port-forward`.
+  The anonymous cover proxy can be rate-limited per client address
+  (`ingress.coverRateLimit`, off until the cluster is checked to keep that address — #588).
 
 ## For the rest
 

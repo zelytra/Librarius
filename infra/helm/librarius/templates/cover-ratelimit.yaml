@@ -1,0 +1,50 @@
+{{- if and .Values.ingress.enabled .Values.api.enabled .Values.ingress.coverRateLimit.enabled }}
+{{- $limit := .Values.ingress.coverRateLimit }}
+{{- /*
+  The anonymous cover proxy, limited per client address (#588). Its own Ingress, so the
+  middleware applies to /api/covers alone: Traefik ranks a router by the length of its rule,
+  and this longer prefix wins over the main Ingress's /api.
+*/}}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ .Release.Name }}-cover-ratelimit
+  labels:
+    {{- include "librarius.labels" (dict "ctx" . "component" "ingress") | nindent 4 }}
+spec:
+  rateLimit:
+    average: {{ $limit.average }}
+    period: {{ $limit.period }}
+    burst: {{ $limit.burst }}
+    {{- if gt (int $limit.ipDepth) 0 }}
+    sourceCriterion:
+      ipStrategy:
+        depth: {{ $limit.ipDepth }}
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-covers
+  labels:
+    {{- include "librarius.labels" (dict "ctx" . "component" "ingress") | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ printf "%s-%s-cover-ratelimit@kubernetescrd" .Release.Namespace .Release.Name }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts:
+        - {{ .Values.domain | quote }}
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  rules:
+    - host: {{ .Values.domain | quote }}
+      http:
+        paths:
+          - path: /api/covers
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}-api
+                port: { number: 8080 }
+{{- end }}

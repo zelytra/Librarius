@@ -17,6 +17,20 @@ ingress:
   className: traefik
   clusterIssuer: letsencrypt-prod
   tlsSecretName: librarius-zelytra-fr-tls
+  # Per-client limit on the anonymous cover proxy, /api/covers (#588): an <img> sends no
+  # token, so no per-user quota can guard it. A Traefik RateLimit middleware on an Ingress
+  # of its own, so the rest of the api is unaffected. Off by default: Traefik counts per
+  # connection address, and when its Service is not `externalTrafficPolicy: Local` k3s
+  # ServiceLB hands it the node's address instead, so every visitor would share one quota.
+  # Check before turning it on — docs/DEPLOYMENT.md § "Cover proxy rate limit".
+  coverRateLimit:
+    enabled: false
+    average: 100
+    period: 1m
+    burst: 200
+    # 0 counts the connection's address; N>0 the Nth address from the right of
+    # X-Forwarded-For, for when a proxy of yours sits in front of Traefik.
+    ipDepth: 0
 
 # ── Frontend (PWA) ────────────────────────────────────────────────────────────
 web:

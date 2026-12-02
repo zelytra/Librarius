@@ -7,7 +7,9 @@
 #     an image needs, under the runtime's seccomp profile and with no service-account token,
 #     and the api and Keycloak as a non-root user (#582);
 #   - network policies deny by default and let each component be reached only by what talks
-#     to it — PostgreSQL by the api, Keycloak and the backup alone (#582).
+#     to it — PostgreSQL by the api, Keycloak and the backup alone (#582);
+#   - the anonymous cover proxy is rate-limited per client address once that limit is turned
+#     on, and only it (#588).
 #
 #   infra/helm/check-chart-security.sh
 #
@@ -78,6 +80,19 @@ check "PostgreSQL: the api, Keycloak and the backup only" "$(from postgres)" "li
 check "Keycloak: the ingress, the api and its setup Job"   "$(from keycloak)" "librarius-api librarius-keycloak-setup ns:kube-system "
 check "the api: the ingress and Prometheus"                "$(from api)" "librarius-prometheus ns:kube-system "
 check "the web: the ingress"                               "$(from web)" "ns:kube-system "
+
+echo "Cover proxy rate limit (#588)"
+check "off by default: no middleware" "$(yq -N -r 'select(.kind == "Middleware") | .metadata.name' "$r")" ""
+helm template librarius "$REPO/infra/helm/librarius" -n librarius \
+  --set postgres.existingSecret=check --set keycloak.existingSecret=check \
+  --set ingress.coverRateLimit.enabled=true >"$WORK/limited.yaml"
+l="$WORK/limited.yaml"
+check "100 per minute, bursts of 200" \
+  "$(yq -N -r 'select(.kind == "Middleware") | .spec.rateLimit | [.average, .period, .burst] | map(tostring) | join(" ")' "$l" | grep -v '^$')" "100 1m 200"
+check "the covers alone go through it" \
+  "$(yq -N -r 'select(.kind == "Ingress") | select(.metadata.annotations."traefik.ingress.kubernetes.io/router.middlewares" == "librarius-librarius-cover-ratelimit@kubernetescrd") | .spec.rules[].http.paths[].path' "$l")" "/api/covers"
+check "the rest of the api is unaffected" \
+  "$(yq -N -r 'select(.kind == "Ingress") | select(.metadata.annotations."traefik.ingress.kubernetes.io/router.middlewares" == null) | .spec.rules[].http.paths[].path' "$l" | grep -cx '/api')" "1"
 
 echo
 if [ "$failures" -eq 0 ]; then
