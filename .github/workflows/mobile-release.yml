@@ -18,10 +18,17 @@ name: mobile-release
 # exits successfully: that is a pending manual step, not a broken build, so the job stays
 # green rather than teaching everyone to ignore a red `mobile-release`. Unsigned debug builds
 # that need none of this are mobile.yml's `android-debug` job, on every push and pull request.
+#
+# Run by hand from the Actions tab (#534), it builds the same two signed files from the
+# chosen branch, to install and try before anything is tagged — and publishes nothing: no
+# tag, no GitHub release. Its version says it is not a release (0.0.0-manual.<run>), and its
+# versionCode is 1, below every release's, so Play would refuse it and it can never take a
+# real release's number.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 # Tags are not meant to move, so this mostly guards against a rare double-trigger. Nothing
 # here is a stateful deployment worth letting finish once superseded, unlike cd.yml.
@@ -49,6 +56,7 @@ jobs:
       # that never reached main would produce a release whose content cannot be found
       # again from the published history.
       - name: Check the tag sits on main
+        if: github.event_name == 'push'
         run: |
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
@@ -75,7 +83,13 @@ jobs:
       # about it is specific to the Docker images release.yml builds from the same output.
       - name: Resolve the version from the tag
         id: version
-        run: bash .github/scripts/release-version.sh "$GITHUB_REF_NAME" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "version=0.0.0-manual.${GITHUB_RUN_NUMBER}"
+            echo "major=0"
+          else
+            bash .github/scripts/release-version.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
+          fi | tee -a "$GITHUB_OUTPUT"
 
       # Play requires versionCode to be a single increasing integer, not a semver string.
       # 1_000_000 per major and 1_000 per minor leaves room for 999 patches per minor and
@@ -88,6 +102,11 @@ jobs:
           MAJOR: ${{ steps.version.outputs.major }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # A manual build is not a release: 1, below every release's code (see the header).
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "code=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           core=${VERSION%%-*}
           minor=${core#*.}; minor=${minor%%.*}
           patch=${core##*.}
@@ -174,8 +193,9 @@ jobs:
 
       # The release page is where a tester finds the app: workflow artifacts expire and sit
       # behind a GitHub login (#541). Renamed so the version shows in the download.
+      # A tag's only: a manual run has no release to attach to, and publishes nothing.
       - name: Attach the APK and the bundle to the GitHub release
-        if: steps.signing.outputs.configured == 'true'
+        if: steps.signing.outputs.configured == 'true' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}

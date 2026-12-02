@@ -121,6 +121,20 @@ version, `versionCode` the integer `mobile-release.yml` derives from it (major �
 minor × 1 000 + patch). Play refuses a `versionCode` it has already seen, so never re-upload a
 build from the same tag.
 
+### Trying a signed build without a tag
+
+**Actions → mobile-release → Run workflow** builds the signed `.aab` and `.apk` from the
+branch you pick, with no tag and no GitHub release (#534). They come out as the run's
+`librarius-release-apk-0.0.0-manual.<run>` and `librarius-play-bundle-0.0.0-manual.<run>`
+artifacts: install the APK on a phone to check the release build, signing included. Its
+`versionCode` is 1, below every release's, so Play refuses the bundle and it can never take a
+real release's number; Android will not install it over a newer release without
+uninstalling first. Without the four keystore secrets the run builds nothing and says which
+are missing — the same as a tag.
+
+The unsigned debug APK of every push (`mobile.yml`'s `android-debug`) answers "does it
+build?"; this run answers "does the signed release build install and start?".
+
 ## 6. Afterwards
 
 - A release is **reviewed** by Play — hours to a few days for the first one, usually faster

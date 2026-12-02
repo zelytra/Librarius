@@ -21,10 +21,15 @@ name: ios-release
 # Like mobile-release.yml, every step that needs something nobody has created yet is skipped
 # with an explanatory annotation rather than failing: a tag must not go red because a manual
 # Apple step is still pending. docs/wiki/Mobile-iOS-Pipeline.md is the procedure.
+#
+# Run by hand from the Actions tab (#534), it only **compiles** the committed project,
+# unsigned, from the chosen branch: no archive, no signing, no upload, no secret read. It
+# answers "does the iOS app build?" with no Apple account and no tag.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 concurrency:
   group: ios-release-${{ github.ref }}
@@ -47,6 +52,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the tag sits on main
+        if: github.event_name == 'push'
         run: |
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
@@ -77,7 +83,7 @@ jobs:
 
       - name: Resolve the version from the tag
         id: version
-        if: steps.project.outputs.present == 'true'
+        if: steps.project.outputs.present == 'true' && github.event_name == 'push'
         run: bash .github/scripts/release-version.sh "$GITHUB_REF_NAME" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
 
       # App Store Connect refuses a build whose number it has already seen, and compares them
@@ -85,7 +91,7 @@ jobs:
       # carries the same build number on both stores.
       - name: Derive the build number
         id: build-number
-        if: steps.project.outputs.present == 'true'
+        if: steps.project.outputs.present == 'true' && github.event_name == 'push'
         env:
           MAJOR: ${{ steps.version.outputs.major }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -108,10 +114,23 @@ jobs:
       # App.xcodeproj. `cap sync` above is what keeps the package list in step with the
       # plugins declared in apps/mobile/package.json.
 
+      # A manual run stops here (#534): compile, unsigned, and nothing else — the steps below
+      # all wait on the secrets check, which only a tag runs.
+      - name: Compile the app, unsigned (manual run)
+        if: steps.project.outputs.present == 'true' && github.event_name == 'workflow_dispatch'
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild build \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO
+
       # Everything from here on is skipped, not failed, when the Apple secrets are absent.
       - name: Check the App Store Connect secrets are configured
         id: signing
-        if: steps.project.outputs.present == 'true'
+        if: steps.project.outputs.present == 'true' && github.event_name == 'push'
         run: |
           if [ -n "${{ secrets.APPLE_ASC_KEY_ID }}" ] && \
              [ -n "${{ secrets.APPLE_ASC_ISSUER_ID }}" ] && \
@@ -135,7 +154,7 @@ jobs:
       # scaffold, the Swift packages and the plugins instead of printing a warning and
       # stopping.
       - name: Archive the app, unsigned
-        if: steps.project.outputs.present == 'true' && steps.signing.outputs.configured != 'true'
+        if: steps.signing.outputs.configured == 'false'
         working-directory: apps/mobile/ios/App
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -158,7 +177,7 @@ jobs:
       # -exportArchive` would refuse to produce one without a signing identity, so the
       # archive's own product is packaged by hand.
       - name: Package the unsigned .ipa
-        if: steps.project.outputs.present == 'true' && steps.signing.outputs.configured != 'true'
+        if: steps.signing.outputs.configured == 'false'
         run: |
           mkdir -p "$RUNNER_TEMP/unsigned/Payload"
           # Globbed rather than named: the product is App.app today, and a rename in the
@@ -175,7 +194,7 @@ jobs:
           ls -lh Librarius-unsigned.ipa
 
       - name: Upload the unsigned .ipa
-        if: steps.project.outputs.present == 'true' && steps.signing.outputs.configured != 'true'
+        if: steps.signing.outputs.configured == 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: librarius-ios-unsigned-${{ steps.version.outputs.version }}
@@ -185,7 +204,7 @@ jobs:
       # The release page is where a tester finds it (#541): artifacts expire and need a
       # GitHub login.
       - name: Attach the unsigned .ipa to the GitHub release
-        if: steps.project.outputs.present == 'true' && steps.signing.outputs.configured != 'true'
+        if: steps.signing.outputs.configured == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
