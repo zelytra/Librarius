@@ -56,7 +56,7 @@ describe('ImportSection in the app', () => {
     expect(screen.getByRole('button', { name: 'Se connecter à Booknode et importer' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Babelio' }));
     expect(screen.getByRole('button', { name: 'Se connecter à Babelio et importer' })).toBeInTheDocument();
-    expect(screen.queryByText('Librarius : collecter')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pagivore : collecter')).not.toBeInTheDocument();
   });
 
   test('imports the file collected in the window', async () => {
@@ -87,7 +87,7 @@ describe('ImportSection in the app', () => {
   test('a browser keeps the bookmark, and has no in-app sign-in', () => {
     native.value = false;
     renderWithProviders(<ImportSection />);
-    expect(screen.getByText('Librarius : collecter')).toBeInTheDocument();
+    expect(screen.getByText('Pagivore : collecter')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Se connecter à .* et importer/ })).not.toBeInTheDocument();
   });
 });

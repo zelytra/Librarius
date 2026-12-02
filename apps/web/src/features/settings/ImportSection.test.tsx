@@ -144,7 +144,7 @@ describe('ImportSection', () => {
   test('offers the collector as a bookmark to drag', () => {
     renderWithProviders(<ImportSection />);
 
-    const link = screen.getByText('Librarius : collecter').closest('a');
+    const link = screen.getByText('Pagivore : collecter').closest('a');
     expect(link?.getAttribute('href')?.split(':', 1)[0]).toBe('javascript');
   });
 
@@ -154,7 +154,7 @@ describe('ImportSection', () => {
 
     for (const source of ['Booknode', 'Babelio', 'Mangacollec']) {
       await userEvent.click(screen.getByRole('button', { name: source }));
-      expect(screen.getAllByText('Librarius : collecter')).toHaveLength(1);
+      expect(screen.getAllByText('Pagivore : collecter')).toHaveLength(1);
     }
     expect(screen.getByText(/Booknode, Babelio et Mangacollec/)).toBeInTheDocument();
   });
@@ -230,7 +230,7 @@ describe('ImportSection', () => {
       new File(['{"books":[]}'], 'other.json', { type: 'application/json' }),
     );
 
-    expect(await screen.findByText("Ce fichier n'a pas été produit par la collecte Librarius.")).toBeInTheDocument();
+    expect(await screen.findByText("Ce fichier n'a pas été produit par la collecte Pagivore.")).toBeInTheDocument();
     expect(calls).toEqual([]);
   });
 

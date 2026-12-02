@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Librarius",
+    "name": "Pagivore",
     "tagline": "Votre bibliothèque personnelle de livres et mangas."
   },
   "nav": {
@@ -671,7 +671,7 @@
     "language": "Langue",
     "languageDescription": "L'application suit ton navigateur à la première visite. Choisis une langue ici et elle est conservée sur cet appareil.",
     "notifications": "Notifications",
-    "version": "Librarius · version {{version}}",
+    "version": "Pagivore · version {{version}}",
     "blocked": {
       "title": "Membres bloqués",
       "description": "Un membre bloqué ne voit plus ton contenu partagé et ne peut plus te suivre, et tu ne vois plus le sien. Il n'en est pas averti.",
@@ -730,19 +730,19 @@
       "collector": {
         "title": "Collecte depuis ton navigateur — fonctionne toujours",
         "step1": "Glisse ce bouton dans ta barre de favoris :",
-        "button": "Librarius : collecter",
+        "button": "Pagivore : collecter",
         "step2": "Ouvre ta bibliothèque, connecté à ton compte — ta page de profil Booknode, « Mes livres » sur Babelio ou ta collection sur mangacollec.com — et clique sur le favori : il lit toute ta bibliothèque et télécharge un fichier librarius-….json.",
         "step3": "Importe ce fichier avec le bouton ci-dessous.",
         "copy": "Sur mobile : copier le code du favori",
         "copied": "Code copié : crée un favori et colle-le comme adresse.",
-        "notCollected": "Ce fichier n'a pas été produit par la collecte Librarius.",
+        "notCollected": "Ce fichier n'a pas été produit par la collecte Pagivore.",
         "oneForAll": "Un seul favori pour Booknode, Babelio et Mangacollec. Si tu en as un plus ancien, remplace-le par celui-ci.",
         "outdated": "Ce fichier vient d'un ancien favori : l'import se fait quand même, mais remplace ton favori par celui ci-dessus pour les prochaines fois.",
         "history": "Sur Booknode, le favori lit aussi ton historique de lecture : chaque livre lu reçoit le mois où tu l’as lu (Booknode ne donne pas le jour). Si Booknode bloque cette lecture, ouvre ton historique (booknode.com/profil/ton-pseudo/historique), clique à nouveau sur le favori et importe ce second fichier."
       },
       "inApp": {
         "title": "Depuis le site, dans l’app",
-        "description": "Connecte-toi au site dans la fenêtre qui s’ouvre, ouvre ta bibliothèque, puis touche « Importer dans Librarius » en bas de la page : l’import démarre tout seul.",
+        "description": "Connecte-toi au site dans la fenêtre qui s’ouvre, ouvre ta bibliothèque, puis touche « Importer dans Pagivore » en bas de la page : l’import démarre tout seul.",
         "button": "Se connecter à {{site}} et importer"
       },
       "runningTitle": "Import en cours",
@@ -789,7 +789,7 @@
       "confirmLabel": "Pour confirmer, tape ton nom d'utilisateur : {{username}}",
       "cancel": "Annuler",
       "confirm": "Supprimer définitivement",
-      "done": "Ton compte et toutes tes données ont été supprimés. Merci d'avoir utilisé Librarius.",
+      "done": "Ton compte et toutes tes données ont été supprimés. Merci d'avoir utilisé Pagivore.",
       "failed": "Suppression impossible pour le moment. Rien n'a été supprimé."
     },
     "communityDescription": "Trouve d'autres lecteurs par leur nom, suis-les et retrouve qui te suit.",
@@ -865,11 +865,11 @@
     "push": {
       "title": "Notifications push",
       "description": "Reçois sur ton téléphone ce qui compte, rien de plus. Tout est désactivé tant que tu ne l’actives pas.",
-      "webOnly": "Les notifications push sont disponibles dans l’application mobile Librarius.",
+      "webOnly": "Les notifications push sont disponibles dans l’application mobile Pagivore.",
       "releases": "Sorties : un tome des séries que tu suis ou possèdes, 7 jours avant et le jour J",
       "wishlist": "Souhaits : un souhait prioritaire qui sort aujourd’hui",
       "goal": "Objectif : un rappel de ton objectif annuel, chaque mois",
-      "denied": "Ton téléphone refuse les notifications de Librarius : autorise les notifications dans ses réglages, puis réessaie.",
+      "denied": "Ton téléphone refuse les notifications de Pagivore : autorise les notifications dans ses réglages, puis réessaie.",
       "saved": "Notifications enregistrées"
     }
   },
@@ -910,7 +910,7 @@
     },
     "admin": {
       "label": "Admin",
-      "tooltip": "Ce membre administre Librarius."
+      "tooltip": "Ce membre administre Pagivore."
     }
   },
   "add": {
@@ -1268,7 +1268,7 @@
   },
   "feedback": {
     "open": "Signaler un problème",
-    "intro": "Un bug, une idée, une remarque : dis-nous tout. Ton message va aux administrateurs de Librarius.",
+    "intro": "Un bug, une idée, une remarque : dis-nous tout. Ton message va aux administrateurs de Pagivore.",
     "kinds": {
       "BUG": "Problème",
       "IDEA": "Idée",
@@ -1564,7 +1564,7 @@
     "error": "Le document n’a pas pu être chargé.",
     "gate": {
       "title": "Conditions d’utilisation",
-      "intro": "Avant de continuer, prends connaissance des conditions d’utilisation et de la politique de confidentialité de Librarius, puis accepte-les.",
+      "intro": "Avant de continuer, prends connaissance des conditions d’utilisation et de la politique de confidentialité de Pagivore, puis accepte-les.",
       "changed": "Les conditions d’utilisation ou la politique de confidentialité ont changé depuis ta dernière visite : relis-les, puis accepte la nouvelle version pour continuer.",
       "accept": "J’accepte",
       "decline": "Refuser et me déconnecter",

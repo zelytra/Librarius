@@ -49,7 +49,7 @@
     },
     "pages": {
       "q": "Why does the page count show “≈”?",
-      "a": "When no catalog knows the length, Librarius estimates it (the series average, or a typical length for the kind). Correct it with “Suggest an edit”, at the foot of the book's screen: it will count for every reader, in statistics and goals."
+      "a": "When no catalog knows the length, Pagivore estimates it (the series average, or a typical length for the kind). Correct it with “Suggest an edit”, at the foot of the book's screen: it will count for every reader, in statistics and goals."
     },
     "categories": {
       "q": "What are Platine, Or, Argent, Bronze for?",
@@ -81,7 +81,7 @@
     },
     "trustHow": {
       "q": "How does one become “trusted”?",
-      "a": "Librarius computes it every day from your activity: at least three months of tenure, at least ten titles marked read, and fewer than three upheld reports against your contributions over the last six months. An admin can also grant it by hand. There is nothing to ask for or tick."
+      "a": "Pagivore computes it every day from your activity: at least three months of tenure, at least ten titles marked read, and fewer than three upheld reports against your contributions over the last six months. An admin can also grant it by hand. There is nothing to ask for or tick."
     },
     "trustGives": {
       "q": "What does trusted standing change?",
@@ -93,7 +93,7 @@
     },
     "admin": {
       "q": "What does the “Admin” badge mean?",
-      "a": "This member runs Librarius: they review edits and reports, and answer the problems sent from the app."
+      "a": "This member runs Pagivore: they review edits and reports, and answer the problems sent from the app."
     },
     "visibility": {
       "q": "Who sees my readings and reviews?",

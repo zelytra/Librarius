@@ -14,10 +14,10 @@ test('resolves only once the new locale is live, and remembers the choice', asyn
   expect(localStorage.getItem(STORAGE_KEY)).toBe('en');
 });
 
-/** #501: the tab reads the application's name, « Librarius », in every language. */
-test('names the browser tab « Librarius » in both languages', async () => {
+/** #501: the tab reads the application's name, « Pagivore » (#699), in every language. */
+test('names the browser tab « Pagivore » (#699) in both languages', async () => {
   await changeLanguage('fr');
-  expect(document.title).toBe('Librarius');
+  expect(document.title).toBe('Pagivore');
   await changeLanguage('en');
-  expect(document.title).toBe('Librarius');
+  expect(document.title).toBe('Pagivore');
 });

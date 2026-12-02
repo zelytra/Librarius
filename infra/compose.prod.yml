@@ -1,4 +1,4 @@
-# Production stack of My Library (Librarius), built on the GHCR images produced
+# Production stack of Pagivore (code name Librarius), built on the GHCR images produced
 # by .github/workflows/release.yml.
 #
 # Credentials come from the environment only: POSTGRES_PASSWORD,

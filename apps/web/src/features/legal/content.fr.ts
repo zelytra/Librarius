@@ -12,7 +12,7 @@ const content: LegalContent = {
       {
         heading: 'Objet du service',
         paragraphs: [
-          "Librarius est une bibliothèque personnelle en ligne pour les livres et les mangas : tu y ranges ta collection, suis tes lectures, tiens ta liste d'envies et, si tu le souhaites, partages ton activité avec les lecteurs que tu suis.",
+          "Pagivore est une bibliothèque personnelle en ligne pour les livres et les mangas : tu y ranges ta collection, suis tes lectures, tiens ta liste d'envies et, si tu le souhaites, partages ton activité avec les lecteurs que tu suis.",
           "En créant un compte puis en acceptant ces conditions, tu t'engages à les respecter. Si tu ne les acceptes pas, n'utilise pas le service.",
         ],
       },
@@ -33,7 +33,7 @@ const content: LegalContent = {
       {
         heading: 'Imports depuis d’autres sites',
         paragraphs: [
-          "Les imports Booknode, Babelio et Mangacollec lisent ta propre bibliothèque, dans ton propre navigateur et avec ta propre session, puis t'en font enregistrer un fichier que tu importes. Aucun serveur de Librarius ne se connecte à ces sites à ta place.",
+          "Les imports Booknode, Babelio et Mangacollec lisent ta propre bibliothèque, dans ton propre navigateur et avec ta propre session, puis t'en font enregistrer un fichier que tu importes. Aucun serveur de Pagivore ne se connecte à ces sites à ta place.",
           "Tu restes tenu de respecter les conditions d'utilisation de ces sites. Ces imports sont proposés pour récupérer tes propres données ; ils peuvent cesser de fonctionner si ces sites changent.",
         ],
       },

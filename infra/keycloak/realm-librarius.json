@@ -4,7 +4,7 @@
   "sslRequired": "external",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
-  "displayName": "Ma Bibliothèque",
+  "displayName": "Pagivore",
   "loginTheme": "librarius",
   "internationalizationEnabled": true,
   "supportedLocales": ["fr", "en"],
@@ -14,7 +14,7 @@
   "offlineSessionIdleTimeout": 7776000,
   "roles": {
     "realm": [
-      { "name": "user", "description": "Utilisateur de Ma Bibliothèque" },
+      { "name": "user", "description": "Utilisateur de Pagivore" },
       { "name": "admin", "description": "Administration de l'instance (signalements, supervision)" }
     ]
   },
@@ -44,7 +44,7 @@
   "clients": [
     {
       "clientId": "librarius-web",
-      "name": "Librarius PWA",
+      "name": "Pagivore PWA",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -58,7 +58,7 @@
     },
     {
       "clientId": "librarius-mobile",
-      "name": "Librarius native app",
+      "name": "Pagivore native app",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,

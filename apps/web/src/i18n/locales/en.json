@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Librarius",
+    "name": "Pagivore",
     "tagline": "Your personal library of books and manga."
   },
   "nav": {
@@ -671,7 +671,7 @@
     "language": "Language",
     "languageDescription": "The application follows your browser on a first visit. Pick a language here and it sticks on this device.",
     "notifications": "Notifications",
-    "version": "Librarius · version {{version}}",
+    "version": "Pagivore · version {{version}}",
     "blocked": {
       "title": "Blocked members",
       "description": "Blocked members cannot see your shared content or follow you, and you cannot see theirs. They are not told.",
@@ -730,19 +730,19 @@
       "collector": {
         "title": "Collect from your browser — always works",
         "step1": "Drag this button to your bookmarks bar:",
-        "button": "Librarius: collect",
+        "button": "Pagivore: collect",
         "step2": "Open your library, signed in — your Booknode profile page, « Mes livres » on Babelio or your collection on mangacollec.com — and click the bookmark: it reads your whole library and downloads a librarius-….json file.",
         "step3": "Import that file with the button below.",
         "copy": "On mobile: copy the bookmark's code",
         "copied": "Code copied: create a bookmark and paste it as its address.",
-        "notCollected": "This file was not produced by the Librarius collector.",
+        "notCollected": "This file was not produced by the Pagivore collector.",
         "oneForAll": "One bookmark for Booknode, Babelio and Mangacollec. If you have an older one, replace it with this one.",
         "outdated": "This file comes from an older bookmark: it is imported all the same, but replace your bookmark with the one above for next time.",
         "history": "On Booknode, the bookmark reads your reading history too: each book you read gets the month you read it in (Booknode gives no day). If Booknode blocks it, open your history (booknode.com/profil/your-name/historique), click the bookmark again and import that second file."
       },
       "inApp": {
         "title": "From the site, inside the app",
-        "description": "Sign in to the site in the window that opens, open your library, then tap “Importer dans Librarius” at the bottom of the page: the import starts on its own.",
+        "description": "Sign in to the site in the window that opens, open your library, then tap “Importer dans Pagivore” at the bottom of the page: the import starts on its own.",
         "button": "Sign in to {{site}} and import"
       },
       "runningTitle": "Import in progress",
@@ -789,7 +789,7 @@
       "confirmLabel": "To confirm, type your username: {{username}}",
       "cancel": "Cancel",
       "confirm": "Delete permanently",
-      "done": "Your account and all your data have been deleted. Thank you for using Librarius.",
+      "done": "Your account and all your data have been deleted. Thank you for using Pagivore.",
       "failed": "Cannot delete it right now. Nothing has been deleted."
     },
     "communityDescription": "Find other readers by name, follow them and see who follows you.",
@@ -865,11 +865,11 @@
     "push": {
       "title": "Push notifications",
       "description": "Get what matters on your phone, nothing more. Everything stays off until you switch it on.",
-      "webOnly": "Push notifications are available in the Librarius mobile app.",
+      "webOnly": "Push notifications are available in the Pagivore mobile app.",
       "releases": "Releases: a volume of the series you follow or own, 7 days ahead and on the day",
       "wishlist": "Wishlist: a top-priority wish released today",
       "goal": "Goal: a monthly reminder of your yearly goal",
-      "denied": "Your phone blocks Librarius notifications: allow notifications in its settings, then try again.",
+      "denied": "Your phone blocks Pagivore notifications: allow notifications in its settings, then try again.",
       "saved": "Notifications saved"
     }
   },
@@ -910,7 +910,7 @@
     },
     "admin": {
       "label": "Admin",
-      "tooltip": "This member runs Librarius."
+      "tooltip": "This member runs Pagivore."
     }
   },
   "add": {
@@ -1268,7 +1268,7 @@
   },
   "feedback": {
     "open": "Report a problem",
-    "intro": "A bug, an idea, a remark: tell us everything. Your message goes to Librarius's administrators.",
+    "intro": "A bug, an idea, a remark: tell us everything. Your message goes to Pagivore's administrators.",
     "kinds": {
       "BUG": "Problem",
       "IDEA": "Idea",
@@ -1564,7 +1564,7 @@
     "error": "The document could not be loaded.",
     "gate": {
       "title": "Terms of service",
-      "intro": "Before you go on, read Librarius’s terms of service and privacy policy, then accept them.",
+      "intro": "Before you go on, read Pagivore’s terms of service and privacy policy, then accept them.",
       "changed": "The terms of service or the privacy policy have changed since your last visit: read them again, then accept the new version to go on.",
       "accept": "I accept",
       "decline": "Decline and sign out",

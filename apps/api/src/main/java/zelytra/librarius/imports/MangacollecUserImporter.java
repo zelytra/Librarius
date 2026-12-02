@@ -20,7 +20,7 @@ public class MangacollecUserImporter implements LibraryImporter {
     @Override
     public List<ImportedBook> fetch(String handle) {
         throw new ImportException("L'import Mangacollec par pseudo n'est plus disponible. Utilise le favori "
-                + "« Librarius : collecter » sur mangacollec.com, connecté à ton compte : il lit ta collection "
+                + "« Pagivore : collecter » sur mangacollec.com, connecté à ton compte : il lit ta collection "
                 + "avec ta propre session.");
     }
 }

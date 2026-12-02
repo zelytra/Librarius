@@ -1,4 +1,4 @@
-# Stack de développement local de Ma Bibliothèque (Librarius).
+# Stack de développement local de Pagivore (code name Librarius).
 # PR #1 : uniquement PostgreSQL. Keycloak / Prometheus / Grafana seront ajoutés
 # dans les PR backend-auth (#2) et monitoring (#9).
 services:

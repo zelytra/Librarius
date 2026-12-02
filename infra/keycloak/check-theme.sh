@@ -123,12 +123,12 @@ register="$(curl -sS "$base/realms/librarius/protocol/openid-connect/registratio
 
 echo "Reading the pages"
 check "the sign-in page loads the theme's stylesheet" "$login_fr" "login/librarius/css/librarius.css"
-check "it names the application"                      "$login_fr" "Ma Bibliothèque"
+check "it names the application"                      "$login_fr" "Pagivore"
 check "it is French by default"                       "$login_fr" '<html class="login-pf" lang="fr">'
 check "its French labels are translated"              "$login_fr" "Afficher le mot de passe"
 check "the language selector offers both endonyms"    "$login_fr" "English"
 check "an English reader gets English"                "$login_en" '<html class="login-pf" lang="en">'
-check "and the English name of the application"       "$login_en" "My Library"
+check "and the English name of the application"       "$login_en" "Pagivore"
 check "registration is themed too"                    "$register" "login/librarius/css/librarius.css"
 
 css_url="$(printf '%s' "$login_fr" | grep -o '/resources/[^"]*/login/librarius/css/librarius.css' | head -1)"

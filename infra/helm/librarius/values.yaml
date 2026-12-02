@@ -1,4 +1,4 @@
-## My Library (Librarius) — full stack on Kubernetes.
+## Pagivore (code name Librarius) — full stack on Kubernetes.
 ## Single host: librarius.zelytra.fr (web), /api + /q → api, /auth → keycloak.
 ## Credentials never live here, they come from Kubernetes Secrets (docs/DEPLOYMENT.md).
 
