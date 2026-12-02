@@ -163,6 +163,18 @@ checkout — and removed at the end of the job. Until all four exist, the workfl
 everything it can and then skips the signing steps with a warning annotation, so a tag never
 goes red over a pending manual step.
 
+## Trying a build without a tag
+
+Two buttons in the Actions tab, neither of which publishes, tags or uploads anything (#534):
+
+| Run by hand | Answers | Needs |
+|---|---|---|
+| **ios-bootstrap** | can the project be generated, and does what it generated compile? | nothing — only while `apps/mobile/ios` does not exist yet |
+| **ios-release** | does the committed project, on the branch you pick, still compile? | nothing — no Apple account, no secret |
+
+A manual `ios-release` stops at an unsigned `xcodebuild build`: no archive, no signing, no
+TestFlight, no `.ipa`. To get something installable, cut a tag (Step 4).
+
 ## Step 4 — release
 
 Cut a `vX.Y.Z` tag on `main`, as for every other release.
