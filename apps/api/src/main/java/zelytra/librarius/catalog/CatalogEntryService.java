@@ -229,12 +229,6 @@ public class CatalogEntryService {
         if (title == null || title.isBlank()) {
             return null;
         }
-        return series.findByKindAndTitle(kind, title).orElseGet(() -> {
-            Series created = new Series();
-            created.kind = kind;
-            created.title = title.trim();
-            series.persist(created);
-            return created;
-        });
+        return series.findOrFound(kind, title);
     }
 }
