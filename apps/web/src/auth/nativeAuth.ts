@@ -11,7 +11,7 @@ import { note } from '../shared/feedback/diagnostics';
  * Registered natively by the `<intent-filter>` in `AndroidManifest.xml` (through
  * `@string/custom_url_scheme`) and, on iOS, by `CFBundleURLTypes` in `Info.plist`.
  */
-export const NATIVE_REDIRECT_URI = 'fr.zelytra.librarius://auth';
+export const NATIVE_REDIRECT_URI = 'fr.zelytra.pagivore://auth';
 
 /**
  * The native half of the sign-in flow (#528).

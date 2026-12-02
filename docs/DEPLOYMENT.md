@@ -483,22 +483,22 @@ Both providers need the same Keycloak callback, one per provider:
 Requires a paid Apple Developer Program membership. In
 <https://developer.apple.com/account/resources> (*Certificates, Identifiers & Profiles*):
 
-1. *Identifiers* → the App ID of the app (`fr.zelytra.librarius`; create it if it does not
+1. *Identifiers* → the App ID of the app (`fr.zelytra.pagivore`; create it if it does not
    exist) → tick **Sign In with Apple** → *Edit* → *Enable as a primary App ID* → *Save*.
 2. *Identifiers* → **+** → **Services IDs** → description *Ma Bibliothèque*, identifier
-   `fr.zelytra.librarius.signin` → *Register*. Open it, tick **Sign In with Apple** →
-   *Configure*: primary App ID `fr.zelytra.librarius`, *Domains and Subdomains*
+   `fr.zelytra.pagivore.signin` → *Register*. Open it, tick **Sign In with Apple** →
+   *Configure*: primary App ID `fr.zelytra.pagivore`, *Domains and Subdomains*
    `librarius.zelytra.fr`, *Return URLs* the Apple line of the table above → *Next* →
    *Done* → *Continue* → *Save*. The Services ID is the **client ID**.
 3. *Keys* → **+** → name *Librarius Sign in with Apple*, tick **Sign in with Apple** →
-   *Configure* → primary App ID `fr.zelytra.librarius` → *Save* → *Continue* → *Register*.
+   *Configure* → primary App ID `fr.zelytra.pagivore` → *Save* → *Continue* → *Register*.
    **Download the `.p8` file — Apple offers it once** — and note the **Key ID**.
 4. The **Team ID** is under *Membership details* (top right of the account page).
 5. On the cluster:
 
    ```bash
    kubectl -n librarius create secret generic librarius-keycloak-apple \
-     --from-literal=client-id=fr.zelytra.librarius.signin \
+     --from-literal=client-id=fr.zelytra.pagivore.signin \
      --from-literal=team-id='<Team ID>' \
      --from-literal=key-id='<Key ID>' \
      --from-file=private-key=AuthKey_<Key ID>.p8

@@ -342,7 +342,7 @@ native project exists:
 - **Sign-in.** The native origin (`https://localhost` on Android, `capacitor://localhost`
   on iOS) is not a redirect target, RFC 8252 rules out signing in inside the WebView, and
   the callback comes back through a custom scheme. `redirect_uri` is already branched to
-  `fr.zelytra.librarius://auth`; the Keycloak client, the two plugins, the custom
+  `fr.zelytra.pagivore://auth`; the Keycloak client, the two plugins, the custom
   `INavigator` and the natively registered scheme are still missing.
 - **The API base URL.** The generated client calls relative URLs, which resolve against the
   bundle once it is served from the container, and the API's CORS origins know nothing of

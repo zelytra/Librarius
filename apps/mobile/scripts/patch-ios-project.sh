@@ -9,7 +9,7 @@
 set -euo pipefail
 
 plist="${1:-apps/mobile/ios/App/App/Info.plist}"
-scheme="fr.zelytra.librarius"
+scheme="fr.zelytra.pagivore"
 
 if [ ! -f "$plist" ]; then
   echo "No Info.plist at $plist — generate the project with \`cap add ios\` first." >&2

@@ -124,7 +124,7 @@ run_setup() {
   MSYS_NO_PATHCONV=1 docker run --rm --network "$NETWORK" --entrypoint /bin/bash \
     -e KC_ADMIN=admin -e KC_ADMIN_PASSWORD=admin -e API_ADMIN_SECRET=check-admin-secret \
     -e GOOGLE_CLIENT_ID=check.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET=check-google \
-    -e APPLE_CLIENT_ID=fr.zelytra.librarius.signin -e APPLE_TEAM_ID=ABCDE12345 \
+    -e APPLE_CLIENT_ID=fr.zelytra.pagivore.signin -e APPLE_TEAM_ID=ABCDE12345 \
     -e APPLE_KEY_ID=KEY1234567 \
     -e "APPLE_PRIVATE_KEY=$fake_key" \
     -v "$(host_path "$WORK/setup.sh"):/setup.sh:ro" "$image" /setup.sh

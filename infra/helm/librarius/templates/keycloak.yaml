@@ -49,9 +49,9 @@ data:
         {
           "clientId": "librarius-mobile", "name": "Pagivore native app", "enabled": true,
           "publicClient": true, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
-          "redirectUris": ["fr.zelytra.librarius://auth"],
+          "redirectUris": ["fr.zelytra.pagivore://auth"],
           "webOrigins": ["https://localhost", "capacitor://localhost"],
-          "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "fr.zelytra.librarius://auth" }
+          "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "fr.zelytra.pagivore://auth" }
         }
       ]
     }

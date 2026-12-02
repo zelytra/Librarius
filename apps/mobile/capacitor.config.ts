@@ -11,7 +11,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * copies it into the native projects.
  */
 const config: CapacitorConfig = {
-  appId: 'fr.zelytra.librarius',
+  appId: 'fr.zelytra.pagivore',
   // Shown under the icon on the device, hence French like the rest of the interface.
   appName: 'Pagivore',
   webDir: '../web/dist',

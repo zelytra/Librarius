@@ -181,7 +181,7 @@ the plugins faked, and only a run on a device shows that the OS routes the callb
 
 | Piece | Where |
 |---|---|
-| `fr.zelytra.librarius://auth` as redirect and post-logout URI | `apps/web/src/auth/nativeAuth.ts` (`NATIVE_REDIRECT_URI`), used by `auth/oidc.ts` when `Capacitor.isNativePlatform()` |
+| `fr.zelytra.pagivore://auth` as redirect and post-logout URI | `apps/web/src/auth/nativeAuth.ts` (`NATIVE_REDIRECT_URI`), used by `auth/oidc.ts` when `Capacitor.isNativePlatform()` |
 | The authorization page opened in a Custom Tab / `ASWebAuthenticationSession` | `systemBrowserNavigator`, the `INavigator` given to `new UserManager(settings, …)` in place of the redirect navigator |
 | The callback link turned back into a signed-in session | `routeAuthCallbacks`, registered once in `main.tsx`: it listens for `appUrlOpen`, closes the browser and calls `signinCallback(url)` — or `signoutCallback(url)` for the sign-out leg, told apart by the presence of `code`/`error` |
 | The scheme registered natively | the second `<intent-filter>` in `AndroidManifest.xml`, on `@string/custom_url_scheme`; `CFBundleURLTypes` on the iOS side ([#531](https://github.com/zelytra/Librarius/issues/531)) |
@@ -454,7 +454,7 @@ Three facts about the Capacitor 8 iOS scaffold that the workflows depend on:
 - the version is read from the **build settings**, not from `Info.plist`
   (`CFBundleShortVersionString` is `$(MARKETING_VERSION)`), so the tag's version is passed to
   `xcodebuild` rather than written into the plist;
-- the hand edits — `CFBundleURLTypes` for `fr.zelytra.librarius://auth` and the French
+- the hand edits — `CFBundleURLTypes` for `fr.zelytra.pagivore://auth` and the French
   `NSCameraUsageDescription` — are applied by `scripts/patch-ios-project.sh`, which is
   idempotent and has to be re-run after any `cap add ios`.
 
