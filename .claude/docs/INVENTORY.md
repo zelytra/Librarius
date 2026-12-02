@@ -266,7 +266,7 @@ production opens.*
 14. **PostgreSQL backups: mechanism shipped, restore never exercised.** The chart carries a
     daily CronJob (`pg_dump` → gzip → AES-256 → S3-compatible bucket, 7/4/6 retention),
     **off by default** until a bucket and its credentials exist. The chain is tested end to
-    end against a throwaway PostgreSQL and MinIO (`infra/backup/verify.sh`), and the restore
+    end against a throwaway PostgreSQL and SeaweedFS (`infra/backup/verify.sh`), and the restore
     procedure is written down in `docs/DEPLOYMENT.md` — but it has never been run against
     the cluster. The archive now covers **both** databases: the library and the Keycloak
     accounts every row is keyed on ([#155](https://github.com/zelytra/Librarius/issues/155)),

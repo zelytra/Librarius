@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Exercises the backup scripts shipped in the Helm chart against a real
-# PostgreSQL and a real S3 (MinIO), in throwaway containers.
+# PostgreSQL and a real S3 (SeaweedFS), in throwaway containers.
 #
 # What it proves: the dump, the AES-256 encryption, the upload, the per-tier
 # retention pruning and a restore into a second database all work, using the
@@ -44,7 +44,7 @@ PY
 
 # ── 2. Throwaway stack: source database, target database, object storage ──────
 cleanup() {
-  docker rm -f lbpg lbpg2 lbpglate lbminio >/dev/null 2>&1 || true
+  docker rm -f lbpg lbpg2 lbpglate lbs3 >/dev/null 2>&1 || true
   docker network rm lbverify >/dev/null 2>&1 || true
 }
 cleanup
@@ -55,8 +55,15 @@ docker run -d --name lbpg --network lbverify -e POSTGRES_USER=librarius \
   -e POSTGRES_PASSWORD=pgpass -e POSTGRES_DB=librarius postgres:16-alpine >/dev/null
 docker run -d --name lbpg2 --network lbverify -e POSTGRES_USER=librarius \
   -e POSTGRES_PASSWORD=pgpass -e POSTGRES_DB=librarius postgres:16-alpine >/dev/null
-docker run -d --name lbminio --network lbverify -e MINIO_ROOT_USER=miniokey \
-  -e MINIO_ROOT_PASSWORD=miniosecret minio/minio:RELEASE.2024-06-13T22-53-53Z server /data >/dev/null
+# SeaweedFS, since MinIO stopped publishing images (#610). Its S3 gateway reads
+# the one identity it accepts from a config file.
+cat > "$WORK/s3.json" <<'JSON'
+{"identities": [{"name": "verify",
+  "credentials": [{"accessKey": "s3key", "secretKey": "s3secret"}],
+  "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+JSON
+docker run -d --name lbs3 --network lbverify -v "$WORK/s3.json:/etc/s3.json:ro" \
+  chrislusf/seaweedfs:4.56 server -dir=/data -s3 -s3.config=/etc/s3.json >/dev/null
 
 # `pg_isready` is not enough: the official image starts a temporary server to
 # run initdb, then shuts it down and starts the real one. Under load the probe
@@ -94,9 +101,14 @@ echo "source accounts: $(docker exec -e PGPASSWORD=pgpass lbpg psql -U librarius
 
 echo "verify-only-passphrase" > "$WORK/passphrase"
 
-AWSENV=(-e AWS_ACCESS_KEY_ID=miniokey -e AWS_SECRET_ACCESS_KEY=miniosecret -e AWS_DEFAULT_REGION=us-east-1 -e HOME=/tmp)
+AWSENV=(-e AWS_ACCESS_KEY_ID=s3key -e AWS_SECRET_ACCESS_KEY=s3secret -e AWS_DEFAULT_REGION=us-east-1 -e HOME=/tmp)
 awscli() { docker run --rm --network lbverify "${AWSENV[@]}" -v "$WORK:/w" --entrypoint aws amazon/aws-cli:2.17.0 "$@"; }
-awscli --endpoint-url http://lbminio:9000 s3 mb s3://librarius-backups >/dev/null
+# The S3 gateway starts after the master and the volume server: wait for it.
+for _ in $(seq 1 60); do
+  awscli --endpoint-url http://lbs3:8333 s3 ls >/dev/null 2>&1 && break
+  sleep 1
+done
+awscli --endpoint-url http://lbs3:8333 s3 mb s3://librarius-backups >/dev/null
 
 # ── 3. Dump, as the init container ────────────────────────────────────────────
 echo "=== dump (uid 65532, postgres image) ==="
@@ -139,7 +151,7 @@ echo "  dumped once the database answered: $(tail -1 "$WORK/late.log")"
 # ── 4. Encrypt, upload, prune — as the main container ─────────────────────────
 upload() {
   docker run --rm --network lbverify --user 65532:65532 "${AWSENV[@]}" \
-    -e S3_ENDPOINT=http://lbminio:9000 -e S3_BUCKET=librarius-backups -e S3_PREFIX=librarius \
+    -e S3_ENDPOINT=http://lbs3:8333 -e S3_BUCKET=librarius-backups -e S3_PREFIX=librarius \
     -e KEEP_DAILY=3 -e KEEP_WEEKLY=4 -e KEEP_MONTHLY=6 "$@" \
     -v "$WORK/scripts:/scripts:ro" -v "$WORK/vol:/work" -v "$WORK/passphrase:/secrets/passphrase:ro" \
     -v "$WORK/bin:/w/bin:ro" \
@@ -151,7 +163,7 @@ upload
 
 echo "=== retention: 5 runs with KEEP_DAILY=3 must leave 3 objects ==="
 for _ in 2 3 4 5; do sleep 1; upload >/dev/null; done
-kept=$(awscli --endpoint-url http://lbminio:9000 s3 ls s3://librarius-backups/librarius/daily/ | grep -c 'sql.gz.gpg')
+kept=$(awscli --endpoint-url http://lbs3:8333 s3 ls s3://librarius-backups/librarius/daily/ | grep -c 'sql.gz.gpg')
 echo "  daily objects kept: $kept (expected 3)"
 [ "$kept" = "3" ] || { echo "RETENTION FAILED"; exit 1; }
 
@@ -168,16 +180,16 @@ SHIM
 chmod 755 "$WORK/bin/date"
 upload -e PATH=/w/bin:/usr/local/bin:/usr/bin:/bin >/dev/null
 for tier in daily weekly monthly; do
-  n=$(awscli --endpoint-url http://lbminio:9000 s3 ls "s3://librarius-backups/librarius/$tier/" | grep -c 'sql.gz.gpg')
+  n=$(awscli --endpoint-url http://lbs3:8333 s3 ls "s3://librarius-backups/librarius/$tier/" | grep -c 'sql.gz.gpg')
   echo "  $tier: $n object(s)"
 done
 rm -f "$WORK/bin/date"
 
 # ── 6. Restore into the second database ───────────────────────────────────────
 echo "=== restore into a second database ==="
-latest=$(awscli --endpoint-url http://lbminio:9000 s3 ls s3://librarius-backups/librarius/daily/ | awk 'NF {print $4}' | sort | tail -1)
+latest=$(awscli --endpoint-url http://lbs3:8333 s3 ls s3://librarius-backups/librarius/daily/ | awk 'NF {print $4}' | sort | tail -1)
 echo "  restoring $latest"
-awscli --endpoint-url http://lbminio:9000 s3 cp "s3://librarius-backups/librarius/daily/$latest" /w/restore.sql.gz.gpg >/dev/null
+awscli --endpoint-url http://lbs3:8333 s3 cp "s3://librarius-backups/librarius/daily/$latest" /w/restore.sql.gz.gpg >/dev/null
 docker run --rm -v "$WORK:/w" -e HOME=/tmp --user 65532:65532 --entrypoint bash amazon/aws-cli:2.17.0 -c \
   'export GNUPGHOME=/tmp/g && mkdir -p $GNUPGHOME && chmod 700 $GNUPGHOME && \
    gpg --batch --quiet --decrypt --passphrase-file /w/passphrase --output /w/restore.sql.gz /w/restore.sql.gz.gpg'
