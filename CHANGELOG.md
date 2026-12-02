@@ -15,6 +15,73 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.0-rc.2] - 2026-12-02
+
+### Features
+
+- **ci**: a tag produces an iOS build installable without a store or an account (#536)
+- **auth**: sign in with Google and Apple, importing only the e-mail (#539)
+- high-priority batch of 2026-11-20 — settings by category, real-size reading sheet, follow notifications (#576)
+- medium and low-priority batch of 2026-11-20 — navigation, phone fixes, admin, calendar, feed (#586)
+- batch of 2026-11-21 — sheets, navigation, library, categories, admin charts, series and authors (#603)
+- centred reading screens, status bar palette, legal pages and in-app import (#606)
+- search ignores a leading article, Platine category, backup dump waits for its database (#609)
+- release notifications, opt-in push, synced preferences, UI fixes (#616)
+- member catalog edits reviewed by admins, sale links and catalog report triage (#622)
+- admins set a member's trusted standing, admin badge on profiles (#626)
+- trusted edits apply at once, clean store links, delete notifications, help FAQ (#632)
+- series counts by volume, automatic edit notifications, admin pending counts, shared price and length (#638)
+- a Booknode import by pseudo brings the reading history too (#654)
+- custom category colours, Stats year stepper, manual series, reading list (#662)
+- **web**: show the copy's medium on the reading sheet, drop two facts (#675)
+- **web**: one motion system, soft screen changes and animated dialogs (#687)
+- **web**: pick the reader's own categories on the end-of-reading sheet (#693)
+- **infra**: rate-limit the anonymous cover proxy per client address (#696)
+
+### Fixes
+
+- security hardening from the audit of #575 (#587)
+- **web**: wait for the work id before loading readers' reviews (#624)
+- Booknode import series, dates and losses; calendar links; one rank plus several categories (#647)
+- category selection, theme colours, shared kind edit, Booknode reading months (#652)
+- **web**: offer every year the Stats history holds (#656)
+- **web**: split the reading list across sheets, and pick its year (#670)
+- **web**: fill each reading-list sheet with as many rows as it holds (#672)
+- **web**: keep the reading list's stars and column widths steady (#677)
+- **web**: regenerate the API client with the bumped orval (#691)
+- **api**: found a series atomically so concurrent edits share it (#694)
+- **infra**: run the backup verify script against SeaweedFS (#695)
+
+### Performance
+
+- **web**: move lazy screens' copy out of the bundled French locale (#664)
+
+### Documentation
+
+- community standards, PolyForm Noncommercial license and a README with real-screen mockups (#640)
+
+### Build
+
+- **api**: upgrade to Quarkus 4 and Jackson 3 (#689)
+
+### CI
+
+- bump the github-actions group with 3 updates (#678)
+- **mobile**: run the release builds by hand without cutting a tag (#697)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.0-rc.1 (#537)
+- **deps**: bump the web-runtime group with 9 updates (#679)
+- **deps-dev**: bump the web-toolchain group across 1 directory with 9 updates (#680)
+- **deps-dev**: bump @testing-library/jest-dom (#681)
+
+### Other
+
+- Add Ko-fi funding option for zelytra
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.0-rc.1...v1.0.0-rc.2)
+
 ## [1.0.0-rc.1] - 2026-11-17
 
 ### Features
