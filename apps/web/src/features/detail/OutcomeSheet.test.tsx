@@ -33,10 +33,20 @@ const CUSTOM_CATEGORY = {
   builtin: false,
 };
 
+/** A second one, so a title can be filed under several at once (#646, #692). */
+const OTHER_CUSTOM_CATEGORY = {
+  id: 'cat-polar',
+  code: 'polar',
+  label: 'Polar',
+  color: '#3a6ea5',
+  builtin: false,
+};
+
 interface Recorder {
   progress: Record<string, unknown>[];
   review: Record<string, unknown>[];
   rank: Record<string, unknown>[];
+  categories: string[][];
   current: () => ReturnType<typeof libraryItem>;
 }
 
@@ -46,12 +56,12 @@ interface Recorder {
  */
 function servesTitle(initial = READING): Recorder {
   let item = { ...initial };
-  const recorder: Recorder = { progress: [], review: [], rank: [], current: () => item };
+  const recorder: Recorder = { progress: [], review: [], rank: [], categories: [], current: () => item };
 
   server.use(
     http.get('*/api/library/:id', ({ params }) =>
       params.id === item.id ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 })),
-    http.get('*/api/categories', () => HttpResponse.json([...BUILTIN_CATEGORIES, CUSTOM_CATEGORY])),
+    http.get('*/api/categories', () => HttpResponse.json([...BUILTIN_CATEGORIES, CUSTOM_CATEGORY, OTHER_CUSTOM_CATEGORY])),
     http.put('*/api/library/:id/progress', async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       recorder.progress.push(body);
@@ -70,6 +80,13 @@ function servesTitle(initial = READING): Recorder {
       const category = [...BUILTIN_CATEGORIES, CUSTOM_CATEGORY]
         .find((c) => c.id === body.categoryId);
       item = { ...item, rankCode: category?.code };
+      return HttpResponse.json(item);
+    }),
+    http.put('*/api/library/:id/categories', async ({ request }) => {
+      const body = (await request.json()) as { categoryIds: string[] };
+      recorder.categories.push(body.categoryIds);
+      const own = [OTHER_CUSTOM_CATEGORY, CUSTOM_CATEGORY].filter((c) => body.categoryIds.includes(c.id));
+      item = { ...item, categoryCodes: own.map((c) => c.code) };
       return HttpResponse.json(item);
     }),
   );
@@ -165,6 +182,7 @@ describe('end-of-reading sheet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(calls.review).toEqual([]);
     expect(calls.rank).toEqual([]);
+    expect(calls.categories).toEqual([]);
   });
 
   /** Escape closes any dialog, and this one has nothing to lose by being closed. */
@@ -275,15 +293,62 @@ describe('end-of-reading sheet', () => {
     }
   });
 
-  test('files a title under a category of the user own making', async () => {
+  /**
+   * #692: the reader's own categories are a row of their own, any number of them, written
+   * with `PUT /categories` — not one more rank to choose instead of a metal.
+   */
+  test('files a title under several categories of the user own making, beside its rank', async () => {
     const calls = servesTitle();
     renderDetail();
 
     await endReading(FINISH);
-    await userEvent.click(sheet().getByText('Coup de cœur'));
+    const own = within(sheet().getByRole('group', { name: 'Mes catégories' }));
+    await userEvent.click(own.getByText('Coup de cœur'));
+    await userEvent.click(own.getByText('Polar'));
+    await userEvent.click(sheet().getByText('Or'));
     await userEvent.click(sheet().getByText('Enregistrer'));
 
-    await waitFor(() => expect(calls.rank[0]).toEqual({ categoryId: CUSTOM_CATEGORY.id }));
+    await waitFor(() => expect(calls.categories).toEqual([[CUSTOM_CATEGORY.id, OTHER_CUSTOM_CATEGORY.id]]));
+    expect(calls.rank).toEqual([{ categoryId: 'cat-or' }]);
+  });
+
+  /** The rank row is the built-in shelves only: a custom category is never a rank. */
+  test('keeps the reader own categories out of the rank row', async () => {
+    servesTitle();
+    renderDetail();
+
+    await endReading(FINISH);
+
+    const rank = within(sheet().getByRole('group', { name: 'Classement' }));
+    expect(rank.queryByText('Coup de cœur')).not.toBeInTheDocument();
+    expect(rank.getByText('Or')).toBeInTheDocument();
+  });
+
+  /** It opens on the categories the title already carries, and unfiling one is written too. */
+  test('opens on the title own categories and saves one taken off', async () => {
+    const calls = servesTitle({ ...READING, categoryCodes: ['coup-de-coeur', 'polar'] });
+    renderDetail();
+
+    await endReading(FINISH);
+    const own = within(sheet().getByRole('group', { name: 'Mes catégories' }));
+    expect(own.getByText('Polar').closest('button')).toHaveAttribute('aria-pressed', 'true');
+    expect(own.getByText('Coup de cœur').closest('button')).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(own.getByText('Polar'));
+    await userEvent.click(sheet().getByText('Enregistrer'));
+
+    await waitFor(() => expect(calls.categories).toEqual([[CUSTOM_CATEGORY.id]]));
+  });
+
+  /** A reader with no category of their own is not shown an empty row. */
+  test('shows no own-categories row to a reader who has none', async () => {
+    servesTitle();
+    server.use(http.get('*/api/categories', () => HttpResponse.json(BUILTIN_CATEGORIES)));
+    renderDetail();
+
+    await endReading(FINISH);
+
+    expect(sheet().queryByRole('group', { name: 'Mes catégories' })).not.toBeInTheDocument();
   });
 
   /** A title already filed somewhere opens on that shelf rather than on nothing. */

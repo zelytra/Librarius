@@ -888,7 +888,7 @@ function DetailContent({ id }: { id: string }) {
    * title already carries, so confirming a sheet nobody touched is not two pointless
    * requests — and skipping it is none at all.
    */
-  function applyOutcome({ rating, categoryId, startedAt, finishedAt }: OutcomeChoice) {
+  function applyOutcome({ rating, categoryId, categoryIds, startedAt, finishedAt }: OutcomeChoice) {
     // The dates, when the sheet carried them and they moved (#594): the finish was recorded
     // already, this only corrects when the reading began and ended.
     const p = item?.progress;
@@ -904,6 +904,11 @@ function DetailContent({ id }: { id: string }) {
       mutateReview({ id, data: { rating, review: item?.review || undefined } });
     }
     if (categoryId !== filedUnder) assignRank(categoryId);
+    // The reader's own categories (#692), compared as a set: the order they were pressed in
+    // is not a change.
+    if (categoryIds.length !== filedIn.length || categoryIds.some((c) => !filedIn.includes(c))) {
+      mutateCategories({ id, data: { categoryIds } });
+    }
     setOutcome(null);
   }
 
@@ -1147,8 +1152,8 @@ function DetailContent({ id }: { id: string }) {
           key={outcome}
           outcome={outcome}
           item={item}
-          // Every shelf: a built-in becomes the rank, one of the reader's own is added to the
-          // title's categories (#646, `PUT /rank`).
+          // Every shelf: the sheet offers the built-ins as the rank and the reader's own as
+          // categories (#646, #692).
           categories={cats}
           onConfirm={applyOutcome}
           onSkip={() => setOutcome(null)}
