@@ -119,7 +119,7 @@ A Helm CronJob dumps PostgreSQL daily (`pg_dump`, gzip, AES-256 via gpg) to an
 S3-compatible bucket outside the cluster, keeping 7 daily, 4 weekly and 6 monthly
 archives. It is **off by default**: the destination and its credentials are an operator
 decision, read from a Kubernetes Secret. `infra/backup/verify.sh` exercises the whole
-chain against a throwaway PostgreSQL and MinIO. Restore procedure: `docs/DEPLOYMENT.md`
+chain against a throwaway PostgreSQL and SeaweedFS (an S3-compatible server). Restore procedure: `docs/DEPLOYMENT.md`
 § "Restoring PostgreSQL".
 
 ## Pull request roadmap

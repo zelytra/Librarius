@@ -1356,7 +1356,7 @@ failed the same way. `dump.sh` now waits for the database (`pg_isready`, up to a
 `infra/backup/verify.sh` covers a database that answers late.
 
 **What it did not cover.** The S3 leg — upload, retention, download — was not run on the
-cluster: no bucket exists yet. `verify.sh` covers it against MinIO, and the restore into the
+cluster: no bucket exists yet. `verify.sh` covers it against SeaweedFS (#610), and the restore into the
 live instance itself (steps 3–5 with the API scaled down) was not rehearsed, staging being in
 use.
 
