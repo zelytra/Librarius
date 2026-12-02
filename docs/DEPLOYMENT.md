@@ -407,6 +407,32 @@ What the chart enforces, and `.github/workflows/chart.yml` checks on the rendere
   excluding the username and the e-mail, rotated refresh tokens usable twice at most, thirty days of login and
   admin events. E-mail verification waits for an SMTP server.
 - **Headers** (#580): `apps/web/security-headers.conf`, included by both nginx server blocks.
+- **Cover proxy rate limit** (#588, `ingress.coverRateLimit`, **off by default**): see below.
+
+#### Cover proxy rate limit
+
+`GET /api/covers/bnf/{ark}` is anonymous — an `<img>` sends no token — so no per-user quota
+can guard it. With `ingress.coverRateLimit.enabled=true` the chart routes `/api/covers`
+through an Ingress of its own carrying a Traefik `RateLimit` middleware: 100 requests a
+minute per client address, bursts of 200 (a Collection screen loads dozens of covers at
+once). Past that, Traefik answers 429; the rest of the api is unaffected.
+
+Traefik counts per **connection address**. On k3s, unless its Service keeps the client's
+address, ServiceLB hands Traefik the node's — and every visitor would then share one quota.
+Check before turning it on:
+
+```bash
+kubectl -n kube-system get svc traefik -o jsonpath='{.spec.externalTrafficPolicy}'
+```
+
+`Local` keeps the client's address: enable it. `Cluster` does not: set the Service to
+`Local` first (k3s: a `HelmChartConfig` for `traefik` with
+`service.spec.externalTrafficPolicy: Local`). If a proxy of yours sits in front of Traefik,
+set `ingress.coverRateLimit.ipDepth` to the position of the client in `X-Forwarded-For`,
+counted from the right, instead.
+
+To verify once deployed, from one address, the 201st cover request within a second answers
+429 while another address still gets its covers.
 
 ### 🔐 Sign in with Google and Apple (manual action)
 
