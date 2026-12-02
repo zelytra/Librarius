@@ -137,8 +137,8 @@ invocation.
 
 1. **Enrol** in the Apple Developer Program (<https://developer.apple.com/programs/>, or the
    Apple Developer app on the iPhone).
-2. **App Store Connect → Apps → New App.** Platform iOS, name `Librarius`, primary language
-   French, bundle ID `fr.zelytra.librarius` — the identifier from
+2. **App Store Connect → Apps → New App.** Platform iOS, name `Pagivore`, primary language
+   French, bundle ID `fr.zelytra.pagivore` — the identifier from
    `apps/mobile/capacitor.config.ts`, which has to be registered first under *Certificates,
    Identifiers & Profiles → Identifiers*. It can never be changed afterwards.
 3. **Create an API key**: *Users and Access → Integrations → App Store Connect API → Team
@@ -211,7 +211,7 @@ Beyond the build, these are the behaviours [#71](https://github.com/zelytra/Libr
 keeps open, and which only a run on a real iPhone can answer:
 
 - sign-in through `ASWebAuthenticationSession` and the callback on
-  `fr.zelytra.librarius://auth` ([#528](https://github.com/zelytra/Librarius/issues/528));
+  `fr.zelytra.pagivore://auth` ([#528](https://github.com/zelytra/Librarius/issues/528));
 - the barcode scanner's camera permission and its French usage description;
 - the safe areas around the notch and the home indicator
   ([#529](https://github.com/zelytra/Librarius/issues/529));

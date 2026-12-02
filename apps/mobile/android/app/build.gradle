@@ -1,6 +1,8 @@
 apply plugin: 'com.android.application'
 
 android {
+    // The code's package (R, MainActivity), not the store identity: that is applicationId below,
+    // which became fr.zelytra.pagivore with the rename (#700). Kept so no source has to move.
     namespace = "fr.zelytra.librarius"
     compileSdk = rootProject.ext.compileSdkVersion
 
@@ -25,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "fr.zelytra.librarius"
+        applicationId "fr.zelytra.pagivore"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Overridden from the Git tag by mobile-release.yml (release-version.sh resolves

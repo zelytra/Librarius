@@ -43,9 +43,9 @@ again under its identity. Back it up outside this repository.
 
 ## 2. Create the application in the Play Console
 
-1. **Play Console → Create app.** Name `Librarius`, default language French (France), type
+1. **Play Console → Create app.** Name `Pagivore`, default language French (France), type
    *App*, *Free*. The free/paid choice **cannot be changed** once the app is published.
-2. Note the **package name**: `fr.zelytra.librarius`. It comes from
+2. Note the **package name**: `fr.zelytra.pagivore`. It comes from
    `apps/mobile/capacitor.config.ts` and `apps/mobile/android/app/build.gradle`, and it can
    never be changed afterwards — a different package name is a different application.
 3. **Keep Play App Signing on** (it is on by default and effectively mandatory for a new
@@ -60,7 +60,7 @@ ships (`apps/web/src/i18n/locales/`); add both.
 
 | Field | Value |
 |---|---|
-| App name (30 chars) | `Librarius` |
+| App name (30 chars) | `Pagivore` |
 | Short description (80) | `Votre bibliothèque de livres et de mangas, volume par volume.` |
 | Full description (4000) | What the app does: collection down to the volume and the edition, reading progress, wishlist and budget, catalog search across providers, imports from Booknode, Babelio and Mangacollec, statistics, reading calendar, and the social feed. No marketing claim the app does not deliver — Play rejects a listing whose screenshots or text do not match the app. |
 | Category | `Books & Reference` |
@@ -81,7 +81,7 @@ with the device toolbar and capture the frame.
 Play will not let a release out before these are complete. Answer them from what the code
 actually does:
 
-- **Data safety.** Librarius collects and stores, tied to an account:
+- **Data safety.** Pagivore collects and stores, tied to an account:
   - *Account*: e-mail address and display name, held by Keycloak (`infra/keycloak/`), used
     for sign-in only. Collected, not shared, encrypted in transit, deletable by the user
     (the account deletion endpoint, `AccountDeletionTest`).

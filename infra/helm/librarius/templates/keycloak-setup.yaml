@@ -176,10 +176,10 @@ spec:
               mobile_args=(
                 -s enabled=true -s publicClient=true -s standardFlowEnabled=true
                 -s directAccessGrantsEnabled=false -s implicitFlowEnabled=false
-                -s 'redirectUris=["fr.zelytra.librarius://auth"]'
+                -s 'redirectUris=["fr.zelytra.pagivore://auth"]'
                 -s 'webOrigins=["https://localhost","capacitor://localhost"]'
                 -s 'attributes."pkce.code.challenge.method"=S256'
-                -s 'attributes."post.logout.redirect.uris"=fr.zelytra.librarius://auth'
+                -s 'attributes."post.logout.redirect.uris"=fr.zelytra.pagivore://auth'
               )
               mobile_id=$($kc get clients -r librarius -q clientId=librarius-mobile --fields id --format csv --noquotes)
               if [ -z "$mobile_id" ]; then

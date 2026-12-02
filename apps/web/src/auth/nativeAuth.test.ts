@@ -73,10 +73,10 @@ describe('routeAuthCallbacks', () => {
     const oidc = target();
     await routeAuthCallbacks(oidc);
 
-    listener!({ url: 'fr.zelytra.librarius://auth?code=abc&state=xyz' });
+    listener!({ url: 'fr.zelytra.pagivore://auth?code=abc&state=xyz' });
     await vi.waitFor(() => expect(oidc.signinCallback).toHaveBeenCalledTimes(1));
 
-    expect(oidc.signinCallback).toHaveBeenCalledWith('fr.zelytra.librarius://auth?code=abc&state=xyz');
+    expect(oidc.signinCallback).toHaveBeenCalledWith('fr.zelytra.pagivore://auth?code=abc&state=xyz');
     expect(oidc.signoutCallback).not.toHaveBeenCalled();
     expect(close).toHaveBeenCalled();
   });
@@ -87,7 +87,7 @@ describe('routeAuthCallbacks', () => {
     const oidc = target();
     await routeAuthCallbacks(oidc);
 
-    listener!({ url: 'fr.zelytra.librarius://auth?error=access_denied&state=xyz' });
+    listener!({ url: 'fr.zelytra.pagivore://auth?error=access_denied&state=xyz' });
     await vi.waitFor(() => expect(oidc.signinCallback).toHaveBeenCalledTimes(1));
   });
 
@@ -95,7 +95,7 @@ describe('routeAuthCallbacks', () => {
     const oidc = target();
     await routeAuthCallbacks(oidc);
 
-    listener!({ url: 'fr.zelytra.librarius://auth?state=xyz' });
+    listener!({ url: 'fr.zelytra.pagivore://auth?state=xyz' });
     await vi.waitFor(() => expect(oidc.signoutCallback).toHaveBeenCalledTimes(1));
 
     expect(oidc.signinCallback).not.toHaveBeenCalled();
@@ -108,7 +108,7 @@ describe('routeAuthCallbacks', () => {
     await routeAuthCallbacks(oidc);
 
     listener!({ url: 'https://librarius.zelytra.fr/library' });
-    listener!({ url: 'fr.zelytra.librarius://other?code=abc' });
+    listener!({ url: 'fr.zelytra.pagivore://other?code=abc' });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(oidc.signinCallback).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe('routeAuthCallbacks', () => {
     };
     await routeAuthCallbacks(oidc);
 
-    listener!({ url: 'fr.zelytra.librarius://auth?code=abc&state=xyz' });
+    listener!({ url: 'fr.zelytra.pagivore://auth?code=abc&state=xyz' });
     await vi.waitFor(() => expect(oidc.signinCallback).toHaveBeenCalledTimes(1));
   });
 

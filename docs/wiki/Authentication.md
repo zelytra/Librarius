@@ -84,7 +84,7 @@ optional), the Google and Apple identity providers whose Secrets exist, the conf
 `librarius-api-admin`, whose service account (`realm-management` → `manage-users` only)
 lets the api delete a Keycloak login when a reader deletes their account, and the public
 client `librarius-mobile` the installed application signs in with — PKCE `S256`, redirect
-URI `fr.zelytra.librarius://auth`, and the container's two origins listed explicitly. The chart
+URI `fr.zelytra.pagivore://auth`, and the container's two origins listed explicitly. The chart
 generates that client's secret and keeps it across upgrades. Details:
 [`docs/DEPLOYMENT.md`](https://github.com/zelytra/Librarius/blob/main/docs/DEPLOYMENT.md)
 § "Account deletion".
