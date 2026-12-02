@@ -13,7 +13,10 @@ export type Outcome = 'READ' | 'ABANDONED';
 /** What the reader chose, as the Detail screen has to write it. */
 export interface OutcomeChoice {
   rating?: number;
+  /** The rank: one built-in shelf at most. */
   categoryId?: string;
+  /** The reader's own categories, any number of them (#646, #692). */
+  categoryIds: string[];
   /** The reading's dates, on a finished book only (#594). */
   startedAt?: string;
   finishedAt?: string;
@@ -34,7 +37,8 @@ const COPY: Record<Outcome, { title: string; subtitle: string }> = {
 };
 
 /**
- * The guided moment at the end of a reading: rate the title, choose where to shelve it.
+ * The guided moment at the end of a reading: rate the title, choose where to shelve it and
+ * which of the reader's own categories it belongs to (#692).
  *
  * <p>One sheet for the two transitions ([#164](https://github.com/zelytra/Librarius/issues/164)
  * and [#165](https://github.com/zelytra/Librarius/issues/165)), because they are the same
@@ -73,9 +77,12 @@ export function OutcomeSheet({
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
 
+  // One rank among the built-in shelves, any number of the reader's own categories (#646).
+  const rankShelves = categories.filter((c) => c.builtin);
+  const ownCategories = categories.filter((c) => !c.builtin);
   // `rankCode` is what the item carries; the picker and the API both speak identifiers.
-  const filedUnder = categories.find((c) => c.code === item.rankCode)?.id;
-  const abandonShelf = categories.find((c) => c.code === ABANDON_CODE)?.id;
+  const filedUnder = rankShelves.find((c) => c.code === item.rankCode)?.id;
+  const abandonShelf = rankShelves.find((c) => c.code === ABANDON_CODE)?.id;
 
   // Seeded once, because the sheet is mounted only while it is open: every opening starts
   // from what the title carries at that moment rather than from a stale draft.
@@ -83,14 +90,19 @@ export function OutcomeSheet({
   const [categoryId, setCategoryId] = useState<string | undefined>(
     outcome === 'ABANDONED' ? (abandonShelf ?? filedUnder) : filedUnder,
   );
+  const [categoryIds, setCategoryIds] = useState<string[]>(() =>
+    ownCategories.filter((c) => item.categoryCodes?.includes(c.code ?? '')).map((c) => c.id ?? ''),
+  );
+  const toggleCategory = (id: string) =>
+    setCategoryIds((filed) => (filed.includes(id) ? filed.filter((f) => f !== id) : [...filed, id]));
   // The reading's dates (#594), on a finished book: what the title knows, the end today when
   // it knows none. An abandonment asks for none — it keeps the page it stopped on.
   const [startedAt, setStartedAt] = useState(item.progress?.startedAt ?? '');
   const [finishedAt, setFinishedAt] = useState(item.progress?.finishedAt ?? today());
   const choice = (): OutcomeChoice =>
     outcome === 'READ'
-      ? { rating, categoryId, startedAt: startedAt || undefined, finishedAt: finishedAt || undefined }
-      : { rating, categoryId };
+      ? { rating, categoryId, categoryIds, startedAt: startedAt || undefined, finishedAt: finishedAt || undefined }
+      : { rating, categoryId, categoryIds };
 
   // Escape is the way out of any dialog, and this one has nothing to lose by being closed.
   useEffect(() => {
@@ -167,9 +179,26 @@ export function OutcomeSheet({
 
         <div className={styles.block}>
           <h4 className={styles.sectionTitle}>{t('detail.ranking')}</h4>
-          <CategoryChoice categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+          <CategoryChoice
+            categories={rankShelves}
+            label={t('detail.ranking')}
+            selectedId={categoryId}
+            onSelect={setCategoryId}
+          />
           <p className={styles.hint}>{t('detail.outcome.shelfHint')}</p>
         </div>
+
+        {ownCategories.length > 0 && (
+          <div className={styles.block}>
+            <h4 className={styles.sectionTitle}>{t('detail.myCategories')}</h4>
+            <CategoryChoice
+              categories={ownCategories}
+              label={t('detail.myCategories')}
+              selectedIds={categoryIds}
+              onToggle={toggleCategory}
+            />
+          </div>
+        )}
 
         <div className={styles.actions}>
           <Button variant="primary" size="block" onClick={() => onConfirm(choice())}>

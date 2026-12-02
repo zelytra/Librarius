@@ -177,9 +177,11 @@ The full inventory, one shelf per support type.
   clears it.
 - ✅ Marking "in progress" / "read".
 - ✅ **The end-of-reading sheet**: finishing a title, or giving up on one, records the status
-  and then opens a single sheet asking for a star rating and a shelf
+  and then opens a single sheet asking for a star rating, a shelf and — when the reader has
+  some — any number of their own categories
   ([#164](https://github.com/zelytra/Librarius/issues/164),
-  [#165](https://github.com/zelytra/Librarius/issues/165)). Both answers are optional and
+  [#165](https://github.com/zelytra/Librarius/issues/165),
+  [#692](https://github.com/zelytra/Librarius/issues/692)). Both answers are optional and
   written only on confirmation, so a sheet dismissed leaves the title exactly as the button
   left it. An abandonment opens on the built-in *Abandon* shelf — a starting point, not a
   constraint — and the sheet writes no reading position, which is what keeps the page the
