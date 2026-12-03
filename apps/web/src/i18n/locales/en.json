@@ -691,7 +691,6 @@
       "submit": "Save",
       "saved": "Profile saved.",
       "failed": "The profile could not be saved right now.",
-      "notifyComments": "Notify me of comments on my activity",
       "country": "Country",
       "countryUnsaid": "Not said",
       "countryHint": "Optional. Admins only see a number of members per country, never who."
@@ -825,6 +824,10 @@
         "title": "Community",
         "description": "Find readers, blocked members."
       },
+      "notifications": {
+        "title": "Notifications",
+        "description": "What notifies you in the app and on your phone."
+      },
       "data": {
         "title": "Data and account",
         "description": "Import, export, empty the library or delete the account."
@@ -861,6 +864,12 @@
     "bottomBar": {
       "title": "Bottom bar (phone)",
       "description": "Pick up to {{max}} pages for the bottom bar; the others stay in \"More\"."
+    },
+    "notifications": {
+      "inApp": "In the app",
+      "inAppDescription": "What lands in the notification bell.",
+      "comments": "Notify me of comments on my activity",
+      "signIn": "Sign in to set your notifications."
     },
     "push": {
       "title": "Push notifications",

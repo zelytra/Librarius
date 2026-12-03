@@ -66,7 +66,13 @@ export const FAQ_SECTIONS: FaqSection[] = [
       { id: 'visibility', actions: [{ label: 'profile', to: '/settings/profile' }] },
       { id: 'follow', actions: [{ label: 'people', to: '/people' }] },
       { id: 'block', actions: [{ label: 'community', to: '/settings/community' }] },
-      { id: 'notifications', actions: [{ label: 'notifications', to: '/notifications' }] },
+      {
+        id: 'notifications',
+        actions: [
+          { label: 'notifications', to: '/notifications' },
+          { label: 'notificationSettings', to: '/settings/notifications' },
+        ],
+      },
       { id: 'notificationsDelete', actions: [{ label: 'notifications', to: '/notifications' }] },
     ],
   },
