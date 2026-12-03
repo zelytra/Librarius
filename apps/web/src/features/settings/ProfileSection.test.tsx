@@ -62,8 +62,6 @@ describe('ProfileSection', () => {
       timeZone: 'America/New_York',
       // #201: the required preference travels with the full-replacement form, default off.
       publicAccount: false,
-      // #211: comments on my activity notify me unless I turn it off.
-      notifyComments: true,
     });
     expect(await screen.findByText('Profil enregistré.')).toBeInTheDocument();
   });
@@ -80,7 +78,7 @@ describe('ProfileSection', () => {
 
     await waitFor(() => expect(saved).toHaveLength(1));
     // An empty zone is left out of the body rather than sent as a blank string.
-    expect(saved[0]).toEqual({ displayName: 'alice', locale: 'fr', publicAccount: false, notifyComments: true });
+    expect(saved[0]).toEqual({ displayName: 'alice', locale: 'fr', publicAccount: false });
   });
 
   test('saves the country the member lives in, named in their language (#573)', async () => {
@@ -123,7 +121,7 @@ describe('ProfileSection', () => {
     await userEvent.click(screen.getByText('Enregistrer'));
 
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual({ displayName: 'alice', locale: 'fr', publicAccount: true, notifyComments: true });
+    expect(saved[0]).toEqual({ displayName: 'alice', locale: 'fr', publicAccount: true });
   });
 
   test('applies the chosen language to the interface on save', async () => {
@@ -190,18 +188,20 @@ describe('ProfileSection', () => {
     expect(screen.queryByLabelText('Nom affiché')).not.toBeInTheDocument();
   });
 
-  /** #211: comments on my activity notify me; the profile turns that off. */
-  test('turns off the notification of comments on my activity', async () => {
-    profileReturns({ displayName: 'alice', locale: 'fr', notifyComments: true });
+  /**
+   * #706: the #211 choice moved to the Notifications category. The profile form no longer
+   * shows it, and leaves it out of its save so the API keeps the stored value.
+   */
+  test('leaves the notification of comments to the Notifications category', async () => {
+    profileReturns({ displayName: 'alice', locale: 'fr', notifyComments: false });
     const saved = captureSaves();
     renderWithProviders(<ProfileSection />);
 
-    const box = await screen.findByRole('checkbox', { name: 'Me notifier des commentaires sur mes activités' });
-    await waitFor(() => expect(box).toBeChecked());
-    await userEvent.click(box);
+    await waitFor(() => expect(screen.getByLabelText('Nom affiché')).toHaveValue('alice'));
+    expect(screen.queryByRole('checkbox', { name: 'Me notifier des commentaires sur mes activités' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByText('Enregistrer'));
 
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({ notifyComments: false });
+    expect(saved[0]).not.toHaveProperty('notifyComments');
   });
 });

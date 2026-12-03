@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { PushSection } from './PushSection';
+import { CommentsNotifySection } from './CommentsNotifySection';
 import { saveAccountPreferences } from '../../shared/accountPreferences';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +46,7 @@ const SETTINGS_CATEGORIES = [
   { id: 'reading', icon: 'menu_book' },
   { id: 'appearance', icon: 'tune' },
   { id: 'community', icon: 'group' },
+  { id: 'notifications', icon: 'notifications' },
   { id: 'data', icon: 'download' },
   { id: 'help', icon: 'info' },
 ] as const;
@@ -186,6 +188,21 @@ function CommunityCategory() {
       <Block>
         <BlockedMembersSection />
       </Block>
+    </>
+  );
+}
+
+/** Every notification setting in one place (#706). */
+function NotificationsCategory() {
+  const { t } = useTranslation();
+  return (
+    <>
+      {/* In the app: comments on my activity (#211). */}
+      <Block>
+        <h3 className={styles.sectionTitle}>{t('settings.notifications.inApp')}</h3>
+        <p className={styles.sectionIntro}>{t('settings.notifications.inAppDescription')}</p>
+        <CommentsNotifySection />
+      </Block>
       {/* Push notifications, opt-in one category at a time (#69). */}
       <Block id="push">
         <PushSection />
@@ -199,6 +216,7 @@ const CATEGORY_CONTENT: Record<SettingsCategory, ComponentType> = {
   reading: ReadingCategory,
   appearance: AppearanceCategory,
   community: CommunityCategory,
+  notifications: NotificationsCategory,
   data: DataCategory,
   help: HelpCategory,
 };

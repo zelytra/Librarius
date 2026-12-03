@@ -20,6 +20,7 @@
     "people": "Trouver des lecteurs",
     "community": "Membres bloqués",
     "notifications": "Ouvrir mes notifications",
+    "notificationSettings": "Régler mes notifications",
     "data": "Mes données"
   },
   "questions": {
@@ -109,7 +110,7 @@
     },
     "notifications": {
       "q": "De quoi suis-je notifié ?",
-      "a": "Des activités des lecteurs que tu suis, des réactions et commentaires sur les tiennes, de tes nouveaux abonnés, des tomes annoncés pour les séries et auteurs que tu suis, et de la décision sur tes modifications de fiches. Les notifications sur le téléphone se choisissent dans Réglages › Communauté."
+      "a": "Des activités des lecteurs que tu suis, des réactions et commentaires sur les tiennes, de tes nouveaux abonnés, des tomes annoncés pour les séries et auteurs que tu suis, et de la décision sur tes modifications de fiches. Elles se règlent, dans l’application comme sur le téléphone, dans Réglages › Notifications."
     },
     "notificationsDelete": {
       "q": "Comment supprimer mes notifications ?",

@@ -35,6 +35,17 @@ describe('HelpCategory', () => {
       .toHaveAttribute('href', '/notifications');
   });
 
+  /** #706: what notifies the reader is set in the Notifications category. */
+  test('points the notifications question at the Notifications settings', async () => {
+    renderWithProviders(<HelpCategory />);
+
+    const question = (await screen.findByText('De quoi suis-je notifié ?')).closest('details')!;
+    await userEvent.click(within(question).getByText('De quoi suis-je notifié ?'));
+    expect(within(question).getByText(/Réglages › Notifications/)).toBeInTheDocument();
+    expect(within(question).getByRole('link', { name: 'Régler mes notifications' }))
+      .toHaveAttribute('href', '/settings/notifications');
+  });
+
   test('every question has its text in French and in English', () => {
     const ids = FAQ_SECTIONS.flatMap((section) => section.questions.map((q) => q.id));
     expect(new Set(ids).size).toBe(ids.length);

@@ -691,7 +691,6 @@
       "submit": "Enregistrer",
       "saved": "Profil enregistré.",
       "failed": "Impossible d'enregistrer le profil pour le moment.",
-      "notifyComments": "Me notifier des commentaires sur mes activités",
       "country": "Pays",
       "countryUnsaid": "Non précisé",
       "countryHint": "Facultatif. Les administrateurs ne voient qu'un nombre de membres par pays, jamais qui."
@@ -825,6 +824,10 @@
         "title": "Communauté",
         "description": "Trouver des lecteurs, membres bloqués."
       },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Ce qui te notifie dans l’application et sur ton téléphone."
+      },
       "data": {
         "title": "Données et compte",
         "description": "Importer, exporter, vider la bibliothèque ou supprimer le compte."
@@ -861,6 +864,12 @@
     "bottomBar": {
       "title": "Barre du bas (téléphone)",
       "description": "Choisis jusqu'à {{max}} pages pour la barre du bas ; les autres restent dans « Plus »."
+    },
+    "notifications": {
+      "inApp": "Dans l’application",
+      "inAppDescription": "Ce qui arrive dans la cloche des notifications.",
+      "comments": "Me notifier des commentaires sur mes activités",
+      "signIn": "Connecte-toi pour régler tes notifications."
     },
     "push": {
       "title": "Notifications push",

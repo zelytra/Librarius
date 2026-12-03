@@ -20,6 +20,7 @@
     "people": "Find readers",
     "community": "Blocked members",
     "notifications": "Open my notifications",
+    "notificationSettings": "Set my notifications",
     "data": "My data"
   },
   "questions": {
@@ -109,7 +110,7 @@
     },
     "notifications": {
       "q": "What am I notified about?",
-      "a": "The activity of the readers you follow, reactions and comments on yours, new followers, volumes announced for the series and authors you follow, and the decision on your record edits. Phone notifications are picked in Settings › Community."
+      "a": "The activity of the readers you follow, reactions and comments on yours, new followers, volumes announced for the series and authors you follow, and the decision on your record edits. They are set, in the app and on the phone, in Settings › Notifications."
     },
     "notificationsDelete": {
       "q": "How do I delete my notifications?",

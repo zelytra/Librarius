@@ -176,8 +176,8 @@ describe('SettingsPage — categories', () => {
     // The first list is the categories; the legal links (#74) close the page under it.
     const links = within(screen.getAllByRole('list')[0]).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/settings/profile', '/settings/reading', '/settings/appearance', '/settings/community', '/settings/data',
-      '/settings/help',
+      '/settings/profile', '/settings/reading', '/settings/appearance', '/settings/community',
+      '/settings/notifications', '/settings/data', '/settings/help',
     ]);
     await userEvent.click(screen.getByRole('link', { name: /Données et compte/ }));
     expect(await screen.findByRole('heading', { name: 'Données et compte' })).toBeInTheDocument();
@@ -199,6 +199,25 @@ describe('SettingsPage — categories', () => {
     expect(screen.getByRole('heading', { name: 'Communauté' })).toBeInTheDocument();
     expect(screen.queryByText('Fichier JSON')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retour aux réglages' })).toBeInTheDocument();
+  });
+
+  /** #706: every notification setting in one category, none left in Community or Profile. */
+  test('gathers the notification settings in their own category', async () => {
+    setAuthenticated(true);
+    server.use(http.get('*/api/me', () => HttpResponse.json({ id: 'alice', displayName: 'alice', notifyComments: true })));
+    renderSettings('notifications');
+
+    expect(screen.getByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Notifications push' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('checkbox', { name: 'Me notifier des commentaires sur mes activités' }),
+    ).toBeInTheDocument();
+  });
+
+  test('leaves the push notifications out of Community', () => {
+    renderSettings('community');
+
+    expect(screen.queryByRole('heading', { name: 'Notifications push' })).not.toBeInTheDocument();
   });
 
   /** #74: the legal documents are one tap away from Settings. */
