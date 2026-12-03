@@ -15,6 +15,19 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.0-rc.3] - 2026-12-02
+
+### Features
+
+- rename the application to Pagivore (#702)
+- **mobile**: change the app ID to fr.zelytra.pagivore (#703)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.0-rc.2 (#698)
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.0-rc.2...v1.0.0-rc.3)
+
 ## [1.0.0-rc.2] - 2026-12-02
 
 ### Features
