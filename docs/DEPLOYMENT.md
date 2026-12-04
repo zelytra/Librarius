@@ -704,9 +704,27 @@ scp -P 97 infra/production/pagivore-deploy.sh root@histeria.fr:/usr/local/bin/pa
 `authorized_keys` (same `restrict,command=` prefix), then
 `gh secret set HISTERIA_DEPLOY_KEY < key` and delete the private key.
 
-**Rolling back**: `helm -n pagivore rollback pagivore` on histeria, or redeploy an older
+**Rolling back**: `helm -n pagivore rollback pagivore <revision> --wait --timeout 8m` on
+histeria (`helm -n pagivore history pagivore` lists the revisions), or redeploy an older
 version as the release would — `ssh histeria 'SSH_ORIGINAL_COMMAND="deploy 1.0.0"
-pagivore-deploy'`.
+pagivore-deploy'`. Check first that no Flyway migration shipped in between
+(§ "What a rollback does **not** undo").
+
+**Rollback drill — 2026-12-05.** Right after the first tag-driven deploy (`v1.0.0`,
+revision 5), production was rolled back to revision 4 (`1.0.0-rc.3`, no migration in
+between) with `helm rollback pagivore 4 --wait`, then forward again with
+`pagivore-deploy` (`deploy 1.0.0`, revision 7). A probe hitting `/` and `/api/me` every
+second saw:
+
+| Step | Took | `/` unavailable | `/api` unavailable |
+|---|---|---|---|
+| `helm rollback` to revision 4 | 17 s | ~7 s | ~16 s |
+| `pagivore-deploy` back to 1.0.0 | 37 s (chart download included) | ~6 s | ~16 s |
+
+Both times the API started on the existing schema ("No migration necessary"), the
+Keycloak setup Job of the revision completed, and the served bundle changed. The outage
+is the `Recreate` strategy of the light profile: the old pod stops before the new one
+starts.
 
 **Deploying something that is not a release** (a fix to try before tagging): build the
 production web image locally and import it into k3s, no registry involved:
