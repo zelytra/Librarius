@@ -625,7 +625,7 @@ its own, apart from staging: a single-node **k3s inside the `web` LXC on histeri
 it shares with other Docker stacks (glm, betterfleet, histeria-web). No database, realm or
 secret is shared with staging.
 
-```
+```text
 internet ─▶ host nginx :443 (certbot, pagivore.fr) ─▶ Traefik NodePort 192.168.1.103:30443
           ─▶ ingress: /auth/realms/librarius, /auth/resources → keycloak · /api → api · / → web
 ```
