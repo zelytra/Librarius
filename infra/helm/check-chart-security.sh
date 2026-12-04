@@ -94,6 +94,16 @@ check "the covers alone go through it" \
 check "the rest of the api is unaffected" \
   "$(yq -N -r 'select(.kind == "Ingress") | select(.metadata.annotations."traefik.ingress.kubernetes.io/router.middlewares" == null) | .spec.rules[].http.paths[].path' "$l" | grep -cx '/api')" "1"
 
+echo "Keycloak heap (#103)"
+# The Keycloak image's JDK does not see the pod's memory limit inside an LXC and sizes its
+# heap from the host, so production pins the heap; left empty, the image keeps its default.
+heap='select(.kind == "Deployment" and .metadata.name == "librarius-keycloak") | .spec.template.spec.containers[0].env[] | select(.name == "JAVA_OPTS_KC_HEAP") | .value'
+check "unset by default: the image sizes its own heap" "$(yq -N -r "$heap" "$r")" ""
+helm template librarius "$REPO/infra/helm/librarius" \
+  --set postgres.existingSecret=check --set keycloak.existingSecret=check \
+  --set keycloak.heapOpts='-Xmx384m' >"$WORK/heap.yaml"
+check "keycloak.heapOpts reaches JAVA_OPTS_KC_HEAP" "$(yq -N -r "$heap" "$WORK/heap.yaml")" "-Xmx384m"
+
 echo
 if [ "$failures" -eq 0 ]; then
   echo "Chart security OK."

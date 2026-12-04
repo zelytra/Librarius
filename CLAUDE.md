@@ -162,7 +162,7 @@ pseudo. See [docs/wiki/Imports.md](docs/wiki/Imports.md).
 |---|---|---|
 | Local | http://localhost:5173 | test accounts `alice/alice`, `bob/bob` |
 | Staging | https://librarius.zelytra.fr | k3s, single ingress; `/auth` → Keycloak, `/api` → api, `/` → web. `/q` is **not** routed |
-| Production | — | does not exist yet; to be opened at the v1.0 milestone |
+| Production | https://pagivore.fr | single-node k3s in the `web` LXC on histeria, deployed by hand — [DEPLOYMENT § Production](docs/DEPLOYMENT.md) |
 
 ⚠️ `librarius.zelytra.fr` is a **staging** environment, not production: an outage during
 a release is acceptable, and the data there is considered disposable. That assumption

@@ -1,0 +1,82 @@
+## Production — https://pagivore.fr (#103).
+## Single-node k3s inside the unprivileged `web` LXC on histeria, which also runs other
+## Docker stacks. The host nginx owns :80/:443, terminates TLS (certbot) and forwards to
+## Traefik on a LAN-only NodePort (30443). See docs/DEPLOYMENT.md § "Production — pagivore.fr".
+##
+## A light profile: the LXC has well under 1 GiB of headroom beside the stacks already
+## there, so every limit is a ceiling that keeps a Pagivore pod from pushing the LXC into
+## its OOM killer — a pod OOM-killed inside its own cgroup is the failure we choose over
+## a neighbour's database being killed.
+##
+## helm -n pagivore upgrade --install pagivore ./infra/helm/librarius \
+##   -f ./infra/helm/librarius/values-production.yaml \
+##   --set web.image.tag=<tag> --set api.image.tag=<tag>
+
+domain: pagivore.fr
+
+ingress:
+  enabled: true
+  className: traefik
+  # No cert-manager on this cluster: TLS is terminated by the host nginx. Traefik
+  # answers the forwarded HTTPS with its default certificate, which nginx does not verify
+  # on that loopback-to-LAN hop.
+  clusterIssuer: ""
+  tlsSecretName: pagivore-fr-tls
+
+web:
+  # The web bundle bakes the OIDC authority at build time, so production runs its own
+  # web build (VITE_OIDC_AUTHORITY=https://pagivore.fr/auth/realms/librarius).
+  image:
+    tag: ""
+  strategy: Recreate
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { cpu: 200m, memory: 64Mi }
+
+api:
+  image:
+    tag: ""
+  # No room to surge a second JVM.
+  strategy: Recreate
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { cpu: "1", memory: 384Mi }
+  datasource:
+    maxSize: 10
+
+keycloak:
+  strategy: Recreate
+  existingSecret: pagivore-keycloak
+  dbPoolMaxSize: 5
+  # The image's JDK does not see the pod's limit inside the LXC: it sized a 15 GiB heap
+  # from the host's RAM and was OOMKilled at boot. Pinned instead.
+  heapOpts: "-Xms128m -Xmx384m -XX:MaxMetaspaceSize=192m"
+  resources:
+    requests: { cpu: 50m, memory: 512Mi }
+    limits: { cpu: "1", memory: 768Mi }
+
+postgres:
+  existingSecret: pagivore-postgres
+  maxConnections: 40
+  storage: 2Gi
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+# Not on the light profile: no room for two more pods. The outside view stays covered
+# by the `uptime` workflow.
+monitoring:
+  enabled: false
+  environment: production
+
+# Single node: a PDB only blocks a deliberate drain.
+podDisruptionBudget:
+  enabled: false
+
+# The k3s network-policy controller is disabled on this cluster (it needs kernel
+# features an unprivileged LXC does not give), so the objects would enforce nothing.
+networkPolicy:
+  enabled: false
+
+autoscaling:
+  enabled: false

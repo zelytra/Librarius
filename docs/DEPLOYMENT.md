@@ -157,9 +157,9 @@ kubectl -n librarius get deploy librarius-web librarius-api \
 
 ### Deploying a released version
 
-Production is not wired: it has no domain yet
-([#103](https://github.com/zelytra/Librarius/issues/103)), and `release.yml` deploys
-nothing. To run a released version on the existing cluster, deploy it explicitly:
+`release.yml` deploys nothing: production (`pagivore.fr`) is deployed by hand, see
+§ "Production — pagivore.fr". To run a released version on the staging cluster, deploy it
+explicitly:
 
 ```bash
 helm -n librarius upgrade --install librarius ./infra/helm/librarius \
@@ -617,6 +617,77 @@ above the ConfigMap in `templates/keycloak.yaml` for why not, and
 Editing it restarts the Keycloak pod, through the `checksum/theme` annotation — a theme is
 read off the disk at boot and cached, so without that the ConfigMap would change and the
 page would not.
+
+## 🏭 Production — pagivore.fr
+
+Production ([#103](https://github.com/zelytra/Librarius/issues/103)) runs on a cluster of
+its own, apart from staging: a single-node **k3s inside the `web` LXC on histeria**, a host
+it shares with other Docker stacks (glm, betterfleet, histeria-web). No database, realm or
+secret is shared with staging.
+
+```text
+internet ─▶ host nginx :443 (certbot, pagivore.fr) ─▶ Traefik NodePort 192.168.1.103:30443
+          ─▶ ingress: /auth/realms/librarius, /auth/resources → keycloak · /api → api · / → web
+```
+
+| What | Where |
+|---|---|
+| k3s config | `/etc/rancher/k3s/config.yaml` (+ `GOMEMLIMIT=300MiB` in `/etc/systemd/system/k3s.service.env`) |
+| Traefik as a NodePort | `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml` |
+| nginx vhost | `/etc/nginx/sites-available/pagivore.fr.conf` |
+| Namespace, release | `pagivore`, `pagivore` |
+| Secrets | `pagivore-postgres` (`postgres-password`), `pagivore-keycloak` (`admin-password`), generated on the host |
+| Values | `infra/helm/librarius/values-production.yaml` |
+
+### What the LXC forces on k3s
+
+The LXC is unprivileged: `/proc/sys` and `/sys` are read-only, there is no `/dev/kmsg` and
+no way to load a kernel module. k3s runs with:
+
+- `/dev/kmsg` linked to `/dev/console` (`/etc/tmpfiles.d/kmsg.conf`);
+- `KubeletInUserNamespace=true` on the kubelet, the apiserver and the controller-manager,
+  and `conntrack-max-per-core=0` on kube-proxy, so nothing tries to write a host sysctl;
+- `flannel-backend: host-gw` (no `vxlan` module), `disable-network-policy` (its controller
+  needs kernel features the LXC lacks — hence `networkPolicy.enabled: false`);
+- no ServiceLB and no metrics-server; Traefik is a NodePort (30080/30443) that kube-proxy
+  opens on the LAN address only (`nodeport-addresses=192.168.1.103/32`). The host nginx
+  owns :80/:443 and terminates TLS — there is no cert-manager on this cluster.
+
+### Memory — read this before changing a limit
+
+The LXC has 8 GiB and no swap, shared with three other stacks. On 2026-12-04 a first
+deploy pushed it out of memory and **the whole LXC rebooted**, every service on it with it.
+Two things to know:
+
+- **A JDK may not see its memory limit inside the LXC.** It then sizes its heap from the
+  Proxmox host's RAM (~62 GiB). The Keycloak 25 image does this inside a pod (it was
+  OOMKilled at boot with a 15 GiB heap), hence `keycloak.heapOpts` in the production values.
+  The api's JDK 25 does see its limit. The neighbouring Docker stacks had the same problem
+  and are capped by a `docker-compose.override.yml` in each of their directories.
+- The light profile in `values-production.yaml` is sized to fit: Recreate everywhere, no
+  monitoring pods, no PDB. Check `free -m` on the host before raising anything.
+
+### Deploying
+
+The web bundle bakes the OIDC authority, so production runs its own web build. Until a
+workflow builds it, build it locally and import it into k3s (no registry involved):
+
+```bash
+docker build -f apps/web/Dockerfile \
+  --build-arg VITE_OIDC_AUTHORITY=https://pagivore.fr/auth/realms/librarius \
+  --build-arg VITE_APP_VERSION=<version> \
+  -t ghcr.io/zelytra/librarius-web:prod-<version> .
+docker save ghcr.io/zelytra/librarius-web:prod-<version> \
+  | ssh histeria 'k3s ctr -n k8s.io images import -'
+
+rsync -a --delete infra/helm/librarius/ histeria:/root/pagivore-chart/
+ssh histeria 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm -n pagivore upgrade --install pagivore \
+  /root/pagivore-chart -f /root/pagivore-chart/values-production.yaml \
+  --set web.image.tag=prod-<version> --set api.image.tag=<version>'
+```
+
+The api image is the one GHCR publishes, pulled anonymously like on staging. Rolling back
+is the same command with the previous tags, or `helm -n pagivore rollback pagivore`.
 
 ## 🚦 Deploying without downtime
 
