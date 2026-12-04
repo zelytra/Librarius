@@ -266,6 +266,11 @@ keycloak:
         url: https://github.com/klausbetz/apple-identity-provider-keycloak/releases/download/1.14.0/apple-identity-provider-1.14.0.jar
         sha256: "f0b940f32cb384f18f784ad97ea84979f008c81325a26cf1c200c880ed733407"
         fetchImage: curlimages/curl:8.11.1
+  # Replaces the image's heap flags (JAVA_OPTS_KC_HEAP). Empty keeps its default, 70% of
+  # the memory limit — right wherever the JDK sees that limit. Inside an LXC it does not:
+  # it sizes the heap from the host's RAM and the pod is OOMKilled at boot, so production
+  # pins it (values-production.yaml).
+  heapOpts: ""
   resources:
     requests: { cpu: 100m, memory: 384Mi }
     limits: { cpu: "1", memory: 768Mi }

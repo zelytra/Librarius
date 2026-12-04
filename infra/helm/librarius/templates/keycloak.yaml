@@ -187,6 +187,10 @@ spec:
                 secretKeyRef:
                   name: {{ include "librarius.keycloak.secretName" . }}
                   key: {{ .Values.keycloak.secretKey }}
+            {{- with .Values.keycloak.heapOpts }}
+            - name: JAVA_OPTS_KC_HEAP
+              value: {{ . | quote }}
+            {{- end }}
             - name: KC_HTTP_ENABLED
               value: "true"
             - name: KC_HTTP_PORT
