@@ -10,13 +10,16 @@ with it.
 
 - Two Docker images — the Quarkus API and an nginx-served build of the web app — are pushed
   to GHCR: on every merge into `main` (then deployed straight to the **staging**
-  environment) and on every `vX.Y.Z` tag (versioned, not auto-deployed).
+  environment) and on every `vX.Y.Z` tag (versioned; a final tag also deploys
+  **production**).
 - Staging runs at <https://librarius.zelytra.fr>, on a small Kubernetes (k3s) cluster,
   deployed through the Helm chart in `infra/helm/librarius/`.
 - Production runs at <https://pagivore.fr>, on a cluster of its own (a single-node k3s in an
   LXC on histeria, behind the host nginx), with its own database, realm and secrets. It is
-  deployed by hand with `values-production.yaml` — a light profile that has to fit beside
-  the other stacks on that host.
+  deployed by every final `vX.Y.Z` tag (pre-releases do not deploy) with
+  `values-production.yaml` — a light profile that has to fit beside the other stacks on
+  that host. The release workflow reaches the host over an SSH key that can run the
+  deploy script and nothing else.
 - Both deployments roll with zero downtime; database migrations run automatically at API
   startup, before the new version takes traffic.
 - The chart is hardened (#575): Keycloak's admin console is not routed, pods run without

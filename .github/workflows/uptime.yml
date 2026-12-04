@@ -1,7 +1,7 @@
 name: uptime
 
-# Watch librarius.zelytra.fr from outside the cluster and open an issue when it
-# stops answering.
+# Watch staging (librarius.zelytra.fr) and production (pagivore.fr) from outside their
+# clusters, and open an issue per environment when one stops answering.
 #
 # Why here and not in Prometheus: the in-cluster Prometheus can only report on a
 # cluster that is still up, and its Alertmanager can only notify through a
@@ -28,17 +28,30 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  BASE_URL: https://librarius.zelytra.fr
-  ISSUE_TITLE: librarius.zelytra.fr is not answering
-
 jobs:
   probe:
-    name: probe the public URL
+    name: probe ${{ matrix.host }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
+    strategy:
+      # One environment down must not hide the state of the other.
+      fail-fast: false
+      matrix:
+        include:
+          - host: librarius.zelytra.fr
+            namespace: librarius
+            release: librarius
+          # Production (#60, #103): k3s in the histeria LXC, TLS by the host nginx.
+          - host: pagivore.fr
+            namespace: pagivore
+            release: pagivore
+    env:
+      BASE_URL: https://${{ matrix.host }}
+      ISSUE_TITLE: ${{ matrix.host }} is not answering
+      NAMESPACE: ${{ matrix.namespace }}
+      RELEASE: ${{ matrix.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -81,9 +94,9 @@ jobs:
             echo "Run: $RUN_URL"
             echo
             echo "First actions — \`docs/DEPLOYMENT.md\` § \"Alerting\":"
-            echo "- \`kubectl -n librarius get pods -l release=librarius\`"
-            echo "- \`kubectl -n librarius logs deploy/librarius-api --tail=100\`"
-            echo "- \`kubectl -n librarius describe certificate librarius-zelytra-fr-tls\` if TLS is what failed"
+            echo "- \`kubectl -n $NAMESPACE get pods -l release=$RELEASE\`"
+            echo "- \`kubectl -n $NAMESPACE logs deploy/$RELEASE-api --tail=100\`"
+            echo "- TLS: cert-manager on staging (\`kubectl -n librarius describe certificate\`), certbot on the histeria host for production"
           } > body.md
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file body.md

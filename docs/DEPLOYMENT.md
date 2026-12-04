@@ -120,7 +120,8 @@ git push origin v0.5.0
 
 1. **Refuses the tag** if it is not a strict `vMAJOR.MINOR.PATCH[-prerelease]`, or if it
    points at a commit that is not contained in `main`.
-2. **Builds and pushes** both images with the tags below.
+2. **Builds and pushes** both images with the tags below, plus `librarius-web:prod-X.Y.Z`,
+   the web build for production.
 3. **Renders the changelog** from the conventional commits between the previous tag and
    this one (`.github/scripts/changelog.sh`).
 4. **Aligns the chart**: `Chart.yaml` (`version`, `appVersion`) and the default
@@ -157,9 +158,8 @@ kubectl -n librarius get deploy librarius-web librarius-api \
 
 ### Deploying a released version
 
-`release.yml` deploys nothing: production (`pagivore.fr`) is deployed by hand, see
-§ "Production — pagivore.fr". To run a released version on the staging cluster, deploy it
-explicitly:
+A final tag deploys production (`pagivore.fr`) — § "Production — pagivore.fr". Staging
+follows `main`; to run a released version on the staging cluster, deploy it explicitly:
 
 ```bash
 helm -n librarius upgrade --install librarius ./infra/helm/librarius \
@@ -667,10 +667,49 @@ Two things to know:
 - The light profile in `values-production.yaml` is sized to fit: Recreate everywhere, no
   monitoring pods, no PDB. Check `free -m` on the host before raising anything.
 
-### Deploying
+### Deploying: a `vX.Y.Z` tag
 
-The web bundle bakes the OIDC authority, so production runs its own web build. Until a
-workflow builds it, build it locally and import it into k3s (no registry involved):
+Production follows the final release tags (#709); a pre-release (`-rc.N`) never touches it.
+For a final tag, `release.yml`:
+
+1. builds `librarius-web:prod-X.Y.Z` — the web bundle with
+   `VITE_OIDC_AUTHORITY=https://pagivore.fr/auth/realms/librarius`, since the bundle bakes
+   its authority — next to the usual `librarius-web:X.Y.Z` and `librarius-api:X.Y.Z`;
+2. publishes the GitHub release, with the packaged chart (`librarius-X.Y.Z.tgz`, whose
+   `values-production.yaml` comes with it);
+3. runs `deploy-production`, which connects to histeria and asks for `deploy X.Y.Z`, then
+   checks `https://pagivore.fr` and its OIDC discovery answer 200.
+
+The cluster API is not exposed, so the job reaches histeria over SSH (port 97) with the
+`HISTERIA_DEPLOY_KEY` secret. That key is installed in `/root/.ssh/authorized_keys` as
+
+```text
+restrict,command="/usr/local/bin/pagivore-deploy" ssh-ed25519 AAAA… pagivore-release@github-actions
+```
+
+so it can run nothing but `pagivore-deploy` — no shell, no tunnel, no forwarding.
+The script (`infra/production/pagivore-deploy.sh`, tested by `pagivore-deploy.test.sh`)
+accepts exactly `deploy X.Y.Z`, downloads that release's chart, runs `helm upgrade
+--install` with `values-production.yaml`, `web.image.tag=prod-X.Y.Z` and
+`api.image.tag=X.Y.Z`, and waits for the rollout and the Keycloak setup Job. Its output is
+the job log. The job pins histeria's host key in the workflow.
+
+**When the script changes**, install it again — the host runs the copy, not the repository:
+
+```bash
+scp -P 97 infra/production/pagivore-deploy.sh root@histeria.fr:/usr/local/bin/pagivore-deploy
+```
+
+**Rotating the key**: generate a new ed25519 pair, replace the `pagivore-release` line in
+`authorized_keys` (same `restrict,command=` prefix), then
+`gh secret set HISTERIA_DEPLOY_KEY < key` and delete the private key.
+
+**Rolling back**: `helm -n pagivore rollback pagivore` on histeria, or redeploy an older
+version as the release would — `ssh histeria 'SSH_ORIGINAL_COMMAND="deploy 1.0.0"
+pagivore-deploy'`.
+
+**Deploying something that is not a release** (a fix to try before tagging): build the
+production web image locally and import it into k3s, no registry involved:
 
 ```bash
 docker build -f apps/web/Dockerfile \
@@ -683,11 +722,16 @@ docker save ghcr.io/zelytra/librarius-web:prod-<version> \
 rsync -a --delete infra/helm/librarius/ histeria:/root/pagivore-chart/
 ssh histeria 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm -n pagivore upgrade --install pagivore \
   /root/pagivore-chart -f /root/pagivore-chart/values-production.yaml \
-  --set web.image.tag=prod-<version> --set api.image.tag=<version>'
+  --set web.image.tag=prod-<version> --set api.image.tag=<api tag>'
 ```
 
-The api image is the one GHCR publishes, pulled anonymously like on staging. Rolling back
-is the same command with the previous tags, or `helm -n pagivore rollback pagivore`.
+The next release tag puts production back on a released version.
+
+### Watching it
+
+`uptime.yml` probes `https://pagivore.fr` every 15 minutes from a GitHub runner, as it does
+staging, and opens an issue titled `pagivore.fr is not answering` when it fails (#60).
+There is no Prometheus or Alertmanager in production: no room on the LXC for them.
 
 ## 🚦 Deploying without downtime
 

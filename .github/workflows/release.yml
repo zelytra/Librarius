@@ -3,9 +3,10 @@ name: release
 # A `vX.Y.Z` tag on `main` cuts a release: versioned images on GHCR, a changelog built
 # from the conventional commits, a packaged chart and a GitHub release.
 #
-# It deploys nothing. Merging into `main` deploys staging (cd.yml), and production has
-# no domain yet (#103). What a tag produces today is the other half of a deployment:
-# artefacts you can name, and a documented way back — see docs/DEPLOYMENT.md.
+# A final tag (no `-rc.N`) also deploys production, https://pagivore.fr (#709): the
+# `deploy-production` job asks histeria, over a restricted SSH key, to deploy this version
+# with the chart attached to the release. A pre-release publishes and deploys nothing.
+# Merging into `main` deploys staging (cd.yml). See docs/DEPLOYMENT.md.
 on:
   push:
     tags:
@@ -74,14 +75,29 @@ jobs:
     strategy:
       # One broken image should not hide the state of the other.
       fail-fast: false
+      # The web bundle bakes its OIDC authority, so production gets a build of its own:
+      # `librarius-web:prod-X.Y.Z`, pointing at pagivore.fr. The staging-flavoured
+      # `librarius-web:X.Y.Z` keeps its tags unchanged.
       matrix:
         include:
           - name: api
+            image: api
             context: apps/api
             file: apps/api/src/main/docker/Dockerfile.jvm
+            authority: https://librarius.zelytra.fr/auth/realms/librarius
+            prefix: ""
           - name: web
+            image: web
             context: .
             file: apps/web/Dockerfile
+            authority: https://librarius.zelytra.fr/auth/realms/librarius
+            prefix: ""
+          - name: web-production
+            image: web
+            context: .
+            file: apps/web/Dockerfile
+            authority: https://pagivore.fr/auth/realms/librarius
+            prefix: prod-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -97,13 +113,21 @@ jobs:
       # and moving it here would make it mean two different things.
       - name: Compose the image references
         id: refs
+        # A production build carries the exact version alone: it is deployed by that
+        # number and never pulled through a moving alias.
         env:
-          IMAGE: ghcr.io/zelytra/librarius-${{ matrix.name }}
+          IMAGE: ghcr.io/zelytra/librarius-${{ matrix.image }}
           TAGS: ${{ needs.version.outputs.tags }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PREFIX: ${{ matrix.prefix }}
         run: |
           {
             echo 'list<<IMAGE_REFS'
-            for tag in $TAGS; do echo "${IMAGE}:${tag}"; done
+            if [ -n "$PREFIX" ]; then
+              echo "${IMAGE}:${PREFIX}${VERSION}"
+            else
+              for tag in $TAGS; do echo "${IMAGE}:${tag}"; done
+            fi
             echo IMAGE_REFS
           } >> "$GITHUB_OUTPUT"
 
@@ -115,13 +139,14 @@ jobs:
           push: true
           # The web image bakes both values in at build time (the api ignores them):
           # the public OIDC authority, and the version shown on the Settings screen.
-          # The authority is the staging one until production gets a domain (#103).
           build-args: |
-            VITE_OIDC_AUTHORITY=https://librarius.zelytra.fr/auth/realms/librarius
+            VITE_OIDC_AUTHORITY=${{ matrix.authority }}
             VITE_APP_VERSION=${{ needs.version.outputs.version }}
           tags: ${{ steps.refs.outputs.list }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # One cache scope per build: the two web builds differ only in their last
+          # layers and would otherwise overwrite each other's cache.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   publish:
     name: changelog, chart & GitHub release
@@ -222,3 +247,54 @@ jobs:
             --body "Chart version, \`appVersion\`, default image tags and \`CHANGELOG.md\` aligned with the \`${GITHUB_REF_NAME}\` release."; then
             echo "::warning::Could not open the pull request. Branch \`${branch}\` is pushed, open it by hand."
           fi
+
+  # Production, https://pagivore.fr (#709). Final tags only: a pre-release publishes its
+  # images and its release, and production stays where it was.
+  #
+  # The cluster's API is not reachable from here. The job asks histeria to deploy, over an
+  # SSH key whose authorized_keys line forces `pagivore-deploy` (infra/production/): the
+  # key can run that script with a version and nothing else. The script fetches the chart
+  # this release attached — production values included — and deploys prod-X.Y.Z / X.Y.Z.
+  deploy-production:
+    name: deploy production (pagivore.fr)
+    needs: [version, publish]
+    if: needs.version.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://pagivore.fr
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      # histeria's host key, pinned: the job must not trust whatever answers on that port.
+      KNOWN_HOST: "[histeria.fr]:97 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIIK3jWVxovRwBeAve+0F/5SO+oEcSXg7QwznTmQr9ha"
+    steps:
+      - name: Configure the deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.HISTERIA_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The HISTERIA_DEPLOY_KEY secret is missing — docs/DEPLOYMENT.md § 'Production — pagivore.fr'."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
+
+      - name: Deploy ${{ needs.version.outputs.version }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p 97 \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            -o ServerAliveInterval=30 \
+            root@histeria.fr "deploy ${VERSION}"
+
+      - name: Check the public site
+        run: |
+          for path in / /auth/realms/librarius/.well-known/openid-configuration; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 5 --retry-delay 10 --retry-all-errors "https://pagivore.fr${path}")
+            echo "https://pagivore.fr${path} → ${status}"
+            [ "$status" = 200 ] || { echo "::error::https://pagivore.fr${path} answered ${status}"; exit 1; }
+          done
