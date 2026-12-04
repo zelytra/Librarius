@@ -15,6 +15,21 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.0] - 2026-12-04
+
+### Features
+
+- **web**: a Notifications settings category gathering every notification setting (#707)
+- **helm**: run production on pagivore.fr with a light profile (#708)
+- **ci**: deploy production (pagivore.fr) on every final vX.Y.Z tag (#710)
+- **helm**: nightly encrypted backups of production to Garage (#711)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.0-rc.3 (#705)
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.0-rc.3...v1.0.0)
+
 ## [1.0.0-rc.3] - 2026-12-02
 
 ### Features
