@@ -80,3 +80,16 @@ networkPolicy:
 
 autoscaling:
   enabled: false
+
+# Nightly encrypted dump to Garage on zeserver (#59), published as https://s3.zelytra.fr
+# (infra/backup/garage/). The Secret `pagivore-backup` holds the bucket key — scoped to
+# this bucket alone — and the encryption passphrase; a copy of the passphrase has to live
+# outside histeria, or a lost host takes the means to read its backups with it.
+backup:
+  enabled: true
+  s3:
+    bucket: pagivore-backups
+    prefix: pagivore
+    region: garage
+    endpoint: https://s3.zelytra.fr
+  existingSecret: pagivore-backup

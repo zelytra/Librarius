@@ -733,6 +733,26 @@ The next release tag puts production back on a released version.
 staging, and opens an issue titled `pagivore.fr is not answering` when it fails (#60).
 There is no Prometheus or Alertmanager in production: no room on the LXC for them.
 
+### Backups
+
+The chart's backup CronJob (§ "Automated backups") runs in production every night at 02:15
+UTC. It sends both databases, gpg-encrypted, to `s3://pagivore-backups/pagivore/` on a
+Garage store on zeserver, published as `https://s3.zelytra.fr` — setup and secrets in
+[`infra/backup/garage/README.md`](../infra/backup/garage/README.md). The `pagivore-backup`
+Secret on histeria holds the bucket key (scoped to that bucket) and the passphrase; keep a
+copy of the passphrase outside histeria.
+
+To take one now: `kubectl -n pagivore create job --from=cronjob/pagivore-postgres-backup
+backup-manual-$(date +%s)`. Restoring follows § "Restoring PostgreSQL" with the `pagivore`
+names, `--endpoint-url https://s3.zelytra.fr` and region `garage`. The aws-cli image's gpg
+has no `--pinentry-mode`, and no `gunzip`: decrypt with `--batch --passphrase-file`, then
+decompress on the host.
+
+**Restore drill — 2026-12-04.** A manual backup (201 KB) was downloaded from Garage on
+histeria, decrypted, and loaded with `ON_ERROR_STOP=1` into a throwaway `postgres:16-alpine`
+container — not into production. Both databases matched the live ones: `librarius` 40
+tables, Flyway at version 56; `keycloak` 2 realms, 3 users, 16 clients.
+
 ## 🚦 Deploying without downtime
 
 Both deployments roll: `maxSurge: 1`, `maxUnavailable: 0`. The replacement pod has to

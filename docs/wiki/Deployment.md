@@ -20,6 +20,8 @@ with it.
   `values-production.yaml` — a light profile that has to fit beside the other stacks on
   that host. The release workflow reaches the host over an SSH key that can run the
   deploy script and nothing else.
+  Production is backed up every night, encrypted, to a Garage (S3) store on another host,
+  and a restore has been drilled.
 - Both deployments roll with zero downtime; database migrations run automatically at API
   startup, before the new version takes traffic.
 - The chart is hardened (#575): Keycloak's admin console is not routed, pods run without
