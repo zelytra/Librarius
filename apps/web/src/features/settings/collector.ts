@@ -212,14 +212,17 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
    * Mangacollec (#456, #503): the site loads the whole collection as one JSON document from
    * its API. Where it keeps its session has changed under us before, so the collector does not
    * depend on it: it listens to the site's own requests to its API — `fetch` and
-   * `XMLHttpRequest`, the hook staying installed between two clicks — and replays the
-   * `Authorization` header the site sent. A token found in the page's storage or cookies, and
-   * the site's cookies alone, are tried next. A body is kept only if it is a collection;
-   * otherwise `notes` says what each attempt answered, for the reader and for a report.
+   * `XMLHttpRequest`, the hook staying installed between two clicks. The collection the site
+   * itself loads is kept as it came (#714); otherwise every header of the site's last signed
+   * request is replayed — the API refuses one without its client headers (`X-App-Version`…).
+   * A token found in the page's storage or cookies, and the site's cookies alone, are tried
+   * next. A body is kept only if it is a collection; otherwise `notes` says what each attempt
+   * answered, for the reader and for a report.
    */
   type HookedGlobal = typeof globalThis & {
     __librariusHooked?: boolean;
-    __librariusAuth?: [string, string];
+    __librariusHeaders?: Record<string, string>;
+    __librariusCollection?: string;
   };
   const page = (e.global ?? window) as HookedGlobal;
   const notes: string[] = [];
@@ -227,43 +230,65 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
   function listenToTheSite(): void {
     if (page.__librariusHooked) return;
     page.__librariusHooked = true;
-    const keep = (url: string, name: string, value: string) => {
-      let host = '';
+    /* The API's own host, exactly: a look-alike address must never lend its headers. */
+    const apiPath = (url: string): string | null => {
       try {
-        host = new URL(url, 'https://www.mangacollec.com/').hostname;
+        const target = new URL(url, 'https://www.mangacollec.com/');
+        return target.hostname === 'api.mangacollec.com' ? target.pathname : null;
       } catch {
-        return;
+        return null;
       }
-      /* The API's own host, exactly: a look-alike address must never lend its header. */
-      if (host === 'api.mangacollec.com' && /^authorization$/i.test(name) && value) {
-        page.__librariusAuth = [name, value];
-      }
+    };
+    const keep = (url: string, headers: Record<string, string>) => {
+      const signed = Object.keys(headers).some((name) => /^authorization$/i.test(name) && headers[name]);
+      if (signed && apiPath(url) !== null) page.__librariusHeaders = headers;
     };
     const siteFetch = page.fetch;
     if (typeof siteFetch === 'function') {
       page.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const answer = siteFetch.call(page, input, init);
         try {
           const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-          const headers = new Headers(init?.headers ?? (typeof input === 'object' && 'headers' in input ? input.headers : undefined));
-          headers.forEach((value, name) => keep(url, name, value));
+          const sent: Record<string, string> = {};
+          new Headers(init?.headers ?? (typeof input === 'object' && 'headers' in input ? input.headers : undefined))
+            .forEach((value, name) => {
+              sent[name] = value;
+            });
+          keep(url, sent);
+          if (/\/users\/me\/collection$/.test(apiPath(url) ?? '')) {
+            /* A copy: the site still reads its own answer. */
+            void answer
+              .then((reply) => (reply.ok ? reply.clone().text() : ''))
+              .then((text) => {
+                if (isCollection(text)) page.__librariusCollection = text;
+              })
+              .catch(() => {});
+          }
         } catch {
           /* A request we cannot read is none of ours. */
         }
-        return siteFetch.call(page, input, init);
+        return answer;
       }) as typeof fetch;
     }
     const xhr = page.XMLHttpRequest?.prototype as
-      | (XMLHttpRequest & { __librariusUrl?: string })
+      | (XMLHttpRequest & { __librariusUrl?: string; __librariusSent?: Record<string, string> })
       | undefined;
     if (xhr && typeof xhr.open === 'function' && typeof xhr.setRequestHeader === 'function') {
       const open = xhr.open;
       const setHeader = xhr.setRequestHeader;
-      xhr.open = function (this: XMLHttpRequest & { __librariusUrl?: string }, ...args: unknown[]) {
+      xhr.open = function (this: XMLHttpRequest & { __librariusUrl?: string; __librariusSent?: Record<string, string> }, ...args: unknown[]) {
         this.__librariusUrl = String(args[1]);
+        this.__librariusSent = {};
         return (open as (...a: unknown[]) => void).apply(this, args);
       } as typeof xhr.open;
-      xhr.setRequestHeader = function (this: XMLHttpRequest & { __librariusUrl?: string }, name: string, value: string) {
-        keep(this.__librariusUrl ?? '', name, value);
+      xhr.setRequestHeader = function (
+        this: XMLHttpRequest & { __librariusUrl?: string; __librariusSent?: Record<string, string> },
+        name: string,
+        value: string,
+      ) {
+        const sent = (this.__librariusSent ??= {});
+        sent[name] = value;
+        keep(this.__librariusUrl ?? '', sent);
         return setHeader.call(this, name, value);
       };
     }
@@ -281,6 +306,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
 
   async function mangacollec(): Promise<string | null> {
     listenToTheSite();
+    if (page.__librariusCollection) return page.__librariusCollection;
     const url = 'https://api.mangacollec.com/v2/users/me/collection';
     const tokens: string[] = [];
     const visit = (value: unknown, key: string) => {
@@ -308,8 +334,8 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
       if (at > 0) visit(decodeURIComponent(pair.slice(at + 1).trim()), pair.slice(0, at).trim());
     }
     const attempts: [string, Record<string, string> | undefined][] = [];
-    const heard = page.__librariusAuth;
-    if (heard) attempts.push(['session du site', { [heard[0]]: heard[1] }]);
+    const heard = page.__librariusHeaders;
+    if (heard) attempts.push(['session du site', { ...heard }]);
     for (const token of tokens) attempts.push(['jeton enregistré', { Authorization: 'Bearer ' + token }]);
     attempts.push(['cookies', undefined]);
     for (const [label, headers] of attempts) {
@@ -336,7 +362,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
       if (!collection) {
         e.alert(
           'Pagivore : impossible de lire ta collection (' + notes.join(', ') + '). ' +
-            'Sur mangacollec.com, connecté à ton compte, ouvre ta collection depuis le menu du site, puis clique à nouveau sur ce favori.',
+            'Sur mangacollec.com, connecté à ton compte, ouvre ta collection depuis le menu du site, puis clique à nouveau sur ce favori (ou sur « Importer dans Pagivore »).',
         );
         return;
       }
@@ -527,22 +553,39 @@ export function postToApp(file: CollectedFile): void {
  * the button starts the bookmarklet's own collector, saving through {@link postToApp}. The
  * label is French, like the collector's own messages: it is drawn inside a French site's page,
  * out of reach of the app's translations.
+ *
+ * <p>The button sits on the right edge, half-way down, clear of the bars sites keep at the top
+ * and bottom of a phone screen (#716). It is put back whenever the page removes it — a page
+ * that rebuilds its body took it away for good (#715) — and once a collection ends without a
+ * file, for another try: a single-page site never reloads to bring it back (#714).
  */
 export function inAppCollectorScript(): string {
   return `(function () {
-  if (document.getElementById('librarius-collect')) return;
+  if (window.__librariusCollect) return;
   var button = document.createElement('button');
   button.id = 'librarius-collect';
   button.type = 'button';
   button.textContent = 'Importer dans Pagivore';
-  button.setAttribute('style', 'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);' +
-    'min-height:48px;padding:12px 20px;border:none;border-radius:24px;background:#5f6f52;color:#fff;' +
-    'font:600 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)');
+  button.setAttribute('style', 'position:fixed;z-index:2147483647;right:8px;top:50%;transform:translateY(-50%);' +
+    'max-width:9em;min-height:48px;padding:10px 14px;border:none;border-radius:16px;background:#5f6f52;color:#fff;' +
+    'font:600 15px/1.2 sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)');
+  var show = function () {
+    if (document.body && !document.body.contains(button)) document.body.appendChild(button);
+  };
+  var keep = new MutationObserver(show);
+  var watch = function () {
+    show();
+    keep.observe(document.documentElement, { childList: true, subtree: true });
+  };
+  window.__librariusCollect = keep;
   button.addEventListener('click', function () {
+    keep.disconnect();
     button.remove();
-    (${collectLibrary.toString()})(undefined, (${postToApp.toString()}));
+    Promise.resolve((${collectLibrary.toString()})(undefined, (${postToApp.toString()})))
+      .catch(function () {})
+      .then(watch);
   });
-  document.body.appendChild(button);
+  watch();
 })();`;
 }
 

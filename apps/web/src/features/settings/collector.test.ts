@@ -448,6 +448,65 @@ describe('bookmarkletHref', () => {
     expect(await run()).toEqual([expect.objectContaining({ pages: [collection] })]);
   });
 
+  /**
+   * #714: the site's API refuses a request that lacks its client headers (`X-App-Version`,
+   * `X-System-Name`…) with a 403, so the collector replays every header the site sent.
+   */
+  test("replays every header of the site's API request, not only the session", async () => {
+    const collection = '{"editions":[],"volumes":[],"possessions":[]}';
+    const site = { fetch: vi.fn(() => Promise.resolve(new Response('{}'))) } as unknown as typeof globalThis;
+    const fetch = vi.fn((_url: string, headers?: Record<string, string>) =>
+      Promise.resolve(headers?.authorization === 'Bearer s' && headers['x-app-version'] === '2.22.3'
+        ? response(collection, 'application/json')
+        : new Response('Forbidden', { status: 403 })));
+    const run = () => {
+      const { env: e, saved } = env({
+        location: { hostname: 'www.mangacollec.com', pathname: '/', href: 'https://www.mangacollec.com/' },
+        fetch,
+        storage: [],
+        global: site,
+      });
+      return collectLibrary(e).then(() => saved);
+    };
+
+    await run();
+    await site.fetch('https://api.mangacollec.com/v1/users/me', {
+      headers: { Authorization: 'Bearer s', 'X-App-Version': '2.22.3', 'X-System-Name': 'Web' },
+    });
+
+    expect(await run()).toEqual([expect.objectContaining({ pages: [collection] })]);
+  });
+
+  /** #714: the collection the site itself fetched is kept as it came, with nothing replayed. */
+  test('keeps the collection the site itself loaded', async () => {
+    const collection = '{"editions":[],"volumes":[],"possessions":[]}';
+    const site = {
+      fetch: vi.fn((url: string) =>
+        Promise.resolve(url.endsWith('/v2/users/me/collection') ? response(collection, 'application/json') : new Response('{}'))),
+    } as unknown as typeof globalThis;
+    const fetch = vi.fn(() => Promise.resolve(new Response('Forbidden', { status: 403 })));
+    const run = () => {
+      const { env: e, saved } = env({
+        location: { hostname: 'www.mangacollec.com', pathname: '/', href: 'https://www.mangacollec.com/' },
+        fetch,
+        storage: [],
+        global: site,
+      });
+      return collectLibrary(e).then(() => saved);
+    };
+
+    await run();
+    const answer = await site.fetch('https://api.mangacollec.com/v2/users/me/collection');
+    // The copy is read in the background, long before the reader's second tap.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fetch.mockClear();
+
+    expect(await run()).toEqual([expect.objectContaining({ source: 'mangacollec', pages: [collection] })]);
+    expect(fetch).not.toHaveBeenCalled();
+    // The site still reads its own answer: the collector only read a copy.
+    expect(await answer.text()).toBe(collection);
+  });
+
   /** Only the API's own host counts: a look-alike address must not lend its header (CodeQL). */
   test('ignores a header sent to a host that only contains the API name', async () => {
     const site = { fetch: vi.fn(() => Promise.resolve(new Response('{}'))) } as unknown as typeof globalThis;
@@ -542,8 +601,11 @@ describe('isCollectedFile', () => {
  */
 describe('the in-app collector', () => {
   afterEach(() => {
+    const w = window as { mobileApp?: unknown; __librariusCollect?: MutationObserver };
+    w.__librariusCollect?.disconnect();
+    delete w.__librariusCollect;
     document.body.innerHTML = '';
-    delete (window as { mobileApp?: unknown }).mobileApp;
+    delete w.mobileApp;
   });
 
   test('pins a single import button over the page, however often it is injected', () => {
@@ -552,6 +614,35 @@ describe('the in-app collector', () => {
     run();
     const buttons = screen.getAllByRole('button', { name: 'Importer dans Pagivore' });
     expect(buttons).toHaveLength(1);
+  });
+
+  /** #715: a page that rebuilds its body (Babelio's library) must not take the button away. */
+  test('puts the button back when the page removes it', async () => {
+    new Function(inAppCollectorScript())();
+    document.body.innerHTML = '<main>Mes livres</main>';
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Importer dans Pagivore' })).toBeInTheDocument());
+  });
+
+  /** #716: out of the bars sites keep at the top and bottom of a phone screen. */
+  test('sits on the right edge, clear of the bottom navigation', () => {
+    new Function(inAppCollectorScript())();
+    const style = screen.getByRole('button', { name: 'Importer dans Pagivore' }).getAttribute('style') ?? '';
+    expect(style).toContain('right:');
+    expect(style).toContain('top:50%');
+    expect(style).not.toContain('bottom:');
+  });
+
+  /**
+   * #714: a collection that ends without a file (Mangacollec's first tap, an error) must leave
+   * the button there for another try — a single-page site never reloads to bring it back.
+   */
+  test('brings the button back when the collection ends without a file', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    new Function(inAppCollectorScript())();
+    screen.getByRole('button', { name: 'Importer dans Pagivore' }).click();
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Importer dans Pagivore' })).toBeInTheDocument());
+    alert.mockRestore();
   });
 
   test('starts the collector when the button is pressed', async () => {
