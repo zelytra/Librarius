@@ -741,7 +741,7 @@
       },
       "inApp": {
         "title": "From the site, inside the app",
-        "description": "Sign in to the site in the window that opens, open your library, then tap “Importer dans Pagivore” at the bottom of the page: the import starts on its own.",
+        "description": "Sign in to the site in the window that opens, open your library, then tap “Importer dans Pagivore” on the right edge of the screen: the import starts on its own.",
         "button": "Sign in to {{site}} and import"
       },
       "runningTitle": "Import in progress",

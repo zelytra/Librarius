@@ -62,9 +62,13 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   The **collector** is the only way in — the pseudo was removed (#503): it only ever worked
   for a public profile, and `POST /api/import/mangacollec` now answers with the way to the
   collector. On mangacollec.com the collector listens to the site's own requests to its API
-  (`fetch` and `XMLHttpRequest`, the hook kept between two clicks) and replays the
-  `Authorization` header the site sent; then it tries a token found in the page's storage or a
-  readable cookie, then the site's cookies alone. It saves a body only if it is a collection
+  (`fetch` and `XMLHttpRequest`, the hook kept between two clicks). When it hears the site load
+  `/v2/users/me/collection` itself, it keeps a copy of that answer and replays nothing (#714).
+  Otherwise it replays **every** header of the site's last signed API request — the API answers
+  `403 Forbidden` to a request without its client headers (`X-App-Version`,
+  `X-App-Build-Number`, `X-System-Name`, `X-System-Version`), so `Authorization` alone is not
+  enough; then it tries a token found in the page's storage or a readable cookie, then the
+  site's cookies alone. It saves a body only if it is a collection
   (`volumes`, `editions`, `possessions`/`reads`) and, when nothing works, its alert names each
   attempt and its HTTP status. The first click on a freshly loaded page usually has heard
   nothing yet: it asks the reader to open their collection from the site's menu and click
@@ -97,9 +101,12 @@ What the code does (`features/settings/inAppImport.ts`):
 
 - `openWebView` on the source's sign-in page (`IN_APP_START`), and on every
   `browserPageLoaded` an `executeScript` of `inAppCollectorScript()`
-  (`features/settings/collector.ts`): it pins the button — once per page — and its click runs
+  (`features/settings/collector.ts`): it pins the button — once per page, on the right edge
+  half-way down, clear of the sites' top and bottom bars (#716) — and its click runs
   `collectLibrary` with `postToApp` as the save, so the file is posted to the app instead of
-  downloaded. The collector is the bookmarklet's, unchanged: one code path for both.
+  downloaded. A `MutationObserver` puts the button back whenever the page removes it (a page
+  that rebuilds its body, #715), and it comes back once a collection ends without a file, so a
+  single-page site such as Mangacollec can be tapped again (#714). The collector is the bookmarklet's, unchanged: one code path for both.
 - The first `messageFromWebview` that holds a collected file closes the window and resolves
   with it; closing the window first resolves with nothing, and the screen stays as it was.
 - Nothing about the session leaves the window: the collector reads the pages, the app only

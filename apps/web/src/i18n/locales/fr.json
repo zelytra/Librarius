@@ -741,7 +741,7 @@
       },
       "inApp": {
         "title": "Depuis le site, dans l’app",
-        "description": "Connecte-toi au site dans la fenêtre qui s’ouvre, ouvre ta bibliothèque, puis touche « Importer dans Pagivore » en bas de la page : l’import démarre tout seul.",
+        "description": "Connecte-toi au site dans la fenêtre qui s’ouvre, ouvre ta bibliothèque, puis touche « Importer dans Pagivore », sur le bord droit de l’écran : l’import démarre tout seul.",
         "button": "Se connecter à {{site}} et importer"
       },
       "runningTitle": "Import en cours",

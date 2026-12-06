@@ -898,8 +898,9 @@ is 32 MB. The import runs as a background job like the CSV one. Pages saved from
 **Mangacollec (#448, #456).** The document mangacollec.com loads for a member (normalised arrays: `series`,
 `editions`, `volumes`, `possessions`, `reads`, `boxes`, `box_possessions`…), read as it is
 rather than bound to a DTO. It arrives only as the single page of a collected file
-(`source: mangacollec`, #503): the collector on mangacollec.com replays the `Authorization`
-header the site's own requests carried (a `fetch`/`XMLHttpRequest` hook), then a stored token,
+(`source: mangacollec`, #503): the collector on mangacollec.com keeps the collection the site itself loaded, else replays
+every header the site's own signed requests carried (a `fetch`/`XMLHttpRequest` hook — the API
+refuses a request without its `X-App-*`/`X-System-*` headers, #714), then a stored token,
 then the cookies, and saves a body only if it has `volumes`, `editions` and
 `possessions`/`reads`. `MangacollecImporter` turns each volume held or read into an
 `ImportedBook` titled "Série [Édition] Tome n" with its ISBN, cover and dates, and carries two
