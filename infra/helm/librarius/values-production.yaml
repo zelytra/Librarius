@@ -38,9 +38,12 @@ api:
     tag: ""
   # No room to surge a second JVM.
   strategy: Recreate
+  # 768Mi like staging (#718). The JDK sees its limit and takes 25% of it as heap: at
+  # 384Mi that left ~96Mi, and the api crawled in GC (~180 ms a request against ~20 ms
+  # on staging, where it settles near 500Mi). Check `free -m` on histeria before raising.
   resources:
     requests: { cpu: 50m, memory: 256Mi }
-    limits: { cpu: "1", memory: 384Mi }
+    limits: { cpu: "1", memory: 768Mi }
   datasource:
     maxSize: 10
 
