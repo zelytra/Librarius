@@ -632,7 +632,7 @@ internet ─▶ host nginx :443 (certbot, pagivore.fr) ─▶ Traefik NodePort 1
 
 | What | Where |
 |---|---|
-| k3s config | `/etc/rancher/k3s/config.yaml` (+ `GOMEMLIMIT=300MiB` in `/etc/systemd/system/k3s.service.env`) |
+| k3s config | `/etc/rancher/k3s/config.yaml` (+ `GOMEMLIMIT=1GiB` in `/etc/systemd/system/k3s.service.env` — k3s's live heap is ~260 MB, so a limit below ~500 MiB makes the Go GC run nonstop and burn several cores, #722) |
 | Traefik as a NodePort | `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml` |
 | nginx vhost | `/etc/nginx/sites-available/pagivore.fr.conf` |
 | Namespace, release | `pagivore`, `pagivore` |
