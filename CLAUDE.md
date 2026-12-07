@@ -81,6 +81,9 @@ cd apps/api && ./mvnw -B package -DskipTests && cd ../web && pnpm gen:api
   squash or rebase only.
 - **Follow the pull request and merge it on green**: the agent watches its CI, fixes what goes
   red, and squash-merges it itself once every check is green and it has no conflict (#509).
+- **"Deploy a tag": the agent chooses the version** (#725) from what changed since the last
+  final tag, SemVer over the conventional commits (breaking → MAJOR, `feat` → MINOR, else
+  PATCH), without asking — see [WORKFLOW § 4](.claude/docs/WORKFLOW.md#4-merge-on-green-then-watch-the-deploy).
 - **Never merge on a red CI.** Merging into `main` deploys to **staging**; production
   will be deployed by tagging `main`, and does not exist yet ([#103](https://github.com/zelytra/Librarius/issues/103)).
 
