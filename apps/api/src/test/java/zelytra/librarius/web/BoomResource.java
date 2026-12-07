@@ -10,9 +10,18 @@ import jakarta.ws.rs.Path;
 public class BoomResource {
 
     static final String MESSAGE = "boom for the error reporting test";
+    static final String ROOT_CAUSE = "the real cause, under a wrapper";
 
     @GET
     public String boom() {
         throw new IllegalStateException(MESSAGE);
+    }
+
+    /** Fails the way a CDI-intercepted bean does (#721): the real error under a wrapper. */
+    @GET
+    @Path("wrapped")
+    public String wrapped() {
+        throw new RuntimeException("Error invoking subclass method",
+                new IllegalStateException("in between", new IllegalArgumentException(ROOT_CAUSE)));
     }
 }

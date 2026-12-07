@@ -140,6 +140,27 @@ class FeedbackApiTest {
         assertTrue(details.contains("BoomResource"), "the stack trace is kept:\n" + details);
     }
 
+    /**
+     * #721: an error caught under a wrapper — every failure in a CDI-intercepted method reads
+     * "Error invoking subclass method" — is reported by its root cause, and with the request's
+     * query string and user agent, so the report alone is enough to find the bug.
+     */
+    @Test
+    void aWrappedServerErrorIsReportedByItsRootCauseWithTheRequest() {
+        given().auth().oauth2(token("bob")).header("User-Agent", "Pagivore-Test/1.0").queryParam("page", 2)
+                .when().get("/api/test/boom/wrapped").then().statusCode(500);
+
+        Map<String, Object> entry = listed("IllegalArgumentException: " + BoomResource.ROOT_CAUSE);
+        assertNotNull(entry, "the root cause is the message");
+        assertEquals("GET /api/test/boom/wrapped?page=2", entry.get("page"));
+
+        Map<String, Object> detail = given().auth().oauth2(token("alice"))
+                .when().get("/api/admin/feedback/" + entry.get("id")).then().statusCode(200).extract().as(Map.class);
+        assertEquals("Pagivore-Test/1.0", detail.get("userAgent"));
+        assertTrue(((String) detail.get("details")).contains("Error invoking subclass method"),
+                "the whole chain stays in the stack trace");
+    }
+
     /** An answer the API meant — a 404, a 400 — is no error to report, and keeps its status. */
     @Test
     void anIntendedErrorAnswerIsNeitherChangedNorRecorded() {

@@ -1152,8 +1152,10 @@ Filters combine with an `and`, and all of them narrow a set already scoped to
 `MeDto.admin` is `CurrentUser.isAdmin()` (`SecurityIdentity.hasRole("admin")`).
 `ServerErrorMapper` (`@ServerExceptionMapper` on `Throwable`) passes a
 `WebApplicationException`'s own response through; anything else is logged, recorded with
-source `API` (signature = exception class + `Resource#method` + first `zelytra.` frame; page =
-`METHOD /path`; details = stack trace) in a `REQUIRES_NEW` transaction, and answered 500
+source `API` (message and signature use the **root cause** — the innermost `getCause()` — so a
+wrapper such as `ArcUndeclaredThrowableException` never hides the real error (#721); signature =
+root-cause class + `Resource#method` + first `zelytra.` frame; page = `METHOD /path?query`;
+user agent = the request's `User-Agent`; details = the whole stack trace) in a `REQUIRES_NEW` transaction, and answered 500
 `{"message": "Erreur interne du serveur."}`. `ActivityTracker` (`@ServerResponseFilter`)
 upserts `user_activity` for an authenticated caller off the request (Mutiny worker pool), at
 most once a minute per member; a write that finds no `app_user` yet is retried next request.

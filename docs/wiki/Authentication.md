@@ -22,7 +22,9 @@ Google does not refuse it as an embedded WebView.
 **Only the e-mail address is imported (#538).** The providers are asked for the e-mail
 scope alone, and the realm's user profile makes first and last name optional
 (`infra/helm/librarius/files/keycloak-user-profile.json`), so a first sign-in creates the
-account without a form. Such an account's token carries no `name`, and its
+account without a form. The API creates the `app_user` row on the account's first request
+(`CurrentUser.require`), with an insert that does nothing when the row already exists: the
+app's first screen sends several requests at once, and none of them may fail on it (#721). Such an account's token carries no `name`, and its
 `preferred_username` is the e-mail address: `CurrentUser.initialDisplayName` never takes a
 value containing `@` as a display name — other members see it — so the account starts as
 « Lecteur » and the reader names themselves in Settings.
