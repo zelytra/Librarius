@@ -210,7 +210,8 @@ zelytra/librarius/
 ### Structural points
 
 - **User scoping**: `CurrentUser.id()` returns the `sub` from the JWT; the `AppUser` is
-  created *just in time* on the first call. **Every ownership query filters on `user_id`** —
+  created *just in time* on the first call, with `insert … on conflict (id) do nothing` then a
+  read: a first sign-in sends several requests at once, and they must not race (#721). **Every ownership query filters on `user_id`** —
   that is the only isolation barrier, there is no PostgreSQL RLS.
 - **DTOs**: `ApiDtos` groups Java `record` types with `of(entity)` factories. Entities are
   **never** serialised directly.

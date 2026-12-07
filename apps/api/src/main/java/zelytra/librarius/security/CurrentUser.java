@@ -58,14 +58,20 @@ public class CurrentUser {
         String id = id();
         AppUser user = users.findById(id);
         if (user == null) {
-            user = new AppUser();
-            user.id = id;
-            user.email = claim("email");
-            user.displayName = initialDisplayName(claim("name"), claim("preferred_username"));
-            user.locale = firstNonBlank(claim("locale"), "fr");
-            user.username = firstNonBlank(claim("preferred_username"), principalName());
-            user.admin = isAdmin();
-            users.persist(user);
+            // A first sign-in sends several requests at once, each one landing here (#721): the
+            // row is inserted unless another one got there first, then read back, so none fails.
+            users.getEntityManager().createNativeQuery("""
+                            insert into app_user (id, email, display_name, locale, username, admin)
+                            values (:id, :email, :displayName, :locale, :username, :admin)
+                            on conflict (id) do nothing""")
+                    .setParameter("id", id)
+                    .setParameter("email", claim("email"))
+                    .setParameter("displayName", initialDisplayName(claim("name"), claim("preferred_username")))
+                    .setParameter("locale", firstNonBlank(claim("locale"), "fr"))
+                    .setParameter("username", firstNonBlank(claim("preferred_username"), principalName()))
+                    .setParameter("admin", isAdmin())
+                    .executeUpdate();
+            user = users.findById(id);
         } else {
             // Kept in step with Keycloak for the admins' list (#499); a no-op once it matches.
             String username = firstNonBlank(claim("preferred_username"), principalName());
