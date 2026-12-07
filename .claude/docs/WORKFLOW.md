@@ -80,6 +80,15 @@ Dependabot pull request left to close itself once the versions are on `main`.
 - Merging into `main` deploys to staging and runs the end-to-end journeys: when a change
   touches the chart, a migration or a journey, follow that run to its end.
 - What could only be checked by tests, and not by eye in a browser, is said so in the report.
+- **"Deploy a tag" means the agent picks the version itself** ([#725](https://github.com/zelytra/Librarius/issues/725)):
+  no question asked. From the commits on `main` since the last final tag (`git log vX.Y.Z..origin/main`),
+  SemVer over the conventional commits: a breaking change (`!` or `BREAKING CHANGE`) bumps
+  MAJOR, at least one `feat` bumps MINOR, anything else (`fix`, `docs`, `chore`, `ci`…) bumps
+  PATCH. `chore(release)` commits and pre-releases (`-rc.N`) do not count. Every open pull request
+  the release should carry is merged first; then tag `main` (an annotated `vX.Y.Z`, see
+  [DEPLOYMENT § Versioning](../../docs/DEPLOYMENT.md#versioning-and-releases)), follow `release.yml`
+  and the production deploy to their end, merge the `chore/release-X.Y.Z` pull request it opens,
+  and report the version chosen and why.
 
 ## 5. Delegating to sub-agents
 

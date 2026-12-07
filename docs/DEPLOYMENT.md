@@ -108,7 +108,10 @@ that pull succeed rather than find out at 3 a.m. A token left to expire unnotice
 ## Versioning and releases
 
 `main` is permanently releasable. A release is cut by tagging it; the tag is the only
-thing that has to be decided by hand, everything below follows from it.
+thing that has to be decided by hand, everything below follows from it. The version follows
+SemVer over the conventional commits since the last final tag: a breaking change bumps
+MAJOR, a `feat` bumps MINOR, anything else bumps PATCH. Asked to deploy a tag, an agent
+picks the number itself by that rule (#725).
 
 ```bash
 git checkout main && git pull
