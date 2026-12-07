@@ -666,6 +666,9 @@ Two things to know:
   and are capped by a `docker-compose.override.yml` in each of their directories.
 - The light profile in `values-production.yaml` is sized to fit: Recreate everywhere, no
   monitoring pods, no PDB. Check `free -m` on the host before raising anything.
+- **The api needs 768Mi.** Its JDK takes a quarter of the limit as heap; the first profile
+  gave it 384Mi (a ~96Mi heap) and production answered in ~180 ms where staging answered
+  in ~20 ms (#718). It settles near 500Mi, as on staging.
 
 ### Deploying: a `vX.Y.Z` tag
 
