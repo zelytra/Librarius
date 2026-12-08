@@ -5,6 +5,8 @@ import { act } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TestProviders } from '../../test/utils';
 import { SERIES_KEY, type Selection } from './useSelection';
+import modalStyles from '../ui/Modal.module.css';
+import selectionCss from './Selection.module.css?raw';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -103,5 +105,34 @@ describe('SelectButton — out of sight (#557)', () => {
     );
     act(() => report(false));
     expect(screen.queryByRole('button', { name: 'Sélectionner' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SelectionBar — bulk edit sheet (#747)', () => {
+  test('keeps « Appliquer » out of the sheet\'s scrolling area, always in reach', async () => {
+    render(
+      <TestProviders>
+        <SelectionBar selection={selection(['a', 'b'])} />
+      </TestProviders>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+
+    const apply = await screen.findByRole('button', { name: 'Appliquer' });
+    expect(apply.closest(`.${modalStyles.scroll}`)).toBeNull();
+    expect(screen.getByRole('dialog')).toContainElement(apply);
+  });
+});
+
+/**
+ * #746: count, Annuler, two icon actions and Modifier need ~416 px on one line; a phone has
+ * less, and Modifier slid out of the bar. Below 480 px the bar lays them on two rows.
+ */
+describe('SelectionBar — phone layout (#746)', () => {
+  test('lays the bar out on two rows on a phone, Modifier taking the remaining width', () => {
+    const phone = selectionCss.slice(selectionCss.indexOf('@media (max-width: 479px)'));
+    expect(phone).toMatch(/\.bar\s*\{[^}]*display:\s*grid/);
+    expect(phone).toMatch(/grid-template-columns:\s*auto auto 1fr/);
+    expect(phone).toMatch(/\.spacer\s*\{[^}]*height:/);
   });
 });

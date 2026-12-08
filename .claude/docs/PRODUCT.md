@@ -300,7 +300,7 @@ Search across the external catalog (Open Library and the BnF for books, AniList 
 - ✅ **Annual goal**: gauge, what is left, pace required.
 - ✅ **Trend over time**: titles and pages finished per month, running total against the goal.
 - ✅ Reading pace (pages/day), average time to finish a title, best month.
-- ✅ Breakdown by author, publisher, language, rank.
+- ✅ Breakdown by author, publisher, language, rank — twenty authors and publishers, six shown before « Voir plus » (#745).
 - 🔜 A shareable year in review.
 
 Everything over time is counted from the day a title was **finished**

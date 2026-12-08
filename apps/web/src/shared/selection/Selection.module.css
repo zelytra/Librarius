@@ -108,16 +108,12 @@
   text-decoration: none;
 }
 
+/* In the Modal's footer (#747), on the panel's own background: no box of its own. */
 .footer {
-  position: sticky;
-  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .pending {
@@ -227,4 +223,34 @@
   flex: 0 0 72px;
   width: 72px;
   text-align: center;
+}
+
+/* #746: on one line the bar needs ~416 px, more than a phone has, and Modifier slid out of it.
+   Below 480 px it spans the screen on two rows: the count and Annuler, then the two icon
+   actions and Modifier, which takes the width left. */
+@media (max-width: 479px) {
+  .bar {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    max-width: none;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 8px 10px;
+    padding: 10px 12px 12px 16px;
+    border-radius: var(--radius-panel-lg);
+  }
+
+  .count {
+    grid-column: span 2;
+  }
+
+  .cancel {
+    justify-self: end;
+  }
+
+  /* The bar is two rows high: as much room under the last titles. */
+  .spacer {
+    height: 136px;
+  }
 }
