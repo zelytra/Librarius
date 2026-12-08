@@ -344,6 +344,15 @@
     "customColor": "{{label}} : couleur personnalisée"
   },
   "series": {
+    "heatmap": {
+      "title": "Notes des lecteurs par tome",
+      "rated_one": "Tome {{number}} : {{average}} sur 5, {{count}} note",
+      "rated_other": "Tome {{number}} : {{average}} sur 5, {{count}} notes",
+      "unrated": "Tome {{number}} : pas encore noté",
+      "low": "Moins aimé",
+      "high": "Plus aimé",
+      "none": "Pas de note"
+    },
     "follow": "Suivre cette série",
     "following": "✓ Série suivie",
     "volumesOfTotal": "{{owned}} / {{total}} tomes",

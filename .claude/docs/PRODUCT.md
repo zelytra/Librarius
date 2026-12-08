@@ -408,6 +408,11 @@ collection.
   the series, independent of the three they may hold of each volume. Making a series review
   visible to other members and rolling reviews up into a public score are both deliberately
   out of scope here — see § 7.
+- ✅ **Volume-rating heatmap** ([#379](https://github.com/zelytra/Librarius/issues/379)): over
+  the volume grid, one square per volume coloured by the average of the readers' shared
+  ratings the caller may see, from a pale ringed rose for the worst to the accent for the
+  best. Each square prints its average and says it in words with its count; an unrated volume
+  is outlined and marked « – », never tinted. Hidden while nobody visible rated any volume.
 - ✅ **Report an error** (*"Signaler une erreur"*)
   ([#192](https://github.com/zelytra/Librarius/issues/192)): the same dialog as the title
   detail, here flagging the shared **series** — a wrong cover or title, a duplicated run.

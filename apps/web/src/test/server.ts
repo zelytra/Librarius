@@ -47,6 +47,8 @@ export const defaultHandlers = [
   http.get(`${BASE}/series/:id/review`, () => new HttpResponse(null, { status: 404 })),
   http.put(`${BASE}/series/:id/review`, () => HttpResponse.json({ id: 'review-1', rating: 0 })),
   http.delete(`${BASE}/series/:id/review`, () => new HttpResponse(null, { status: 204 })),
+  // Nobody rated any volume by default (#379).
+  http.get(`${BASE}/series/:id/volume-ratings`, () => HttpResponse.json([])),
   // A blank `q` is what the name-resolving links on Detail fire with nothing to search yet;
   // `/api/authors` answers nothing rather than the whole table either way.
   http.get(`${BASE}/authors`, () => HttpResponse.json([])),
