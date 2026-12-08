@@ -39,6 +39,7 @@ render="$DRILL_WORK/render.yaml"
 helm template librarius "$chart" -n librarius \
   --set postgres.existingSecret=drill \
   --set keycloak.existingSecret=drill \
+  --set monitoring.enabled=true \
   --set monitoring.alertmanager.existingSecret=drill \
   -s templates/monitoring.yaml > "$render"
 

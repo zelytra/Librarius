@@ -1547,6 +1547,13 @@ use.
 
 ## 🔔 Alerting
 
+**Alerting is wanted on production only** (owner decision, #727). Production runs the
+`uptime` workflow alone — no room on the histeria LXC for Prometheus (§ Production ›
+Watching it) — and **staging runs neither**: `monitoring.enabled` ships `false` and the
+`uptime` workflow no longer probes `librarius.zelytra.fr`. The in-cluster stack below stays
+in the chart, validated by the `alerting` workflow, for the day a cluster can afford it;
+turn it on with `--set monitoring.enabled=true`.
+
 Two independent paths, because they fail in different ways:
 
 | | Where it runs | Sees | Notifies | Needs |
@@ -1565,7 +1572,7 @@ and was found by hand ([#85](https://github.com/zelytra/Librarius/issues/85)).
 
 ### What the chart deploys
 
-`monitoring.enabled` is **true** by default: two pods, no CRD, no cluster-scoped RBAC.
+`monitoring.enabled` is **false** by default (#727); turned on, it is two pods, no CRD, no cluster-scoped RBAC.
 
 | | |
 |---|---|
@@ -1860,7 +1867,10 @@ opens at 3 a.m. Summarised:
 | ❌ Seven quiet days | not observed. The rules have never run for a day, let alone a week |
 | ❌ Seven of the ten rules | PVC, CrashLoopBackOff, TLS and the three backup rules have no exporter to read on the cluster (§ "What each rule needs") |
 
-[#60](https://github.com/zelytra/Librarius/issues/60) stays open on the last four rows.
+[#60](https://github.com/zelytra/Librarius/issues/60) is closed: with alerting on production
+only (#727), the `uptime` probe of pagivore.fr is the alerting, and the ❌ rows above stay as
+they are until a cluster runs the in-cluster stack. A missed backup in production is tracked
+in [#59](https://github.com/zelytra/Librarius/issues/59).
 
 ## 🔙 Rolling back
 

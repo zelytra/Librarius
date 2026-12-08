@@ -22,6 +22,9 @@ with it.
   deploy script and nothing else.
   Production is backed up every night, encrypted, to a Garage (S3) store on another host,
   and a restore has been drilled.
+- Alerting is for production only (#727): the `uptime` workflow probes pagivore.fr every
+  15 minutes and opens an issue when it stops answering. Staging is not watched, and the
+  chart's Prometheus + Alertmanager ship off (`monitoring.enabled: false`).
 - Both deployments roll with zero downtime; database migrations run automatically at API
   startup, before the new version takes traffic.
 - The chart is hardened (#575): Keycloak's admin console is not routed, pods run without

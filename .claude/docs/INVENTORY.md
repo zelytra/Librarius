@@ -25,8 +25,7 @@ goal. **Quality** has its WCAG 2.1 AA pass (#78: contrast at the tokens, 44 px t
 this list (debt #23) is cleared, all eight screens now reading the available width past
 `--bp-tablet`, the same way the single locale left it on 2026-07-29, the interface shipping
 in French and English. **Operations** is what only
-the project owner can do: rotating the credentials still readable in the git history, wiring
-the Alertmanager webhook, and running a restore and a rollback for real.
+the project owner can do: rotating the credentials still readable in the git history, and running a restore and a rollback for real.
 
 > **Environment**: `librarius.zelytra.fr` is a **staging** environment, not production.
 > No production environment is open to date. That lowers the immediate criticality of the
@@ -53,7 +52,7 @@ the Alertmanager webhook, and running a restore and a rollback for real.
 | PWA | `vite-plugin-pwa`, icons, `/auth` `/api` `/q` excluded from the navigation fallback |
 | Mobile shell | `apps/mobile`: Capacitor 7 loading the `apps/web` build (`webDir`). Android project committed, built to a debug APK on every push/PR (`mobile` workflow) and to a signed release APK on tags once a keystore exists (`mobile-release`, not yet configured). No iOS project, no native sign-in ([MOBILE](MOBILE.md)) |
 | Monitoring | Micrometer → `/q/metrics`, Prometheus + Grafana provisioned in compose, "Overview" dashboard |
-| Alerting | 10 rules with runbooks (`infra/helm/librarius/files/`), evaluated on the cluster by a Prometheus + Alertmanager the chart deploys, and an `uptime` workflow probing the public URL from outside every 15 min. Notification from the cluster still waits on a webhook Secret, see debt #15 |
+| Alerting | Production only (#727): an `uptime` workflow probing `pagivore.fr` from outside every 15 min, opening an issue. 10 rules with runbooks (`infra/helm/librarius/files/`) for an in-cluster Prometheus + Alertmanager the chart can deploy, off by default — see debt #15 |
 | Backups | Helm CronJob: daily `pg_dump` → gzip → AES-256 → S3-compatible bucket, 7/4/6 retention. **Off by default** — no bucket yet. The restore was drilled on staging data on 2026-11-21 (3 s, counts identical; it found and fixed a dump that a new pod's network policy refused), the S3 leg on the cluster still not, see debt #14 |
 | CI/CD | Path-filtered workflows (lint, tests, images, docs) plus CodeQL and a dependency audit; push to `main` → build GHCR images + `helm upgrade` |
 | User documentation | `docs/GUIDE.md` ([#81](https://github.com/zelytra/Librarius/issues/81)), in French, plus `docs/import-example.csv`. Reached from the README; **no entry point inside the app yet** — that is a code change, and it rides with the landing page ([#80](https://github.com/zelytra/Librarius/issues/80)) |
@@ -274,23 +273,15 @@ production opens.*
     restore into a blank instance.
     [#59](https://github.com/zelytra/Librarius/issues/59) stays open until a real restore is
     done.
-15. **Alerting: running, and half of it still needs a Secret.** The chart now deploys
-    **Prometheus + Alertmanager** in the `librarius` namespace (two pods, no CRD, no
-    cluster-scoped RBAC, 30 m of CPU requests measured against 4 m of real use), evaluating
-    the ten rules — which moved to `infra/helm/librarius/files/librarius.rules.yml` so that
-    Helm and the compose stack read the same file. `infra/alerting/fire-drill.sh` runs the
-    chart's own rendered configuration against a fake API and **fires alerts for real**:
-    `LibrariusApiHighErrorRate`, `LibrariusApiSlowResponses` and `LibrariusApiDown` were all
-    delivered to a webhook, runbook annotation included.
-    What is still open: the in-cluster Alertmanager notifies **nothing** until a Secret
-    holding a webhook URL exists — a manual step, procedure in `docs/DEPLOYMENT.md`. Until
-    then the working channel is `.github/workflows/uptime.yml`, which probes the public URL
-    from a GitHub runner every 15 min and opens an issue; it needs no secret, and it is the
-    only path that survives the cluster itself failing. Still absent: kube-state-metrics and
-    cert-manager metrics, so the PVC, CrashLoopBackOff, TLS and backup rules cannot fire
-    in-cluster (both need cluster-scoped RBAC the chart deliberately does not ask for).
-    [#60](https://github.com/zelytra/Librarius/issues/60) stays open until a notification
-    has been received from the cluster and seven quiet days observed.
+15. **Alerting: production only, through the uptime probe** (#727). `.github/workflows/uptime.yml`
+    probes `https://pagivore.fr` from a GitHub runner every 15 min and opens an issue when it
+    stops answering; it needs no secret and survives the cluster itself failing. Staging is
+    not watched. The chart's **Prometheus + Alertmanager** pair (ten rules in
+    `infra/helm/librarius/files/librarius.rules.yml`, fired for real by
+    `infra/alerting/fire-drill.sh`) ships **off** (`monitoring.enabled: false`): production
+    has no room for it, staging does not need it. A missed production backup alerts nowhere
+    yet, tracked in [#59](https://github.com/zelytra/Librarius/issues/59);
+    [#60](https://github.com/zelytra/Librarius/issues/60) is closed.
 16. ~~**Zero-downtime rollout shipped, never exercised.**~~ ✅ **Exercised on 2026-07-28**
     ([#64](https://github.com/zelytra/Librarius/issues/64)). Both deployments roll
     (`maxSurge: 1`, `maxUnavailable: 0`) on requests cut to measured usage, with a

@@ -20,13 +20,13 @@ Browser (React 19 PWA)
 ```
 
 On the deployed environment, **a single host** `librarius.zelytra.fr` sits behind Traefik:
-`/auth` → Keycloak · `/api` → API · `/` → nginx (the PWA). `/q` (health, metrics) is not routed by the ingress: the kubelet probes hit the pod directly, and **a Prometheus deployed by the chart in the same namespace** scrapes `librarius-api:8080/q/metrics` from inside the cluster — no RBAC, no CRD, one Service DNS name. It evaluates `infra/helm/librarius/files/librarius.rules.yml` and posts to an Alertmanager next to it.
+`/auth` → Keycloak · `/api` → API · `/` → nginx (the PWA). `/q` (health, metrics) is not routed by the ingress: the kubelet probes hit the pod directly, and **a Prometheus the chart can deploy in the same namespace** (off by default, #727) scrapes `librarius-api:8080/q/metrics` from inside the cluster — no RBAC, no CRD, one Service DNS name. It evaluates `infra/helm/librarius/files/librarius.rules.yml` and posts to an Alertmanager next to it.
 The front end and the API are therefore *same-origin*: no CORS preflight. The CORS filter
 still runs, though: browsers send an `Origin` header on every write, so
 `quarkus.http.cors.methods` must list each method the client sends — `PATCH` included, which
 only the profile save uses and whose absence refused it with a 403 (#459, `CorsTest`).
 
-Alerting is deliberately two paths, because they fail differently: the in-cluster pair sees the API's own metrics, and `.github/workflows/uptime.yml` watches the public URL from a GitHub runner — the only one that still works when the cluster is what broke. The in-cluster half **notifies nothing until a webhook Secret exists**, which is why [#60](https://github.com/zelytra/Librarius/issues/60) is still open; `docs/DEPLOYMENT.md` § "Alerting" has the one command. The Prometheus and Grafana in `infra/docker-compose.yml` remain local-only.
+Alerting is wanted on production only (#727): `.github/workflows/uptime.yml` watches `https://pagivore.fr` from a GitHub runner — the only path that still works when the cluster is what broke — and opens an issue when it stops answering. The chart's in-cluster Prometheus + Alertmanager pair ships **off** (`monitoring.enabled: false`): production has no room for it and staging does not need it; `docs/DEPLOYMENT.md` § "Alerting" has how to turn it on. The Prometheus and Grafana in `infra/docker-compose.yml` remain local-only.
 
 > `librarius.zelytra.fr` is a **staging** environment. No production environment is open to
 > date; it is targeted for the v1.0 milestone.

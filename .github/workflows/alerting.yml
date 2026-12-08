@@ -41,12 +41,14 @@ jobs:
           mkdir -p render
           base="--set postgres.existingSecret=ci --set keycloak.existingSecret=ci"
           render() { name=$1; shift; helm template librarius ./infra/helm/librarius -n librarius $base "$@" > "render/$name.yaml"; }
+          # Monitoring ships off (#727): `default` is the off case, `monitoring` the on one.
+          on="--set monitoring.enabled=true"
           render default
-          render off             --set monitoring.enabled=false
-          render webhook         --set monitoring.alertmanager.existingSecret=librarius-alerting
-          render slack           --set monitoring.alertmanager.existingSecret=librarius-alerting \
+          render monitoring      $on
+          render webhook         $on --set monitoring.alertmanager.existingSecret=librarius-alerting
+          render slack           $on --set monitoring.alertmanager.existingSecret=librarius-alerting \
                                  --set monitoring.alertmanager.receiverType=slack
-          render no-alertmanager --set monitoring.alertmanager.enabled=false
+          render no-alertmanager $on --set monitoring.alertmanager.enabled=false
           # Not an alerting configuration, but this is the only step that compiles
           # the chart on a pull request, and the HPAs live entirely behind a flag
           # that ships off — without this line a broken hpa.yaml would reach the
@@ -54,8 +56,8 @@ jobs:
           render autoscaling     --set autoscaling.enabled=true
           # monitoring.enabled=false must leave nothing behind, or turning it off
           # to free the node would still schedule the pods.
-          if grep -qE 'librarius-(prometheus|alertmanager)' render/off.yaml; then
-            echo '::error::monitoring.enabled=false still renders monitoring objects'
+          if grep -qE 'librarius-(prometheus|alertmanager)' render/default.yaml; then
+            echo '::error::the default (monitoring off) still renders monitoring objects'
             exit 1
           fi
           # `replicas` has to disappear from the web and api Deployments when the
@@ -76,14 +78,14 @@ jobs:
               ('librarius-prometheus', 'prometheus.yml'): 'pod/config/prometheus.yml',
               ('librarius-prometheus', 'librarius.rules.yml'): 'pod/rules/librarius.rules.yml',
           }
-          docs = list(yaml.safe_load_all(open('render/default.yaml', encoding='utf-8')))
+          docs = list(yaml.safe_load_all(open('render/monitoring.yaml', encoding='utf-8')))
           for (name, key), dest in want.items():
               cm = next(d for d in docs if d and d.get('kind') == 'ConfigMap'
                         and d['metadata']['name'] == name)
               p = pathlib.Path(dest)
               p.parent.mkdir(parents=True, exist_ok=True)
               p.write_text(cm['data'][key], encoding='utf-8')
-          for render in ('default', 'webhook', 'slack'):
+          for render in ('monitoring', 'webhook', 'slack'):
               docs = list(yaml.safe_load_all(open(f'render/{render}.yaml', encoding='utf-8')))
               cm = next(d for d in docs if d and d.get('kind') == 'ConfigMap'
                         and d['metadata']['name'] == 'librarius-alertmanager')
@@ -120,7 +122,7 @@ jobs:
       - name: amtool check-config
         run: |
           mkdir -p secrets && echo 'https://example.invalid/hook' > secrets/webhook-url
-          for f in am-default.yml am-webhook.yml am-slack.yml; do
+          for f in am-monitoring.yml am-webhook.yml am-slack.yml; do
             echo "── $f"
             docker run --rm -v "$PWD/$f:/tmp/alertmanager.yml:ro" \
               -v "$PWD/secrets:/etc/alertmanager/secrets:ro" \

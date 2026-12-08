@@ -276,12 +276,13 @@ keycloak:
     limits: { cpu: "1", memory: 768Mi }
 
 # ── Monitoring & alerting (Prometheus + Alertmanager) ─────────────────────────
-# On by default, because rules that nothing evaluates are what issue #60 is
-# about. Two pods, no CRD, no cluster-scoped RBAC — see the header of
-# templates/monitoring.yaml for why not kube-prometheus-stack, and
-# docs/DEPLOYMENT.md § "Alerting" for the node arithmetic.
+# Off by default: alerting is wanted on production only (#727), and production
+# has no room for it — the external `uptime` workflow watches pagivore.fr. The
+# templates stay for the day a cluster can afford them. Two pods, no CRD, no
+# cluster-scoped RBAC — see the header of templates/monitoring.yaml for why not
+# kube-prometheus-stack, and docs/DEPLOYMENT.md § "Alerting" for the node arithmetic.
 monitoring:
-  enabled: true
+  enabled: false
   # Stamped on every series as `environment`, so a notification says which
   # deployment it came from. Production (#103) will set this to `production`.
   environment: staging
