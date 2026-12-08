@@ -268,10 +268,15 @@ public class SeriesService {
      * The volumes of a series laid out against one user's collection.
      *
      * @param volumes    one entry per volume, in order
-     * @param ownedCount distinct works of the series the user owns
-     * @param readCount  of those, the ones marked {@code READ}
+     * @param ownedCount distinct volumes of the series that fill the run: held or read (#751)
+     * @param readCount  the ones marked {@code READ}
      */
     private record Run(List<SeriesVolumeDto> volumes, long ownedCount, long readCount, Integer highestOwned) {
+
+        /** Whether a volume fills the run: the reader has it, or has read it (#751). */
+        private static boolean fills(LibraryItem item) {
+            return item.ownership.isHeld() || item.status == LibraryStatus.READ;
+        }
 
         /**
          * Lays the run out.
@@ -292,19 +297,29 @@ public class SeriesService {
             List<LibraryItem> unnumbered = new ArrayList<>();
 
             // Volumes, not works (#633): two works filed under one number fill one volume.
+            // A volume fills the run when the reader has it or has read it (#751): one read
+            // from a borrowed copy counts, one only wished for is still a hole.
             Set<String> ownedVolumes = new LinkedHashSet<>();
             Set<String> readVolumes = new LinkedHashSet<>();
+            Set<Integer> filled = new LinkedHashSet<>();
             for (LibraryItem item : owned) {
                 Work work = item.edition.work;
                 String volumeKey = work.volumeNumber != null ? "v" + work.volumeNumber : work.id.toString();
-                ownedVolumes.add(volumeKey);
+                if (fills(item)) {
+                    ownedVolumes.add(volumeKey);
+                    if (work.volumeNumber != null) {
+                        filled.add(work.volumeNumber);
+                    }
+                }
                 if (item.status == LibraryStatus.READ) {
                     readVolumes.add(volumeKey);
                 }
                 if (work.volumeNumber == null) {
                     unnumbered.add(item);
                 } else {
-                    ownedByVolume.putIfAbsent(work.volumeNumber, item);
+                    // The tile shows the copy that fills the run, when one of them does.
+                    ownedByVolume.merge(work.volumeNumber, item,
+                            (kept, other) -> fills(kept) || !fills(other) ? kept : other);
                 }
             }
 
@@ -315,7 +330,7 @@ public class SeriesService {
                 }
             }
 
-            int highestOwned = ownedByVolume.keySet().stream().mapToInt(Integer::intValue)
+            int highestOwned = filled.stream().mapToInt(Integer::intValue)
                     .filter(volume -> volume > 0).max().orElse(0);
             int highestKnown = catalogByVolume.keySet().stream().mapToInt(Integer::intValue)
                     .filter(volume -> volume > 0).max().orElse(0);
@@ -341,19 +356,20 @@ public class SeriesService {
             for (int volume = first; volume <= last; volume++) {
                 LibraryItem item = ownedByVolume.get(volume);
                 Work work = catalogByVolume.get(volume);
-                boolean isOwned = item != null;
+                boolean inLibrary = item != null;
+                boolean isFilled = filled.contains(volume);
                 volumes.add(new SeriesVolumeDto(
                         volume,
                         work != null ? work.title : null,
                         work != null ? work.id : null,
-                        isOwned ? item.id : null,
-                        isOwned,
-                        isOwned && item.status == LibraryStatus.READ,
-                        !isOwned && volume < highestOwned,
-                        !isOwned && volume > highestOwned,
+                        inLibrary ? item.id : null,
+                        inLibrary && item.ownership.isHeld(),
+                        inLibrary && item.status == LibraryStatus.READ,
+                        !isFilled && volume < highestOwned,
+                        !isFilled && volume > highestOwned,
                         // The reader's own copy's cover, else the catalog's (#602), so a volume
                         // they lack is recognisable rather than a blank tile.
-                        isOwned && item.edition.coverUrl != null ? item.edition.coverUrl : covers.get(volume)));
+                        inLibrary && item.edition.coverUrl != null ? item.edition.coverUrl : covers.get(volume)));
             }
             // A numbered volume the span could not reach — only a stray number puts an owned
             // one outside [first, last] — is still listed, so ownership is never dropped.
@@ -363,14 +379,14 @@ public class SeriesService {
                     LibraryItem item = entry.getValue();
                     Work work = catalogByVolume.get(volume);
                     volumes.add(new SeriesVolumeDto(volume, work != null ? work.title : null,
-                            work != null ? work.id : null, item.id, true,
+                            work != null ? work.id : null, item.id, item.ownership.isHeld(),
                             item.status == LibraryStatus.READ, false, false,
                             item.edition.coverUrl));
                 }
             }
             for (LibraryItem item : unnumbered) {
                 Work work = item.edition.work;
-                volumes.add(new SeriesVolumeDto(null, work.title, work.id, item.id, true,
+                volumes.add(new SeriesVolumeDto(null, work.title, work.id, item.id, item.ownership.isHeld(),
                         item.status == LibraryStatus.READ, false, false, item.edition.coverUrl));
             }
 

@@ -91,7 +91,8 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
         return getEntityManager()
                 .createQuery("""
                         select w.series.id,
-                               count(distinct coalesce(concat('v', cast(w.volumeNumber as string)), cast(w.id as string))),
+                               count(distinct case when li.ownership in :held or li.status = :read
+                                     then coalesce(concat('v', cast(w.volumeNumber as string)), cast(w.id as string)) end),
                                count(distinct case when li.status = :read
                                      then coalesce(concat('v', cast(w.volumeNumber as string)), cast(w.id as string)) end),
                                max(%s), max(w.volumeNumber)
@@ -105,6 +106,7 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
                         """.formatted(LibraryItemRepository.ACTIVITY), Object[].class)
                 .setParameter("userId", userId)
                 .setParameter("read", LibraryStatus.READ)
+                .setParameter("held", zelytra.librarius.domain.Ownership.HELD)
                 .getResultList()
                 .stream()
                 .map(row -> new OwnershipCounters((UUID) row[0], ((Number) row[1]).longValue(),

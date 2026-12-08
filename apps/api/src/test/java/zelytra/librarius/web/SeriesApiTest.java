@@ -42,6 +42,19 @@ class SeriesApiTest {
                 .then().statusCode(201);
     }
 
+    /** Adds one volume of a series to the user's collection, with how the reader has it. */
+    private void addVolume(String user, String seriesTitle, int volume, String status, String ownership) {
+        given().auth().oauth2(token(user)).contentType("application/json")
+                .body("""
+                        { "book": { "kind": "MANGA", "title": "%s vol. %d",
+                                    "authors": "Series Test", "seriesTitle": "%s",
+                                    "volumeNumber": %d },
+                          "status": "%s", "ownership": "%s" }
+                        """.formatted(seriesTitle, volume, seriesTitle, volume, status, ownership))
+                .when().post("/api/library")
+                .then().statusCode(201);
+    }
+
     /** Identifier of a series, read back from the user's series list. */
     private String seriesId(String user, String seriesTitle) {
         return given().auth().oauth2(token(user))
@@ -94,6 +107,42 @@ class SeriesApiTest {
     }
 
     /** A complete run has no hole. */
+    /**
+     * #751: what fills a run is a volume the reader has — on paper, as an ebook or an audiobook —
+     * or has read. One read from a copy they do not have counts, and is never a hole, but does
+     * not show as owned; one they neither have nor read (a wish) is a hole.
+     */
+    @Test
+    void aVolumeReadButNotHeldCountsInTheRunWithoutShowingAsOwned() {
+        String title = "Series Test - read not owned";
+        addVolume("alice", title, 1, "READ", "OWNED");
+        addVolume("alice", title, 2, "READ", "NOT_OWNED");
+        addVolume("alice", title, 3, "TO_READ", "WISHLIST");
+        addVolume("alice", title, 4, "TO_READ", "EBOOK");
+        addVolume("alice", title, 5, "READ", "AUDIOBOOK");
+
+        String id = seriesId("alice", title);
+
+        given().auth().oauth2(token("alice"))
+                .when().get("/api/series")
+                .then().statusCode(200)
+                .body("find { it.id == '" + id + "' }.ownedCount", is(4))
+                .body("find { it.id == '" + id + "' }.readCount", is(3));
+        given().auth().oauth2(token("alice"))
+                .when().get("/api/series/" + id)
+                .then().statusCode(200)
+                .body("ownedCount", is(4))
+                .body("readCount", is(3))
+                .body("volumes.owned", contains(true, false, false, true, true))
+                .body("volumes.read", contains(true, true, false, false, true))
+                .body("volumes.missing", contains(false, false, true, false, false))
+                .body("volumes.libraryItemId", org.hamcrest.Matchers.everyItem(notNullValue()));
+        given().auth().oauth2(token("alice"))
+                .when().get("/api/series/" + id + "/missing")
+                .then().statusCode(200)
+                .body("volumes", contains(3));
+    }
+
     @Test
     void aCompleteRunReportsNothingMissing() {
         String title = "Series Test - complete";

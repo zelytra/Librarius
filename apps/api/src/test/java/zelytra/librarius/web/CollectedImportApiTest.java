@@ -75,6 +75,21 @@ class CollectedImportApiTest {
                 .body("items.book.title", hasItems("Jujutsu Kaisen Tome 1", "Jujutsu Kaisen Tome 3"));
     }
 
+    /** #751: a volume read but not held stays "not owned" once in the library. */
+    @Test
+    void aMangacollecVolumeReadButNotHeldIsNotOwned() throws Exception {
+        Map<String, Object> job = importAndWait("dave", "mangacollec",
+                List.of(fixture("mangacollec-collection.json")));
+
+        org.junit.jupiter.api.Assertions.assertEquals("DONE", job.get("status"));
+        given().auth().oauth2(keycloak.getAccessToken("dave"))
+                .queryParam("size", 100).queryParam("q", "Jujutsu Kaisen")
+                .when().get("/api/library")
+                .then().statusCode(200)
+                .body("items.find { it.book.title == 'Jujutsu Kaisen Tome 3' }.ownership", is("NOT_OWNED"))
+                .body("items.find { it.book.title == 'Jujutsu Kaisen Tome 1' }.ownership", is("OWNED"));
+    }
+
     @Test
     void importsABabelioLibraryCollectedInTheBrowser() throws Exception {
         Map<String, Object> job = importAndWait("bob", "babelio",

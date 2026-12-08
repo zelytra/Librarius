@@ -22,5 +22,13 @@ public enum Ownership {
      */
     WISHLIST,
     /** Not had, in any form. */
-    NOT_OWNED
+    NOT_OWNED;
+
+    /** The forms a reader has a book in, and that fill a series run beside a read volume (#751). */
+    public static final java.util.Set<Ownership> HELD = java.util.EnumSet.of(OWNED, EBOOK, AUDIOBOOK);
+
+    /** Whether the reader has the book — on paper, as an ebook or an audiobook. */
+    public boolean isHeld() {
+        return HELD.contains(this);
+    }
 }
