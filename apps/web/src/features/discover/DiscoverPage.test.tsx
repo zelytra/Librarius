@@ -83,6 +83,31 @@ describe('DiscoverPage', () => {
     expect(await screen.findByText(/Lancez une recherche/)).toBeInTheDocument();
   });
 
+  /** #730: one tap empties the field, and the screen goes back to its starting state. */
+  test('clears the search field with its clear button', async () => {
+    searchReturns([catalogResult()]);
+    let location = '';
+    function Spy() {
+      location = useLocation().search;
+      return null;
+    }
+    renderWithProviders(<><DiscoverPage /><Spy /></>, { route: '/discover', path: '/discover' });
+    const input = screen.getByPlaceholderText(/Titre, auteur ou ISBN/);
+    expect(screen.queryByRole('button', { name: 'Effacer la recherche' })).not.toBeInTheDocument();
+
+    await search();
+    expect((await screen.findAllByText('Fourth Wing')).length).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
+
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Effacer la recherche' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Lancez une recherche/)).toBeInTheDocument();
+    expect(screen.queryByText('Fourth Wing')).not.toBeInTheDocument();
+    await waitFor(() => expect(location).toBe(''));
+  });
+
   test('renders the catalog results', async () => {
     searchReturns([catalogResult()]);
     renderWithProviders(<DiscoverPage />);

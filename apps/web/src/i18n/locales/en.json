@@ -452,6 +452,7 @@
   "discover": {
     "title": "Add a book",
     "searchPlaceholder": "Title, author or ISBN…",
+    "clearSearch": "Clear the search",
     "popularGenres": "Popular genres",
     "recommended": "Recommended for you",
     "start": "Run a search to find titles to add.",

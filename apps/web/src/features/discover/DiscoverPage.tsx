@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -100,6 +100,7 @@ function DiscoverContent() {
   const [url, setUrl] = useSearchParams();
   const fromUrl = searchFromUrl(url);
   const [query, setQuery] = useState(fromUrl?.q ?? fromUrl?.isbn ?? '');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [advanced, setAdvanced] = useState<Advanced>(() => ({
     author: fromUrl?.author ?? '',
     year: fromUrl?.year != null ? String(fromUrl.year) : '',
@@ -172,6 +173,17 @@ function DiscoverContent() {
     setSubmitted(params);
   }
 
+  /** The clear button (#730): an empty field and the screen it started on, focus kept in the field. */
+  function clearSearch() {
+    setQuery('');
+    setAdded({});
+    setAddError(null);
+    setManualAdded(null);
+    setSubmittedState(null);
+    setUrl({}, { replace: true });
+    searchInput.current?.focus();
+  }
+
   const addTitle = useAddTitle();
 
   /** A title typed by hand must show up in Collection, Wishlist, Home and the counters. */
@@ -219,12 +231,18 @@ function DiscoverContent() {
           <div className={styles.searchBar}>
             <Icon name="search" size={21} color="var(--faint)" />
             <input
+              ref={searchInput}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('discover.searchPlaceholder')}
               aria-label={t('discover.searchPlaceholder')}
               className={styles.searchInput}
             />
+            {query !== '' && (
+              <button type="button" aria-label={t('discover.clearSearch')} className={styles.clear} onClick={clearSearch}>
+                <Icon name="close" size={18} color="var(--faint)" />
+              </button>
+            )}
             <button type="submit" aria-label={t('common.search')} className={styles.submit}>
               <Icon name="arrow_forward" size={20} color="var(--accent-deep)" />
             </button>

@@ -107,6 +107,10 @@
 
 .searchInput {
   flex: 1;
+  /* A flex item keeps its intrinsic width unless told otherwise: on a phone the typed
+     text ran past the bar (#730). */
+  min-width: 0;
+  text-overflow: ellipsis;
   border: none;
   outline: none;
   background: transparent;
@@ -115,7 +119,9 @@
   font-family: inherit;
 }
 
-/* The arrow inside the field: a small glyph, still a finger-sized target. */
+/* The arrow inside the field, and the clear button before it: small glyphs, still
+   finger-sized targets. */
+.clear,
 .submit {
   width: 36px;
   height: 36px;

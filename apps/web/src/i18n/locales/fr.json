@@ -452,6 +452,7 @@
   "discover": {
     "title": "Ajouter un livre",
     "searchPlaceholder": "Titre, auteur ou ISBN…",
+    "clearSearch": "Effacer la recherche",
     "popularGenres": "Genres populaires",
     "recommended": "Recommandé pour vous",
     "start": "Lancez une recherche pour trouver des titres à ajouter.",
