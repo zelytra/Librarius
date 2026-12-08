@@ -20,6 +20,14 @@ it starts — so a session cut short, or a fix that misses part of the request, 
   task normally. A request that is still ambiguous after that is recorded with the reading
   taken, written in the issue and repeated to the owner.
 - A part of a request that is left out is split into its own issue, never dropped silently.
+- **A report from the app is closed in the app too** ([#736](https://github.com/zelytra/Librarius/issues/736)):
+  once an agent has dealt with a report from the `/admin` feedback list (read through
+  `GET /api/agent/feedback`, see [API § Reports and admin](API.md#reports-and-admin-488491)),
+  it sets that report's status with `PUT /api/agent/feedback/{id}/status` and the
+  `X-Api-Key` header: `HANDLED` once the fix is live on the environment the report came
+  from, `IRRELEVANT` when there is nothing to act on. A report whose fix is merged but not
+  yet deployed there stays `SEEN` until the deploy. The final report to the owner names
+  each report, its new status and the issue or pull request behind it.
 - **Every issue is labelled when it is written** ([#540](https://github.com/zelytra/Librarius/issues/540)):
   one priority, one type and every area it touches — the set is in
   [CONVENTIONS § 3](CONVENTIONS.md#labels). The owner's "high / medium / low priority" maps to
