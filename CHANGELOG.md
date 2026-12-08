@@ -15,6 +15,33 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.1] - 2026-12-08
+
+### Fixes
+
+- **web**: Mangacollec collector and in-app import button (#717)
+- **helm**: give the production api 768Mi so it stops crawling in GC (#720)
+- **api**: stop the first sign-in racing to create the account (#724)
+- keep sign-up fields on error, clear the book search, file a book into an existing series (#732)
+- **web**: stop reporting the browser's masked "Script error." (#735)
+
+### Documentation
+
+- **deploy**: record the production rollback drill of 2026-12-05 (#713)
+- **deploy**: record k3s GOMEMLIMIT=1GiB on production (#723)
+- the agent picks the release version itself when asked to deploy a tag (#726)
+- an agent sets the app report status once it has dealt with a report (#737)
+
+### CI
+
+- alert on production only, turn off staging's monitoring and probe (#728)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.0 (#712)
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.0...v1.0.1)
+
 ## [1.0.0] - 2026-12-04
 
 ### Features
