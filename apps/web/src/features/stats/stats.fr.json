@@ -34,6 +34,8 @@
     "cumulativeLegend": "Chaque courbe est le cumul d'un type, la ligne pointillée le rythme régulier qui atteint son objectif au 31 décembre.",
     "breakdownTitle": "Ce que tu as lu",
     "noBreakdown": "Pas encore de données sur cette période.",
+    "showMore": "Voir plus ({{count}})",
+    "showLess": "Voir moins",
     "breakdowns": {
       "byAuthor": "Auteurs",
       "byPublisher": "Éditeurs",

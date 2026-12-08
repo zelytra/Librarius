@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { keepPreviousData } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Segmented } from '../../shared/ui/primitives';
+import { Button, Segmented } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
 import { Icon } from '../../shared/ui/Icon';
 import { YearStepper } from '../../shared/ui/YearStepper';
@@ -50,6 +50,9 @@ const PLOT_HEIGHT = 100;
 
 /** How many labels a breakdown shows, matching what the API returns. */
 const BREAKDOWN_BARS = [styles.bar1, styles.bar2, styles.bar3, styles.bar4];
+
+/** Labels shown before « Voir plus » (#745): the API sends a longer top of authors and publishers. */
+const BREAKDOWN_FOLDED = 6;
 
 /** The dimensions the finished titles can be ranked by, beyond the genres. */
 const BREAKDOWNS = ['byAuthor', 'byPublisher', 'byLanguage', 'byRank'] as const;
@@ -195,11 +198,15 @@ function CumulativeLine({ values, target, caption, tone }: {
 }
 
 function Breakdown({ rows }: { rows: BreakdownCountDto[] }) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
   const max = chartMax(rows.map((row) => row.count ?? 0));
+  const hidden = rows.length - BREAKDOWN_FOLDED;
+  const shown = expanded ? rows : rows.slice(0, BREAKDOWN_FOLDED);
 
   return (
     <div className={styles.rows}>
-      {rows.map((row, index) => (
+      {shown.map((row, index) => (
         <div key={row.label}>
           <div className={styles.rowHead}>
             <span className={styles.rowName}>{row.label}</span>
@@ -214,6 +221,17 @@ function Breakdown({ rows }: { rows: BreakdownCountDto[] }) {
           </div>
         </div>
       ))}
+      {hidden > 0 && (
+        <Button
+          variant="ghost"
+          size="compact"
+          className={styles.more}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? t('stats:timeline.showLess') : t('stats:timeline.showMore', { count: hidden })}
+        </Button>
+      )}
     </div>
   );
 }
@@ -459,7 +477,8 @@ export function TimelineSection({ stats }: { stats: StatsDto }) {
         {breakdownRows.length === 0 ? (
           <p className={styles.panelEmpty}>{t('stats:timeline.noBreakdown')}</p>
         ) : (
-          <Breakdown rows={breakdownRows} />
+          // Keyed by what it shows: another dimension or scope opens folded again.
+          <Breakdown key={`${scope}-${dimension}`} rows={breakdownRows} />
         )}
       </div>
     </>
