@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 // server block, and the one the chart mounts over it on the cluster (#580).
 import headers from '../../security-headers.conf?raw';
 import imageConf from '../../nginx.conf?raw';
+import siteConf from '../../site.conf?raw';
 import chartWeb from '../../../../infra/helm/librarius/templates/web.yaml?raw';
 import indexHtml from '../../index.html?raw';
 import dockerfile from '../../Dockerfile?raw';
@@ -37,7 +38,8 @@ describe('security headers', () => {
   ])('reach every response of %s', (_, conf) => {
     expect(conf).toMatch(/server_tokens off;/);
     const server = conf.slice(conf.indexOf('server {'));
-    expect(server.split('add_header').length - 1).toBeGreaterThan(0);
+    // The server's own headers come from the shared set; its locations from the site rules.
+    expect(server).toContain('include /etc/nginx/snippets/site.conf;');
     const blocks = server.split(/\n\s*location /).slice(1);
     for (const block of blocks) {
       const body = block.slice(0, block.indexOf('}'));
@@ -46,8 +48,20 @@ describe('security headers', () => {
     expect(server.slice(0, server.indexOf('location'))).toContain(INCLUDE);
   });
 
-  test('ship the set inside the image the chart runs', () => {
+  // #739: the locations that serve the app live in one snippet both server blocks include.
+  test('reach every location of the shared site rules', () => {
+    const blocks = siteConf.split(/\n\s*location /).slice(1);
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const block of blocks) {
+      const body = block.slice(0, block.indexOf('}'));
+      expect(body).toContain('add_header Cache-Control');
+      expect(body).toContain(INCLUDE);
+    }
+  });
+
+  test('ship the set and the site rules inside the image the chart runs', () => {
     expect(dockerfile).toMatch(/COPY apps\/web\/security-headers\.conf \/etc\/nginx\/snippets\/security-headers\.conf/);
+    expect(dockerfile).toMatch(/COPY apps\/web\/site\.conf \/etc\/nginx\/snippets\/site\.conf/);
   });
 
   // No inline script, or `script-src 'self'` would stop it: the theme boot is a file.

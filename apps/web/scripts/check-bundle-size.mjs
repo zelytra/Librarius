@@ -177,6 +177,13 @@ const BUDGET_KB = {
 /** The barcode decoder's assets, each with a budget of its own; see `BUDGET_KB.decoder*`. */
 const DECODER = /^assets\/ponyfill-[\w-]+\.js$/;
 const DECODER_WASM = /^assets\/zxing_reader-[\w-]+\.wasm$/;
+/** The link-preview image (#741): fetched by crawlers and chat clients, never precached. */
+const SHARE_IMAGE = /^og-image\.png$/;
+/**
+ * Written after the service worker's manifest, so never precached: the pre-rendered public
+ * pages (#742), each fetched only by whoever opens that page, and the crawler files (#740).
+ */
+const NOT_PRECACHED = /^(?:welcome\.html|legal\/[\w-]+\.html|robots\.txt|sitemap\.xml)$/;
 /** A locale loaded on demand; see `BUDGET_KB.locale`. */
 const LOCALE = /^assets\/en-[\w-]+\.js$/;
 
@@ -250,7 +257,9 @@ if (missing.length > 0) {
 const initial = initialNames.map((name) => byName.get(name));
 const initialBytes = initial.reduce((sum, f) => sum + f.bytes, 0);
 // What the service worker precaches: everything but the decoder it is told to ignore.
-const precached = files.filter((f) => !DECODER.test(f.name) && !DECODER_WASM.test(f.name));
+const precached = files.filter(
+  (f) => !DECODER.test(f.name) && !DECODER_WASM.test(f.name) && !SHARE_IMAGE.test(f.name) && !NOT_PRECACHED.test(f.name),
+);
 const totalBytes = precached.reduce((sum, f) => sum + f.bytes, 0);
 // Everything the browser fetches later: the lazy routes and the service worker runtime.
 const deferred = files

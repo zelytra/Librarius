@@ -1,13 +1,12 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-import { AuthProvider } from 'react-oidc-context';
-import { QueryClientProvider } from '@tanstack/react-query';
+import i18n from 'i18next';
 import App from './App.tsx';
-import { ThemeProvider } from './shared/theme/ThemeProvider';
-import { AuthTokenBridge } from './shared/AuthTokenBridge';
+import { preloadPublicPage } from './publicScreens';
+import { AppProviders } from './AppProviders';
 import { createQueryClient } from './shared/queryClient';
-import { authProviderProps, nativeUserManager } from './auth/oidc';
+import { nativeUserManager } from './auth/oidc';
+import { isPublicPage, preparePublicPage } from './publicPages';
 import { routeAuthCallbacks } from './auth/nativeAuth';
 import { i18nReady } from './i18n';
 import './shared/styles/global.css';
@@ -22,20 +21,34 @@ installErrorReporting();
 // reader can come back signed in (#528). Nothing to register in a browser.
 if (nativeUserManager) void routeAuthCallbacks(nativeUserManager);
 
+// A public page arrives pre-rendered (#742): it is hydrated — the markup kept, made live —
+// once its screen and whatever it fetched on the server are loaded again, so the first render
+// matches. Any other route, or the same page served by the service worker's shell, starts empty.
+const container = document.getElementById('root')!;
+const tree = (
+  <AppProviders queryClient={queryClient}>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </AppProviders>
+);
+
 // An English reader's locale is fetched first (see i18n/index.ts); a failure still renders,
 // in French, rather than leaving a blank page.
-void i18nReady.catch(() => undefined).then(() => createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AuthProvider {...authProviderProps}>
-      <QueryClientProvider client={queryClient}>
-        {/* Publishes the session to the API client; renders nothing. */}
-        <AuthTokenBridge />
-        <ThemeProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </AuthProvider>
-  </StrictMode>,
-));
+void i18nReady
+  .catch(() => undefined)
+  .then(async () => {
+    // Pre-rendered in French: a reader in another language gets the page rendered afresh,
+    // since hydrating French markup in English would fail on the first word.
+    const hydrate = container.hasChildNodes() && isPublicPage(window.location.pathname) && i18n.resolvedLanguage === 'fr';
+    if (hydrate) {
+      const { pathname } = window.location;
+      await Promise.all([
+        preparePublicPage(pathname, queryClient, i18n.resolvedLanguage ?? 'fr'),
+        preloadPublicPage(pathname),
+      ]).catch(() => undefined);
+      hydrateRoot(container, tree);
+    } else {
+      createRoot(container).render(tree);
+    }
+  });
