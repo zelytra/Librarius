@@ -3976,6 +3976,44 @@
         } ]
       }
     },
+    "/api/series/{id}/volume-ratings" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VolumeRatingDto"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Volume Ratings",
+        "tags" : [ "Series Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
     "/api/stats" : {
       "get" : {
         "responses" : {
@@ -8318,6 +8356,22 @@
             "items" : {
               "$ref" : "#/components/schemas/KindValueDto"
             }
+          }
+        }
+      },
+      "VolumeRatingDto" : {
+        "type" : "object",
+        "properties" : {
+          "workId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "average" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

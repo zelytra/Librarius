@@ -1,0 +1,110 @@
+/* The volume-rating heatmap (#379). The bands reuse the palette's tint pairs, each with the
+   ink it is drawn with elsewhere, so the figure keeps its contrast on every theme. */
+
+.heatmap {
+  margin: 8px 0 16px;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+.squares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.square {
+  width: 40px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.number {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.average {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.band1 {
+  background: var(--tint-rose);
+  color: var(--tint-rose-ink);
+  /* The worst of the run has to stand out as much as the best: a solid ring in its ink. A
+     filled rose would match --accent-deep on the rose theme, where the two are one colour. */
+  box-shadow: inset 0 0 0 2px var(--tint-rose-ink);
+}
+
+.band2 {
+  background: var(--tint-clay);
+  color: var(--tint-clay-ink);
+}
+
+.band3 {
+  background: var(--tint-sand);
+  color: var(--ink);
+}
+
+.band4 {
+  background: var(--tint-sage);
+  color: var(--tint-sage-ink);
+}
+
+.band5 {
+  background: var(--accent-deep);
+  color: var(--on-accent-fill);
+}
+
+/* Not a rating: outlined, never tinted, so it cannot be read as one star. */
+.unrated {
+  background: transparent;
+  border: 1.5px dashed var(--ink-soft);
+  color: var(--ink-soft);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.legend .unrated {
+  margin-left: 8px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

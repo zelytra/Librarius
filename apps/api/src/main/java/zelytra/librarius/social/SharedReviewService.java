@@ -6,9 +6,14 @@ import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import zelytra.librarius.web.ApiDtos.SharedReviewDto;
 import zelytra.librarius.web.ApiDtos.SharedReviewsDto;
+import zelytra.librarius.web.ApiDtos.VolumeRatingDto;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -61,6 +66,38 @@ public class SharedReviewService {
         return visible(viewerId, rows);
     }
 
+    /**
+     * The average shared rating of each volume of a series (#379), over the same ratings
+     * {@link #ofWork} would show the caller: shared, and by an author the caller may see. A
+     * volume nobody visible rated is left out rather than answered with an empty average.
+     */
+    @Transactional
+    public List<VolumeRatingDto> ofSeriesVolumes(String viewerId, UUID seriesId) {
+        List<Object[]> rows = em.createQuery("""
+                        select li.userId, li.edition.work.id, li.rating
+                        from LibraryItem li
+                        where li.edition.work.series.id = :series
+                          and li.reviewShared = true
+                          and li.rating is not null""", Object[].class)
+                .setParameter("series", seriesId)
+                .getResultList();
+        Map<String, Boolean> visibleAuthors = new HashMap<>();
+        Map<UUID, List<Double>> byWork = new LinkedHashMap<>();
+        for (Object[] row : rows) {
+            String author = (String) row[0];
+            if (!visibleAuthors.computeIfAbsent(author, a -> gate.canView(viewerId, a))) continue;
+            byWork.computeIfAbsent((UUID) row[1], w -> new ArrayList<>()).add((Double) row[2]);
+        }
+        return byWork.entrySet().stream()
+                .map(entry -> new VolumeRatingDto(entry.getKey(), roundedAverage(entry.getValue()),
+                        entry.getValue().size()))
+                .toList();
+    }
+
+    private static double roundedAverage(List<Double> ratings) {
+        return Math.round(ratings.stream().mapToDouble(Double::doubleValue).average().orElse(0) * 10) / 10.0;
+    }
+
     private SharedReviewsDto visible(String viewerId, List<Object[]> rows) {
         List<SharedReviewDto> reviews = rows.stream()
                 .filter(row -> gate.canView(viewerId, (String) row[0]))
@@ -69,8 +106,7 @@ public class SharedReviewService {
                         (Double) row[2], (String) row[3], (OffsetDateTime) row[4]))
                 .toList();
         List<Double> ratings = reviews.stream().map(SharedReviewDto::rating).filter(r -> r != null).toList();
-        Double average = ratings.isEmpty() ? null
-                : Math.round(ratings.stream().mapToDouble(Double::doubleValue).average().orElse(0) * 10) / 10.0;
+        Double average = ratings.isEmpty() ? null : roundedAverage(ratings);
         return new SharedReviewsDto(average, reviews.size(), reviews);
     }
 }

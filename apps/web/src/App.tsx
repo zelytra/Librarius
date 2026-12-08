@@ -8,6 +8,7 @@ import { ErrorState, Loading } from './shared/ui/states';
 import { useApiAuth } from './shared/api';
 import { sessionSeen } from './shared/authToken';
 import { HomePage } from './features/home/HomePage';
+import { landingPage, legalPage } from './publicScreens';
 
 // Home is imported eagerly: it is the landing route and the `*` fallback, so making it
 // lazy would only add a round trip to the critical path. The other screens are code
@@ -84,14 +85,10 @@ const StatsPage = lazy(() =>
 // The landing page is split like the rest, and for a stronger reason: it is the one
 // screen a reader sees exactly once. Bundling it eagerly would put a marketing page in
 // the payload every returning visitor waits on, which is the opposite of the point.
-const LandingPage = lazy(() =>
-  import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })),
-);
+const LandingPage = lazy(landingPage.load);
 
 // The legal documents (#74): public, read rarely, and long.
-const LegalPage = lazy(() =>
-  import('./features/legal/LegalPage').then((m) => ({ default: m.LegalPage })),
-);
+const LegalPage = lazy(legalPage.load);
 
 /**
  * What `/` is, which depends on who is asking.

@@ -8,6 +8,13 @@ import i18n from '../../i18n';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
+// The origin the page believes it is served from (#743): jsdom's own location cannot move.
+const origin = vi.hoisted(() => ({ current: 'http://localhost:3000' }));
+vi.mock('../../shared/site/site', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../shared/site/site')>()),
+  currentOrigin: () => origin.current,
+}));
+
 const { LandingPage } = await import('./LandingPage');
 
 /**
@@ -147,5 +154,52 @@ describe('LandingPage', () => {
     expect(screen.getByText('Booknode')).toBeInTheDocument();
     expect(screen.getByText('Babelio')).toBeInTheDocument();
     expect(screen.getByText("Où tu en es, d'un coup d'œil")).toBeInTheDocument();
+  });
+});
+
+/** #743: the staging warning is for staging only — production keeps its readers' data. */
+describe('LandingPage staging warning', () => {
+  beforeEach(() => {
+    resetAuth();
+    setAuthenticated(false);
+  });
+
+  test('is shown away from production', () => {
+    renderLanding();
+    expect(screen.getByText(/environnement de test/)).toBeInTheDocument();
+  });
+
+  test('is hidden on the production origin', () => {
+    origin.current = 'https://pagivore.fr';
+    try {
+      renderLanding();
+      expect(screen.queryByText(/environnement de test/)).not.toBeInTheDocument();
+    } finally {
+      origin.current = 'http://localhost:3000';
+    }
+  });
+});
+
+/** #741: the landing page is the one a search engine should find, and says what it is. */
+describe('LandingPage metadata', () => {
+  beforeEach(() => {
+    resetAuth();
+    setAuthenticated(false);
+  });
+
+  test('is indexable, canonical on production, with its own title and description', () => {
+    renderLanding();
+    expect(document.title).toBe('Gérer sa bibliothèque de livres et de mangas, tome par tome · Pagivore');
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://pagivore.fr/welcome');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toMatch(/mangas/);
+  });
+
+  test('describes the application as a free web app in structured data', () => {
+    renderLanding();
+    const json = document.head.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}';
+    const graph = (JSON.parse(json) as { '@graph': Record<string, unknown>[] })['@graph'];
+    expect(graph.map((node) => node['@type'])).toEqual(['WebSite', 'WebApplication']);
+    expect(graph[1]).toMatchObject({ isAccessibleForFree: true, offers: { price: '0' } });
   });
 });

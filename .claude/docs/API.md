@@ -83,6 +83,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | GET | `/api/series/{id}/review` | The caller's own rating and review of the series (`SeriesReviewDto`) — 404 until they write one, see [Series](#series) |
 | PUT | `/api/series/{id}/review` | Creates or replaces it (`SeriesReviewUpsertDto`) — returns the stored `SeriesReviewDto` |
 | DELETE | `/api/series/{id}/review` | Removes it — 204, idempotent |
+| GET | `/api/series/{id}/volume-ratings` | Per volume, the average of the shared ratings the caller may see (`VolumeRatingDto[]`: `workId`, `average` to a tenth, `count`) — private ratings and authors behind a block or a private account excluded, unrated volumes absent, an unknown series `[]` (#379) |
 | GET | `/api/authors?q=` | Local author search over the shared catalog (`AuthorSummaryDto`) — see [Authors](#authors). A blank `q` returns nothing |
 | GET | `/api/authors/{id}` | An author, their bibliography and the caller's `followed` flag (`AuthorDetailDto`) — 404 on an unknown id |
 | PUT | `/api/authors/{id}/follow` | Starts following the author — 204, idempotent |

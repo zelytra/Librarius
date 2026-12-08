@@ -344,6 +344,15 @@
     "customColor": "{{label}}: custom color"
   },
   "series": {
+    "heatmap": {
+      "title": "Readers' ratings by volume",
+      "rated_one": "Volume {{number}}: {{average}} out of 5, {{count}} rating",
+      "rated_other": "Volume {{number}}: {{average}} out of 5, {{count}} ratings",
+      "unrated": "Volume {{number}}: not rated yet",
+      "low": "Liked least",
+      "high": "Liked most",
+      "none": "No rating"
+    },
     "follow": "Follow this series",
     "following": "✓ Series followed",
     "volumesOfTotal": "{{owned}} / {{total}} volumes",
@@ -1567,6 +1576,11 @@
     "clearedAll": "Every notification is deleted."
   },
   "legal": {
+    "meta": {
+      "terms": "The terms of service of Pagivore, the personal book and manga library.",
+      "privacy": "How Pagivore handles your data: what is collected, why, for how long, and your rights.",
+      "notice": "Pagivore's legal notice: publisher of the site, hosting and contact."
+    },
     "nav": "Legal information",
     "terms": "Terms of service",
     "privacy": "Privacy",

@@ -72,12 +72,39 @@ What a browser keeps, so it does not ask the server again for what cannot have c
 
 | What | Where | Policy |
 |---|---|---|
-| Hashed bundles (`/assets/*`) | nginx (`apps/web/nginx.conf`) | `public, max-age=31536000, immutable` — a new build has new names |
-| `index.html`, `sw.js` | nginx | `no-cache`: they decide when a new version is picked up |
-| Root icons and manifest | nginx | `public, max-age=86400` |
+| Hashed bundles (`/assets/*`) | nginx (`apps/web/site.conf`, included by the image's and the chart's server blocks, #739) | `public, max-age=31536000, immutable` — a new build has new names |
+| Documents (`index.html`, the pre-rendered pages), `sw.js` | nginx | `no-cache`: they decide when a new version is picked up |
+| Root icons, manifest, `robots.txt`, `sitemap.xml` | nginx | `public, max-age=86400` |
 | App shell, fonts, icons | service worker precache (Workbox, `vite.config.ts`) | refreshed with each build |
 | Book covers (any image) | service worker runtime cache `covers` | cache-first, 400 entries, 30 days, purged on quota errors; cross-origin opaque responses accepted |
 | API responses | TanStack Query in memory | per query key; mutations invalidate what they change |
+
+Everything text is gzipped by the same snippet (level 6): nothing in front of nginx compresses.
+
+## Search engines and link previews
+
+The public pages — `/welcome` and `/legal/terms|privacy|notice`, listed once in
+`apps/web/src/publicPages.ts` — are what search engines index; every other route is a
+member's own library.
+
+- **Pre-rendering** (#742): `pnpm build` runs `scripts/prerender.mjs` after `vite build`. It
+  bundles `src/prerender.tsx` for Node, renders each public page with React's
+  `react-dom/static` inside a jsdom window, in French, and writes `dist/welcome.html` and
+  `dist/legal/<doc>.html` (the shell with the page's markup and its own head) plus
+  `dist/sitemap.xml`. nginx serves them through `try_files $uri $uri.html /index.html`. The
+  build fails if a page renders without its `<h1>`.
+- **Hydration**: `main.tsx` hydrates a pre-rendered page instead of re-rendering it, once the
+  page's screen (`src/publicScreens.ts`) and the legal text are loaded, so the first render
+  matches. A reader whose language is not French gets a fresh render instead.
+- **Metadata** (#741): `usePageMeta` (`src/shared/site/pageMeta.ts`) writes the title,
+  description, `robots`, canonical link, Open Graph tags and JSON-LD; the pre-render writes
+  the same head from the same function. Canonical URLs always name `https://pagivore.fr`
+  (`src/shared/site/site.ts`). The shell's screens set a title and `noindex`.
+- **Crawl control** (#740): `public/robots.txt` allows the public pages and disallows the
+  application's routes. With `web.indexable: false` — every instance but production — the
+  chart answers its own `robots.txt` (`Disallow: /`) and adds `X-Robots-Tag: noindex` to
+  every response through `/etc/nginx/snippets/environment-headers.conf`.
+- **Share card**: `public/og-image.png`, 1200×630, kept out of the service worker's precache.
 
 The cover component tracks which URL has loaded rather than resetting its state in an
 effect: an image served from the cache can be complete before React attaches its `load`

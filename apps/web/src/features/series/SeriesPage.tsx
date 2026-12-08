@@ -35,6 +35,7 @@ import { ReportButton } from '../report/ReportButton';
 import { CatalogEditButton } from '../catalogEdit/CatalogEditButton';
 import { missingVolumes, runLength, volumeState, type VolumeState } from './series';
 import { ReadersReviews } from '../reviews/ReadersReviews';
+import { VolumeHeatmap } from './VolumeHeatmap';
 import { SeriesCategory } from './SeriesCategory';
 import { useSelection } from '../../shared/selection/useSelection';
 import { Selectable } from '../../shared/selection/Selectable';
@@ -345,6 +346,9 @@ function SeriesContent({ id }: { id: string }) {
           <h3 className={styles.sectionTitle}>{t('series.volumesTitle')}</h3>
           {owned > 0 && <SelectButton selection={selection} />}
         </div>
+
+        {/* The readers' rating of each volume, over the grid it maps (#379). */}
+        {series.id && <VolumeHeatmap seriesId={series.id} volumes={volumes} />}
 
 
         {volumes.length === 0 ? (

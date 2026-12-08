@@ -101,5 +101,9 @@
     "step2": "Ouvre ta bibliothèque Booknode ou Babelio et clique dessus.",
     "step3": "Importe le fichier obtenu : tes livres sont là, rangés par série."
   },
-  "footer": "{{name}} · ta bibliothèque, tome par tome"
+  "footer": "{{name}} · ta bibliothèque, tome par tome",
+  "meta": {
+    "title": "Gérer sa bibliothèque de livres et de mangas, tome par tome",
+    "description": "Application gratuite pour gérer ta collection de livres et de mangas : séries tome par tome, suivi de lecture, liste de souhaits, statistiques, import Booknode et Babelio."
+  }
 }

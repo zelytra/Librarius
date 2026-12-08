@@ -27,8 +27,9 @@ export default defineConfig({
         // The WebAssembly barcode decoder's loader (#436) is only fetched by a browser with no
         // BarcodeDetector of its own, on the scan screen: precaching it would make every
         // visitor download it for a fallback most never use. Its decoder comes from a CDN, so
-        // it could not scan offline anyway.
-        globIgnores: ['**/ponyfill-*.js'],
+        // it could not scan offline anyway. The share image (#741) is read by link previews,
+        // never by the application.
+        globIgnores: ['**/ponyfill-*.js', 'og-image.png'],
         // Covers (#402): an image never changes at its URL, so it is served from the cache
         // once fetched instead of asking Open Library (or any provider) again on every
         // screen. Cross-origin `<img>` responses are opaque — status 0 — hence the status

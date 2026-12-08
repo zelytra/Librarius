@@ -404,3 +404,24 @@ describe('SeriesPage — upcoming releases', () => {
     expect(screen.queryByRole('form', { name: 'Annoncer une sortie en France' })).not.toBeInTheDocument();
   });
 });
+
+/** #379: the heatmap sits over the volume grid, keyed on each volume's work. */
+describe('SeriesPage volume heatmap', () => {
+  beforeEach(() => {
+    resetAuth();
+    setAuthenticated(true);
+  });
+
+  test('maps the readers’ ratings onto the run', async () => {
+    const volumes = seriesVolumes({ total: 3, owned: [1, 2, 3] }).map((v) => ({ ...v, workId: `work-${v.volumeNumber}` }));
+    seriesDetailReturns(seriesDetail({ volumes, totalVolumes: 3 }));
+    server.use(http.get('*/api/series/:id/volume-ratings', () =>
+      HttpResponse.json([{ workId: 'work-2', average: 3, count: 4 }])));
+    renderSeries();
+
+    const heatmap = await screen.findByRole('list', { name: 'Notes des lecteurs par tome' });
+    expect(within(heatmap).getAllByRole('listitem')[1]).toHaveTextContent('Tome 2 : 3 sur 5, 4 notes');
+    expect(within(heatmap).getAllByRole('listitem')[0]).toHaveTextContent('Tome 1 : pas encore noté');
+  });
+});
+

@@ -101,5 +101,9 @@
     "step2": "Open your Booknode or Babelio library and click it.",
     "step3": "Import the file it gives you: your books are there, shelved by series."
   },
-  "footer": "{{name}} · your library, volume by volume"
+  "footer": "{{name}} · your library, volume by volume",
+  "meta": {
+    "title": "Manage your book and manga library, volume by volume",
+    "description": "A free app to manage your book and manga collection: series volume by volume, reading tracking, wishlist, statistics, import from Booknode and Babelio."
+  }
 }

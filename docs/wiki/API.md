@@ -54,7 +54,9 @@ A rating or review is private unless its author ticks "share". A shared one is l
 `VisibilityGate.canView` lets through: never anyone with a block in either direction between
 them, otherwise everyone when the author's account is public, otherwise readers who follow
 the author mutually. The average is computed over those visible ratings only, so it never
-leaks a private one.
+leaks a private one. `GET /api/series/{id}/volume-ratings` applies the same rule per volume:
+the average shared rating of each work of the series, for the heatmap the Series screen draws
+over its volume grid (#379).
 
 ## Quotas
 

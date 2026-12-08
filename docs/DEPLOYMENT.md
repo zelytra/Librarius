@@ -409,7 +409,12 @@ What the chart enforces, and `.github/workflows/chart.yml` checks on the rendere
   on `librarius-web`, a lockout after ten failed passwords, a ten-character password policy
   excluding the username and the e-mail, rotated refresh tokens usable twice at most, thirty days of login and
   admin events. E-mail verification waits for an SMTP server.
-- **Headers** (#580): `apps/web/security-headers.conf`, included by both nginx server blocks.
+- **Headers** (#580): `apps/web/security-headers.conf`, included by both nginx server blocks,
+  as is `apps/web/site.conf` — compression, caching and the pre-rendered pages (#739).
+- **Indexing** (#740, `web.indexable`, **off by default**, on in `values-production.yaml`):
+  off, the instance answers `robots.txt` with `Disallow: /` and every response carries
+  `X-Robots-Tag: noindex, nofollow`, so staging never competes with production in search
+  results.
 - **Cover proxy rate limit** (#588, `ingress.coverRateLimit`, **off by default**): see below.
 
 #### Cover proxy rate limit

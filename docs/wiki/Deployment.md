@@ -33,6 +33,10 @@ with it.
   manifests; the admin console is reached with `kubectl port-forward`.
   The anonymous cover proxy can be rate-limited per client address
   (`ingress.coverRateLimit`, off until the cluster is checked to keep that address — #588).
+- Only production is indexed by search engines (#740): `web.indexable` is on in
+  `values-production.yaml` alone; any other instance answers `robots.txt` with `Disallow: /`
+  and `X-Robots-Tag: noindex`. The web image compresses and caches through
+  `apps/web/site.conf`, which the chart's server block includes (#739).
 
 ## For the rest
 

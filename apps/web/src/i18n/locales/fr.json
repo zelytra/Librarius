@@ -344,6 +344,15 @@
     "customColor": "{{label}} : couleur personnalisée"
   },
   "series": {
+    "heatmap": {
+      "title": "Notes des lecteurs par tome",
+      "rated_one": "Tome {{number}} : {{average}} sur 5, {{count}} note",
+      "rated_other": "Tome {{number}} : {{average}} sur 5, {{count}} notes",
+      "unrated": "Tome {{number}} : pas encore noté",
+      "low": "Moins aimé",
+      "high": "Plus aimé",
+      "none": "Pas de note"
+    },
     "follow": "Suivre cette série",
     "following": "✓ Série suivie",
     "volumesOfTotal": "{{owned}} / {{total}} tomes",
@@ -1567,6 +1576,11 @@
     "clearedAll": "Toutes les notifications sont supprimées."
   },
   "legal": {
+    "meta": {
+      "terms": "Les conditions d’utilisation de Pagivore, la bibliothèque personnelle de livres et de mangas.",
+      "privacy": "Comment Pagivore traite tes données : ce qui est collecté, pourquoi, combien de temps, et tes droits.",
+      "notice": "Les mentions légales de Pagivore : éditeur du site, hébergement et contact."
+    },
     "nav": "Informations légales",
     "terms": "Conditions d’utilisation",
     "privacy": "Confidentialité",

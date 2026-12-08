@@ -27,23 +27,22 @@
     />
     <title>Pagivore</title>
     <!--
-      Sharing metadata (#80). Static and French, deliberately: a crawler or a chat client
-      unfurling a link does not run the JavaScript that switches the interface, so what it
-      reads is whatever ships in this file — which is also why `lang` and the title above
-      are French, the locale the copy is authored in.
+      Sharing and search metadata (#80, #741). Static and French, deliberately: a crawler or a
+      chat client unfurling a link does not run the JavaScript, so what it reads is whatever
+      ships in this file — or, for the public pages, in the copy of it the build pre-renders
+      (scripts/prerender.mjs, #742), whose head src/shared/site/pageMeta.ts rewrites per page.
 
-      The URLs are absolute because Open Graph requires it, and they name the only public
-      address this application has: `librarius.zelytra.fr` is staging. They move the day
-      production opens — https://github.com/zelytra/Librarius/issues/103.
+      Every URL names production, https://pagivore.fr, whichever host serves the file:
+      staging is kept out of the index (#740), so it never competes for the address. This
+      shell itself is served for every screen of the application, which is a member's own
+      and disallowed in robots.txt — hence no canonical link here.
 
-      og:image reuses the 512×512 PWA icon rather than shipping a 1200×630 render of its
-      own: a raster that size would cost more than every remaining byte of the whole-build
-      budget (see scripts/check-bundle-size.mjs), and this file is already built,
-      precached and served. Square, hence `summary` rather than `summary_large_image`.
+      og:image is a 1200×630 card, out of the service worker's precache (vite.config.ts): link
+      previews read it, the application never does.
     -->
     <meta
       name="description"
-      content="Bibliothèque personnelle de livres et de mangas : ce que tu possèdes jusqu'au tome et à l'édition, où tu en es dans tes lectures, et ce qui sort ensuite dans les séries que tu suis."
+      content="Application gratuite pour gérer ta collection de livres et de mangas : séries tome par tome, suivi de lecture, liste de souhaits, statistiques, import Booknode et Babelio."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Pagivore" />
@@ -51,11 +50,14 @@
     <meta property="og:title" content="Pagivore — ta bibliothèque, tome par tome" />
     <meta
       property="og:description"
-      content="Bibliothèque personnelle de livres et de mangas : ce que tu possèdes jusqu'au tome et à l'édition, où tu en es dans tes lectures, et ce qui sort ensuite dans les séries que tu suis."
+      content="Application gratuite pour gérer ta collection de livres et de mangas : séries tome par tome, suivi de lecture, liste de souhaits, statistiques, import Booknode et Babelio."
     />
-    <meta property="og:url" content="https://librarius.zelytra.fr/welcome" />
-    <meta property="og:image" content="https://librarius.zelytra.fr/pwa-512x512.png" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:url" content="https://pagivore.fr/welcome" />
+    <meta property="og:image" content="https://pagivore.fr/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pagivore — ta bibliothèque de livres et de mangas, tome par tome." />
+    <meta name="twitter:card" content="summary_large_image" />
     <!--
       The stored theme, applied before the first paint: a file, not an inline script, so the
       Content-Security-Policy can allow the app's own scripts only (#580).

@@ -108,6 +108,22 @@ helm template librarius "$REPO/infra/helm/librarius" \
   --set keycloak.heapOpts='-Xmx384m' >"$WORK/heap.yaml"
 check "keycloak.heapOpts reaches JAVA_OPTS_KC_HEAP" "$(yq -N -r "$heap" "$WORK/heap.yaml")" "-Xmx384m"
 
+echo "Web server and indexing (#739, #740)"
+webconf='select(.kind == "ConfigMap" and .metadata.name == "librarius-web-nginx") | .data["default.conf"]'
+check "the chart's server block includes the image's compression and caching rules" \
+  "$(yq -N -r "$webconf" "$r" | grep -c 'include /etc/nginx/snippets/site.conf;' || true)" "1"
+check "staging by default: robots.txt disallows everything" \
+  "$(yq -N -r "$webconf" "$r" | grep -c 'location = /robots.txt' || true)" "1"
+check "staging by default: every response carries X-Robots-Tag noindex" \
+  "$(yq -N -r 'select(.kind == "ConfigMap" and .metadata.name == "librarius-web-nginx") | .data["environment-headers.conf"]' "$r" | grep -c 'X-Robots-Tag "noindex' || true)" "1"
+helm template librarius "$REPO/infra/helm/librarius" -f "$REPO/infra/helm/librarius/values-production.yaml" \
+  --set postgres.existingSecret=check --set keycloak.existingSecret=check \
+  --set backup.existingSecret=check >"$WORK/production.yaml"
+check "production: the image's robots.txt is served" \
+  "$(yq -N -r "$webconf" "$WORK/production.yaml" | grep -c 'location = /robots.txt' || true)" "0"
+check "production: no noindex header" \
+  "$(yq -N -r 'select(.kind == "ConfigMap" and .metadata.name == "librarius-web-nginx") | .data["environment-headers.conf"]' "$WORK/production.yaml")" "null"
+
 echo
 if [ "$failures" -eq 0 ]; then
   echo "Chart security OK."

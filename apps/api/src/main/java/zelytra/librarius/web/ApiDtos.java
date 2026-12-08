@@ -602,6 +602,16 @@ public final class ApiDtos {
     }
 
     /**
+     * The average shared rating of one volume of a series (#379), over the ratings the caller
+     * may see, rounded to a tenth.
+     *
+     * @param workId  the volume's work, as {@link SeriesVolumeDto#workId()} names it
+     * @param count   how many ratings the average is made of
+     */
+    public record VolumeRatingDto(UUID workId, double average, long count) {
+    }
+
+    /**
      * The counters the Home and Stats screens are built on.
      *
      * @param abandoned   titles given up on. A counter of its own rather than a share of one
