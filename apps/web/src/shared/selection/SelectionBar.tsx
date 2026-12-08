@@ -88,7 +88,7 @@ export function SelectionBar({ selection }: { selection: Selection }) {
       {!open && !filing && (
       <div className={styles.bar} data-selection-bar role="region" aria-label={t('selection.title')}>
         <span className={styles.count}>{t('selection.count', { count })}</span>
-        <Button variant="secondary" size="compact" onClick={selection.stop}>
+        <Button variant="secondary" size="compact" className={styles.cancel} onClick={selection.stop}>
           {t('selection.cancel')}
         </Button>
         {/* Every selected title's reading sheet, one per page (#551). */}
@@ -130,7 +130,24 @@ export function SelectionBar({ selection }: { selection: Selection }) {
         </Suspense>
       )}
       {open && (
-        <Modal title={t('selection.sheetTitle', { count })} onClose={close} description={t('selection.sheetHint')}>
+        <Modal
+          title={t('selection.sheetTitle', { count })}
+          onClose={close}
+          description={t('selection.sheetHint')}
+          // The apply button stays in reach outside the scrolling sheet (#747).
+          footer={
+            <div className={styles.footer}>
+              <span className={styles.pending}>{t('selection.pending', { count: pending })}</span>
+              <Button
+                variant="primary"
+                disabled={isPending || pending === 0}
+                onClick={() => mutate({ data: bulkRequest(selection.selected, draft) })}
+              >
+                {t('selection.apply')}
+              </Button>
+            </div>
+          }
+        >
           <div className={styles.sheet}>
             <StatusPicker
               status={draft.status}
@@ -194,16 +211,6 @@ export function SelectionBar({ selection }: { selection: Selection }) {
                 }
               >
                 {t(confirmRemove ? 'selection.removeConfirm' : 'selection.remove', { count })}
-              </Button>
-            </div>
-            <div className={styles.footer}>
-              <span className={styles.pending}>{t('selection.pending', { count: pending })}</span>
-              <Button
-                variant="primary"
-                disabled={isPending || pending === 0}
-                onClick={() => mutate({ data: bulkRequest(selection.selected, draft) })}
-              >
-                {t('selection.apply')}
               </Button>
             </div>
           </div>

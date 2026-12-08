@@ -360,3 +360,9 @@
   font-weight: 600;
   text-decoration: none;
 }
+
+/* #745: « Voir plus » under the breakdown's bars, aligned with their labels. */
+.more {
+  align-self: flex-start;
+  min-height: 44px;
+}

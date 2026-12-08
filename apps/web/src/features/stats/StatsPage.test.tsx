@@ -52,6 +52,35 @@ describe('StatsPage', () => {
     expect(screen.getByText('Argent')).toBeInTheDocument();
   });
 
+  /** #745: six authors at first, the rest of the top one tap away, and folded back. */
+  test('shows six authors, then the rest of the top behind « Voir plus »', async () => {
+    const authors = Array.from({ length: 9 }, (_, i) => ({ label: `Auteur ${i + 1}`, count: 20 - i }));
+    breakdownReturns({ books: 120, byAuthor: authors, byPublisher: [], byLanguage: [], byRank: [] });
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByText('Auteur 6')).toBeInTheDocument();
+    expect(screen.queryByText('Auteur 7')).not.toBeInTheDocument();
+
+    const more = screen.getByRole('button', { name: 'Voir plus (3)' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(more);
+    expect(screen.getByText('Auteur 9')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voir moins' }));
+    expect(screen.queryByText('Auteur 7')).not.toBeInTheDocument();
+  });
+
+  /** #745: no button when the whole top already fits. */
+  test('offers no « Voir plus » when six labels or fewer come back', async () => {
+    breakdownReturns({
+      books: 3, byAuthor: [{ label: 'Seule autrice', count: 3 }], byPublisher: [], byLanguage: [], byRank: [],
+    });
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByText('Seule autrice')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Voir plus/ })).not.toBeInTheDocument();
+  });
+
   /** #418: titles per month, a figure as soon as one title is finished. */
   test('gives the pace in titles per month', async () => {
     timelineReturns(timeline({ points: [{ period: `${YEAR}-02`, books: 6, pages: 900 }], books: 6, booksPerMonth: 1.5 }));

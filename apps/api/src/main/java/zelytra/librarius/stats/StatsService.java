@@ -42,6 +42,12 @@ public class StatsService {
     /** Number of labels kept in each timeline breakdown. */
     private static final int TOP_LABELS = 6;
 
+    /**
+     * Number of authors and publishers kept (#745): a reader has many more of those than of
+     * languages, and six hid most of them. The screen shows six and folds the rest.
+     */
+    private static final int TOP_PEOPLE = 20;
+
     @Inject
     LibraryItemRepository library;
 
@@ -130,8 +136,8 @@ public class StatsService {
      */
     public BreakdownDto breakdownAllTime(String userId) {
         return new BreakdownDto(library.countByStatus(userId, zelytra.librarius.domain.LibraryStatus.READ),
-                allTime(userId, Breakdown.AUTHOR, TOP_LABELS),
-                allTime(userId, Breakdown.PUBLISHER, TOP_LABELS),
+                allTime(userId, Breakdown.AUTHOR, TOP_PEOPLE),
+                allTime(userId, Breakdown.PUBLISHER, TOP_PEOPLE),
                 allTime(userId, Breakdown.LANGUAGE, TOP_LABELS),
                 allTime(userId, Breakdown.RANK, Integer.MAX_VALUE));
     }
@@ -145,7 +151,11 @@ public class StatsService {
     private List<BreakdownCountDto> breakdown(String userId, LocalDate from, LocalDate to,
             Breakdown dimension) {
         // Every rank in use, as in the all-time breakdown: a top few hid the smaller shelves.
-        int limit = dimension == Breakdown.RANK ? Integer.MAX_VALUE : TOP_LABELS;
+        int limit = switch (dimension) {
+            case RANK -> Integer.MAX_VALUE;
+            case AUTHOR, PUBLISHER -> TOP_PEOPLE;
+            default -> TOP_LABELS;
+        };
         return progresses.breakdown(userId, from, to, dimension, limit).stream()
                 .map(BreakdownCountDto::of)
                 .toList();

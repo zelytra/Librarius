@@ -57,3 +57,28 @@
   flex-direction: column;
   gap: 12px;
 }
+
+/* #747: a dialog with a footer scrolls its body only. The footer is the panel's last flex
+   child, never scrolled away nor laid over the content: on the panel's own background, above
+   the panel's bottom padding — which already clears the gesture bar. */
+.withFooter {
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Room for the focus rings of the fields at the edge of the scrolling area. */
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+.footer {
+  flex: 0 0 auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

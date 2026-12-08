@@ -34,6 +34,8 @@
     "cumulativeLegend": "Each curve is one kind's running total; the dotted line is the steady pace that reaches its goal on 31 December.",
     "breakdownTitle": "What you have read",
     "noBreakdown": "No data for this period yet.",
+    "showMore": "Show more ({{count}})",
+    "showLess": "Show less",
     "breakdowns": {
       "byAuthor": "Authors",
       "byPublisher": "Publishers",

@@ -9,6 +9,11 @@ interface ModalProps {
   children: ReactNode;
   /** Shown under the title. */
   description?: ReactNode;
+  /**
+   * The dialog's main action, pinned under the content (#747): outside the area that scrolls,
+   * so it stays in reach above the navigation however long the content is.
+   */
+  footer?: ReactNode;
 }
 
 /**
@@ -16,7 +21,7 @@ interface ModalProps {
  * past the tablet width. Escape, the close button and a click on the scrim all close it; the
  * focus moves into it on opening and the page behind it stops scrolling while it is open.
  */
-export function Modal({ title, onClose, children, description }: ModalProps) {
+export function Modal({ title, onClose, children, description, footer }: ModalProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -38,6 +43,21 @@ export function Modal({ title, onClose, children, description }: ModalProps) {
     };
   }, []);
 
+  const content = (
+    <>
+      <div className={styles.head}>
+        <h2 id={headingId} className={styles.title}>
+          {title}
+        </h2>
+        <button type="button" onClick={onClose} aria-label={t('common.close')} className={styles.close}>
+          <Icon name="close" size={20} color="var(--ink-soft)" />
+        </button>
+      </div>
+      {description && <div className={styles.description}>{description}</div>}
+      <div className={styles.body}>{children}</div>
+    </>
+  );
+
   return (
     <div className={styles.scrim} onClick={onClose}>
       <div
@@ -46,19 +66,17 @@ export function Modal({ title, onClose, children, description }: ModalProps) {
         aria-modal="true"
         aria-labelledby={headingId}
         tabIndex={-1}
-        className={styles.panel}
+        className={footer ? `${styles.panel} ${styles.withFooter}` : styles.panel}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={styles.head}>
-          <h2 id={headingId} className={styles.title}>
-            {title}
-          </h2>
-          <button type="button" onClick={onClose} aria-label={t('common.close')} className={styles.close}>
-            <Icon name="close" size={20} color="var(--ink-soft)" />
-          </button>
-        </div>
-        {description && <div className={styles.description}>{description}</div>}
-        <div className={styles.body}>{children}</div>
+        {footer ? (
+          <>
+            <div className={styles.scroll}>{content}</div>
+            <div className={styles.footer}>{footer}</div>
+          </>
+        ) : (
+          content
+        )}
       </div>
     </div>
   );
