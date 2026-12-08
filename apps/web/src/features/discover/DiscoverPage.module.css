@@ -36,7 +36,15 @@
   flex-shrink: 0;
   /* The field's own height, so the two read as one control row. */
   min-height: 46px;
+  min-width: 46px;
+  padding-inline: var(--scan-button-pad-x);
   border-radius: var(--radius-field);
+}
+
+/* Hidden on a phone, where the button is its icon alone (#733) — see the
+   `--scan-label-display` token. */
+.scanLabel {
+  display: var(--scan-label-display);
 }
 
 .searchBar {

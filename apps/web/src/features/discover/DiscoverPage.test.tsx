@@ -569,4 +569,18 @@ describe('DiscoverPage', () => {
     expect(within(search).getByLabelText('Titre, auteur ou ISBN…')).toBeInTheDocument();
     expect(within(search).getByRole('button', { name: 'Scanner' })).toBeInTheDocument();
   });
+
+  /**
+   * #733: on a phone the scan button is its icon alone, so the search bar gets the room. The
+   * label is set apart to be hidden there, and the button keeps its name without it.
+   */
+  test('keeps the scan button named when its label is hidden on a phone', async () => {
+    renderWithProviders(<DiscoverPage />);
+
+    const scan = within(await screen.findByRole('search')).getByRole('button', { name: 'Scanner' });
+    expect(scan).toHaveAttribute('aria-label', 'Scanner');
+    const label = within(scan).getByText('Scanner');
+    expect(label).not.toBe(scan);
+    expect(label.className).toMatch(/scanLabel/);
+  });
 });

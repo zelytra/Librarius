@@ -247,9 +247,17 @@ function DiscoverContent() {
               <Icon name="arrow_forward" size={20} color="var(--accent-deep)" />
             </button>
           </div>
-          <Button type="button" variant="primary" className={styles.scanButton} onClick={() => navigate('/scan')}>
+          {/* Its icon alone on a phone (#733), so the bar keeps the room: named by aria-label,
+              which stays the label it shows from tablet width up. */}
+          <Button
+            type="button"
+            variant="primary"
+            className={styles.scanButton}
+            aria-label={t('discover.scanShort')}
+            onClick={() => navigate('/scan')}
+          >
             <Icon name="barcode_scanner" size={22} color="var(--on-accent-fill)" />
-            {t('discover.scanShort')}
+            <span className={styles.scanLabel}>{t('discover.scanShort')}</span>
           </Button>
           </div>
 

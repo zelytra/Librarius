@@ -384,6 +384,10 @@
      responsive blocks at the end of the file are the only place that knows a
      viewport width. */
   --screen-pad-x: 22px;
+  /* The scan button beside the book search (#733): its icon alone on a phone, so the
+     search bar keeps the room; its label from tablet width up. */
+  --scan-label-display: none;
+  --scan-button-pad-x: 0;
   /* The metals of an achievement's tiers (#287): fixed, a medal is bronze in every theme. */
   --metal-bronze: #a86b3c;
   --metal-silver: #8e959c;
@@ -565,6 +569,8 @@
 @media (min-width: 600px) {
   :root {
     --screen-pad-x: 28px;
+    --scan-label-display: inline;
+    --scan-button-pad-x: 18px;
 
     /* The frame stops being a card and becomes the window. */
     --app-max-width: none;
