@@ -1330,6 +1330,12 @@ export interface ValueDto {
   byKind?: KindValueDto[];
 }
 
+export interface VolumeRatingDto {
+  workId?: Uuid;
+  average?: number;
+  count?: number;
+}
+
 export interface WishlistAcquireDto {
   status?: LibraryStatus;
   rating?: number;
@@ -10389,6 +10395,107 @@ export function useGetApiSeriesIdReviews<TData = Awaited<ReturnType<typeof getAp
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetApiSeriesIdReviewsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetApiSeriesIdVolumeRatingsUrl = (id: Uuid,) => {
+
+
+
+
+  return `/api/series/${id}/volume-ratings`
+}
+
+/**
+ * @summary Volume Ratings
+ */
+export const getApiSeriesIdVolumeRatings = async (id: Uuid, options?: Parameters<typeof apiClient>[1]): Promise<VolumeRatingDto[]> => {
+
+  return apiClient<VolumeRatingDto[]>(getGetApiSeriesIdVolumeRatingsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApiSeriesIdVolumeRatingsQueryKey = (id: Uuid,) => {
+    return [
+    `/api/series/${id}/volume-ratings`
+    ] as const;
+    }
+
+
+export const getGetApiSeriesIdVolumeRatingsQueryOptions = <TData = Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError = void>(id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiSeriesIdVolumeRatingsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>> = () => getApiSeriesIdVolumeRatings(id, requestOptions);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiSeriesIdVolumeRatingsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>>
+export type GetApiSeriesIdVolumeRatingsQueryError = void
+
+
+/** @summary Volume Ratings */
+export function useGetApiSeriesIdVolumeRatings<TData = Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError = void>(
+ id: Uuid, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Volume Ratings */
+export function useGetApiSeriesIdVolumeRatings<TData = Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError = void>(
+ id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Volume Ratings */
+export function useGetApiSeriesIdVolumeRatings<TData = Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError = void>(
+ id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Volume Ratings */
+export function useGetApiSeriesIdVolumeRatings<TData = Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError = void>(
+ id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiSeriesIdVolumeRatings>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiSeriesIdVolumeRatingsQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

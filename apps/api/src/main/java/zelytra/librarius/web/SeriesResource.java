@@ -133,6 +133,18 @@ public class SeriesResource {
         return sharedReviews.ofSeries(currentUser.id(), id);
     }
 
+    /**
+     * The average shared rating of each volume (#379), for the heatmap over the volume grid:
+     * gated like {@link #reviews}, per author. Volumes nobody visible rated are absent; an
+     * unknown series answers an empty list, as one nobody rated does.
+     */
+    @GET
+    @Path("/{id}/volume-ratings")
+    public java.util.List<ApiDtos.VolumeRatingDto> volumeRatings(@PathParam("id") UUID id) {
+        currentUser.require();
+        return sharedReviews.ofSeriesVolumes(currentUser.id(), id);
+    }
+
     /** Deletes the caller's own review of the series. Idempotent. */
     @DELETE
     @Path("/{id}/review")
