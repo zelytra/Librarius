@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { useShellPageMeta } from './useShellPageMeta';
 import { BottomNav } from './BottomNav';
 import { SideNav } from './SideNav';
 import { useProfileLanguage } from './useProfileLanguage';
@@ -39,6 +40,8 @@ export function AppShell() {
   useProfileLanguage();
   useProfilePreferences();
   usePushNotifications();
+  // The tab title of each screen, and none of them in search results (#741).
+  useShellPageMeta();
   // Exactly one navigation is mounted: the bar is replaced past --bp-tablet, not stacked
   // with the column or hidden by CSS while still in the accessibility tree.
   const wide = useViewportAtLeast('tablet');

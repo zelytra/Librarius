@@ -7,6 +7,8 @@ import { Icon } from '../../shared/ui/Icon';
 import { Cover } from '../../shared/ui/Cover';
 import { LegalLinks } from '../legal/LegalLinks';
 import { currentOrigin, isProductionOrigin } from '../../shared/site/site';
+import { usePageMeta } from '../../shared/site/pageMeta';
+import { landingStructuredData } from './structuredData';
 import styles from './LandingPage.module.css';
 import i18n from 'i18next';
 import fr from './landing.fr.json';
@@ -173,6 +175,16 @@ export function LandingPage() {
   const { authed } = useApiAuth();
   const { signIn, pending, failed } = useSignIn();
   const testInstance = useTestInstance();
+  usePageMeta({
+    title: t('landing:meta.title'),
+    description: t('landing:meta.description'),
+    path: '/welcome',
+    index: true,
+    structuredData: landingStructuredData(
+      t('landing:meta.description'),
+      FEATURES.map(({ key }) => t(`landing:features.${key}`)),
+    ),
+  });
 
   // A reader who already has a library has no use for the pitch: they are sent to it
   // instead. `replace`, so the back button leaves the site rather than bouncing between

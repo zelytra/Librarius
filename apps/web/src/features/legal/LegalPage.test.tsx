@@ -65,4 +65,14 @@ describe('legal pages', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('button', { name: 'Retour' })).toBeInTheDocument();
   });
+
+  /** #741: each document is a public page of its own, named after its title. */
+  test('is indexable under its own canonical address and title', async () => {
+    setAuthenticated(false);
+    renderLegal('privacy');
+    await screen.findByRole('heading', { level: 1, name: 'Politique de confidentialité' });
+    expect(document.title).toBe('Politique de confidentialité · Pagivore');
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://pagivore.fr/legal/privacy');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+  });
 });

@@ -1,0 +1,32 @@
+# Pagivore — https://pagivore.fr (#740). Staging answers its own robots.txt, which disallows
+# everything (infra/helm/librarius/templates/web.yaml).
+#
+# The public pages are crawled; the screens of the application are a member's own library
+# and only show a sign-in prompt to a crawler, so they are left out.
+User-agent: *
+Allow: /$
+Allow: /welcome
+Allow: /legal/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /collection
+Disallow: /categories
+Disallow: /discover
+Disallow: /catalog/
+Disallow: /to-read
+Disallow: /wishlist
+Disallow: /stats
+Disallow: /achievements
+Disallow: /scan
+Disallow: /people
+Disallow: /notifications
+Disallow: /feed/
+Disallow: /detail/
+Disallow: /series/
+Disallow: /authors/
+Disallow: /settings
+Disallow: /admin
+Disallow: /sheet
+Disallow: /sheets
+
+Sitemap: https://pagivore.fr/sitemap.xml

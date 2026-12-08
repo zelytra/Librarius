@@ -24,6 +24,8 @@ ingress:
   tlsSecretName: pagivore-fr-tls
 
 web:
+  # The one instance search engines index (#740): the image's robots.txt and sitemap apply.
+  indexable: true
   # The web bundle bakes the OIDC authority at build time, so production runs its own
   # web build (VITE_OIDC_AUTHORITY=https://pagivore.fr/auth/realms/librarius).
   image:

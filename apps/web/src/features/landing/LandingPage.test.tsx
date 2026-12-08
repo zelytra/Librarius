@@ -179,3 +179,27 @@ describe('LandingPage staging warning', () => {
     }
   });
 });
+
+/** #741: the landing page is the one a search engine should find, and says what it is. */
+describe('LandingPage metadata', () => {
+  beforeEach(() => {
+    resetAuth();
+    setAuthenticated(false);
+  });
+
+  test('is indexable, canonical on production, with its own title and description', () => {
+    renderLanding();
+    expect(document.title).toBe('Gérer sa bibliothèque de livres et de mangas, tome par tome · Pagivore');
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://pagivore.fr/welcome');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toMatch(/mangas/);
+  });
+
+  test('describes the application as a free web app in structured data', () => {
+    renderLanding();
+    const json = document.head.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}';
+    const graph = (JSON.parse(json) as { '@graph': Record<string, unknown>[] })['@graph'];
+    expect(graph.map((node) => node['@type'])).toEqual(['WebSite', 'WebApplication']);
+    expect(graph[1]).toMatchObject({ isAccessibleForFree: true, offers: { price: '0' } });
+  });
+});

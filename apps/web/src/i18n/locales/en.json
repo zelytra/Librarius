@@ -1567,6 +1567,11 @@
     "clearedAll": "Every notification is deleted."
   },
   "legal": {
+    "meta": {
+      "terms": "The terms of service of Pagivore, the personal book and manga library.",
+      "privacy": "How Pagivore handles your data: what is collected, why, for how long, and your rights.",
+      "notice": "Pagivore's legal notice: publisher of the site, hosting and contact."
+    },
     "nav": "Legal information",
     "terms": "Terms of service",
     "privacy": "Privacy",

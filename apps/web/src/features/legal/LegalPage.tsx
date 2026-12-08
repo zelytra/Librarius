@@ -7,6 +7,7 @@ import { ErrorState, Loading } from '../../shared/ui/states';
 import { LEGAL_CONTENT, LEGAL_DOCS, type LegalDoc } from './content';
 import { LegalLinks } from './LegalLinks';
 import styles from './Legal.module.css';
+import { usePageMeta } from '../../shared/site/pageMeta';
 
 const isDoc = (value: string | undefined): value is LegalDoc => LEGAL_DOCS.some((doc) => doc === value);
 
@@ -25,6 +26,14 @@ export function LegalPage() {
     queryKey: ['legal', language],
     queryFn: () => LEGAL_CONTENT[language]().then((module) => module.default),
     staleTime: Infinity,
+  });
+
+  // Public and indexed (#741): its title once the document is loaded, the section's name before.
+  usePageMeta({
+    title: content.data?.[doc].title ?? t(`legal.${doc}`),
+    description: t(`legal.meta.${doc}`),
+    path: `/legal/${doc}`,
+    index: true,
   });
 
   // Back to wherever the reader came from; a link opened on its own goes Home.
