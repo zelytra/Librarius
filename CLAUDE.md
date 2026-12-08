@@ -114,6 +114,11 @@ Every fix or request the user reports is written into a GitHub issue (split when
 several things) **before** any work on it starts, so a session cut short leaves a trace. The
 pull request that fixes it closes it (`Closes #n`).
 
+A report from the app's `/admin` feedback list is also triaged **in the app** once dealt with
+(#736): `PUT /api/agent/feedback/{id}/status` with the agent key — `HANDLED` once the fix is
+live where the report came from, `IRRELEVANT` when there is nothing to act on. See
+[WORKFLOW § 1](.claude/docs/WORKFLOW.md#1-feedback-goes-into-issues-first).
+
 ## Development rules — every agent, every change
 
 These five rules come first; [CONVENTIONS § 0](.claude/docs/CONVENTIONS.md#0-engineering-rules)
