@@ -194,7 +194,7 @@ The PWA (`web`) serves the app and **proxies** `/api` to the API (see `apps/web/
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_DB` | `librarius` | Database |
 | `POSTGRES_PASSWORD` | **required** | Database password |
-| `KEYCLOAK_ADMIN` / `GF_ADMIN_USER` | `admin` | Admin account names |
+| `KEYCLOAK_ADMIN` / `GF_ADMIN_USER` | `admin` | Admin account names (passed to Keycloak as `KC_BOOTSTRAP_ADMIN_USERNAME`, created on its first boot only) |
 | `KEYCLOAK_ADMIN_PASSWORD` / `GF_ADMIN_PASSWORD` | **required** | Admin console passwords |
 | `OIDC_AUTH_SERVER_URL` | `http://localhost:8081/realms/librarius` | Realm the API validates against |
 | `KC_HOSTNAME` | `http://localhost:8081` | Public host of Keycloak |
@@ -353,13 +353,13 @@ plus `infra/keycloak/realm-librarius.json`, bound to localhost).
 
 ### 🔒 User sessions survive a restart
 
-Keycloak starts with `--features=persistent-user-sessions` (`templates/keycloak.yaml`), so
+Keycloak 26 keeps persistent user sessions on by default (the chart switched the preview
+feature on by hand under 25, `templates/keycloak.yaml`), so
 online sessions are written to the `keycloak` PostgreSQL database rather than an in-memory
 Infinispan cache. A pod restart — a `helm upgrade`, a theme change (the `checksum/theme`
 annotation forces one), a manual `rollout restart` — reloads them instead of signing every
 user out; with a single replica and no failover, this is the only thing that keeps a session
-across a redeploy. It is a **preview** feature on the pinned 25.x image (the default from
-Keycloak 26); the `keycloak` database's own Liquibase changelog creates the tables it needs on
+across a redeploy. The `keycloak` database's own Liquibase changelog creates the tables it needs on
 the next boot, so there is no manual migration. Persistent sessions add write volume, not
 concurrent connections — leave `keycloak.dbPoolMaxSize` at its value and watch
 `pg_stat_activity` if the shared pool is ever under pressure (§ "Scaling out").
@@ -663,7 +663,7 @@ deploy pushed it out of memory and **the whole LXC rebooted**, every service on 
 Two things to know:
 
 - **A JDK may not see its memory limit inside the LXC.** It then sizes its heap from the
-  Proxmox host's RAM (~62 GiB). The Keycloak 25 image does this inside a pod (it was
+  Proxmox host's RAM (~62 GiB). The Keycloak image did this inside a pod (it was
   OOMKilled at boot with a 15 GiB heap), hence `keycloak.heapOpts` in the production values.
   The api's JDK 25 does see its limit. The neighbouring Docker stacks had the same problem
   and are capped by a `docker-compose.override.yml` in each of their directories.

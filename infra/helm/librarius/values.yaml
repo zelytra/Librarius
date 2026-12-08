@@ -224,7 +224,7 @@ keycloak:
   # to stop the old pod before starting the new one. Safe since sessions persist in
   # Postgres now — see templates/keycloak.yaml.
   strategy: RollingUpdate
-  image: quay.io/keycloak/keycloak:25.0.6
+  image: quay.io/keycloak/keycloak:26.8.2
   admin: admin
   # Admin console password: same rule as postgres above, Secret only.
   existingSecret: ""
@@ -259,12 +259,12 @@ keycloak:
       enabled: false
       # Keys: client-id (the Services ID), team-id, key-id, private-key (the .p8 file).
       secretName: librarius-keycloak-apple
-      # Keycloak has no Apple provider of its own: this extension supplies it. 1.14.0 is the
-      # last release for Keycloak 25 (its README's compatibility table) — move it with
+      # Keycloak has no Apple provider of its own: this extension supplies it. 1.18.0 is the
+      # release for Keycloak 26.7 and later (its README's compatibility table) — move it with
       # keycloak.image. The jar is fetched at pod start and refused unless its hash matches.
       extension:
-        url: https://github.com/klausbetz/apple-identity-provider-keycloak/releases/download/1.14.0/apple-identity-provider-1.14.0.jar
-        sha256: "f0b940f32cb384f18f784ad97ea84979f008c81325a26cf1c200c880ed733407"
+        url: https://github.com/klausbetz/apple-identity-provider-keycloak/releases/download/1.18.0/apple-identity-provider-1.18.0.jar
+        sha256: "f9ebd7f211dbadf6816b3291aced0f5e9cee2fd136145ce052c57ca84696380c"
         fetchImage: curlimages/curl:8.11.1
   # Replaces the image's heap flags (JAVA_OPTS_KC_HEAP). Empty keeps its default, 70% of
   # the memory limit — right wherever the JDK sees that limit. Inside an LXC it does not:

@@ -22,11 +22,13 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:25.0.6
+    image: quay.io/keycloak/keycloak:26.8.2
     command: ['start', '--import-realm', '--http-port=8081', '--hostname-strict=false']
     environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in infra/.env}
+      # The admin Keycloak creates on its first boot (Keycloak 26 names it KC_BOOTSTRAP_*);
+      # the .env keeps its KEYCLOAK_ADMIN* names.
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in infra/.env}
       KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8081}
       KC_HTTP_ENABLED: 'true'
     ports:

@@ -97,7 +97,7 @@ echo "Starting $image on :$PORT"
 docker network create "$NETWORK" >/dev/null
 MSYS_NO_PATHCONV=1 docker run -d --name "$KEYCLOAK-$$" --network "$NETWORK" \
   --network-alias "$KEYCLOAK" -p "$PORT:8081" \
-  -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
   -v "$(host_path "$REPO/infra/keycloak"):/opt/keycloak/data/import:ro" \
   -v "$(host_path "$WORK/providers"):/opt/keycloak/providers:ro" \
   "$image" start-dev --import-realm --http-port 8081 --http-relative-path /auth >/dev/null

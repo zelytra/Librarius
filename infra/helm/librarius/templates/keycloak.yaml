@@ -172,17 +172,20 @@ spec:
             runAsNonRoot: true
             runAsUser: 1000
             {{- include "librarius.containerHardening" (dict) | nindent 12 }}
-          # persistent-user-sessions writes online sessions to the keycloak PostgreSQL database
-          # instead of the in-memory Infinispan cache, so a pod restart — a helm upgrade, a theme
-          # change (the checksum annotation below forces one), a manual rollout — reloads them
-          # rather than logging every signed-in user out. A single replica has no failover, so
-          # this is the only thing that keeps a session across a redeploy. Preview feature on the
-          # pinned 25.x image; the default from Keycloak 26.
-          args: ["start", "--import-realm", "--features=persistent-user-sessions"]
+          # Online sessions live in the keycloak PostgreSQL database rather than in the
+          # in-memory Infinispan cache — Keycloak 26's default (persistent user sessions), the
+          # preview feature this chart switched on by hand under 25 — so a pod restart (a helm
+          # upgrade, a theme change: the checksum annotation below forces one, a manual
+          # rollout) reloads them rather than logging every signed-in user out. A single
+          # replica has no failover, so this is the only thing that keeps a session across a
+          # redeploy.
+          args: ["start", "--import-realm"]
           env:
-            - name: KEYCLOAK_ADMIN
+            # The admin Keycloak creates on its first boot only; an existing database keeps
+            # its own (the keycloak-setup Job signs in with the same credentials).
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
               value: {{ .Values.keycloak.admin | quote }}
-            - name: KEYCLOAK_ADMIN_PASSWORD
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "librarius.keycloak.secretName" . }}

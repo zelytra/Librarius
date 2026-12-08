@@ -117,7 +117,7 @@ spec:
                      -s "description=Instance administration (reports, monitoring)"
               echo "admin role present"
 
-              # The user profile (#538): Keycloak 25's own, with first and last name optional
+              # The user profile (#538): Keycloak's own, with first and last name optional
               # (files/keycloak-user-profile.json). Required, they made Keycloak stop a reader
               # signing in with Google or Apple for the first time — which hands over nothing
               # but the e-mail — on a form asking for both. The reader names themselves in the
