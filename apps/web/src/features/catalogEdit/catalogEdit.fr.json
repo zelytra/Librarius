@@ -58,7 +58,7 @@
   "linkPlaceholder": "https://www.fnac.com/…",
   "trustedNote": "Tu es membre de confiance : ta modification s’appliquera aussitôt pour tous les lecteurs.",
   "hints": {
-    "seriesTitle": "Créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.",
+    "seriesTitle": "Choisis une de tes séries ou nommes-en une nouvelle, créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.",
     "seriesKind": "Change le type de tous les tomes de la série."
   }
 }

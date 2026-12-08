@@ -5,6 +5,7 @@ import {
   getGetApiCatalogEditsFieldsQueryKey,
   useGetApiCatalogEditsFields,
   useGetApiMe,
+  useGetApiSeries,
   usePostApiCatalogEdits,
   type CatalogEditDto,
   type CatalogEditFieldsDto,
@@ -20,7 +21,7 @@ import { KINDS } from '../../shared/kinds';
 import styles from './CatalogEdit.module.css';
 import './catalogEditLocale';
 
-type Input = 'text' | 'textarea' | 'number' | 'date' | 'url' | 'series-status' | 'kind';
+type Input = 'text' | 'textarea' | 'number' | 'date' | 'url' | 'series-status' | 'kind' | 'series';
 
 interface FieldSpec {
   name: string;
@@ -41,8 +42,9 @@ const EDITION_GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { name: 'synopsis', input: 'textarea' },
       { name: 'genres', input: 'text' },
       { name: 'originalYear', input: 'number' },
-      // A run the catalog did not detect is named here, and founded with the book (#659).
-      { name: 'seriesTitle', input: 'text', hint: 'catalogEdit:hints.seriesTitle' },
+      // A run the catalog did not detect is named here, and founded with the book (#659); the
+      // reader's own series of the book's kind are offered, to file it into one of them (#731).
+      { name: 'seriesTitle', input: 'series', hint: 'catalogEdit:hints.seriesTitle' },
       { name: 'volumeNumber', input: 'number' },
     ],
   },
@@ -154,6 +156,13 @@ function EditForm({
   // A trusted member's change applies at once (#631): said before they send it.
   const trusted = Boolean(useGetApiMe().data?.trusted);
   const isEdition = targetType === 'EDITION';
+  // The reader's own series — owned or followed, the only ones a member may see — of the kind
+  // the form names: the server files the book into the series of that kind with the title (#731).
+  const mySeries = useGetApiSeries({ query: { enabled: isEdition } }).data;
+  const seriesTitles = (mySeries ?? [])
+    .filter((series) => series.kind === values.kind && series.title)
+    .map((series) => series.title as string)
+    .sort((a, b) => a.localeCompare(b, 'fr'));
 
   const changed = Object.fromEntries(
     Object.entries(values).filter(([name, value]) => value.trim() !== (initial[name] ?? '').trim()),
@@ -223,6 +232,7 @@ function EditForm({
               label={t(`catalogEdit:fields.${field.name}`)}
               value={values[field.name] ?? ''}
               onChange={(value) => setValues((before) => ({ ...before, [field.name]: value }))}
+              suggestions={field.input === 'series' ? seriesTitles : undefined}
             />
           ))}
         </fieldset>
@@ -286,11 +296,14 @@ function FieldInput({
   label,
   value,
   onChange,
+  suggestions,
 }: {
   spec: FieldSpec;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Values offered as the reader types, in a native datalist; free text stays allowed. */
+  suggestions?: string[];
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -333,7 +346,22 @@ function FieldInput({
         className={styles.input}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        list={suggestions ? `${id}-list` : undefined}
+        autoComplete={suggestions ? 'off' : undefined}
+        aria-describedby={spec.hint ? `${id}-hint` : undefined}
       />
+    );
+  }
+  if (suggestions) {
+    control = (
+      <>
+        {control}
+        <datalist id={`${id}-list`}>
+          {suggestions.map((suggestion) => (
+            <option key={suggestion} value={suggestion} />
+          ))}
+        </datalist>
+      </>
     );
   }
   return (

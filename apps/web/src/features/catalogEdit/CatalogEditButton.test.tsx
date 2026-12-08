@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
+import { seriesSummary } from '../../test/fixtures';
 import { Toaster } from '../../shared/ui/Toaster';
 import { CatalogEditButton } from './CatalogEditButton';
 
@@ -72,13 +73,66 @@ describe('CatalogEditButton', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  /**
+   * #731: the Série field offers the reader's own series — the only ones they may see — of the
+   * book's kind, so a book left out of its run is filed into it without typing its title blind.
+   */
+  test('offers the reader’s series of the book’s kind, and files the book into the one picked', async () => {
+    server.use(
+      http.get('*/api/series', () =>
+        HttpResponse.json([
+          seriesSummary({ id: 's-dune', kind: 'BOOK', title: 'Le Cycle de Dune' }),
+          seriesSummary({ id: 's-fondation', kind: 'BOOK', title: 'Fondation' }),
+          seriesSummary({ id: 's-vinland', kind: 'MANGA', title: 'Vinland Saga' }),
+        ])),
+    );
+    const posted = serves(FIELDS);
+    const dialog = await open();
+
+    const series = await dialog.findByLabelText('Série');
+    const list = await waitFor(() => {
+      const id = series.getAttribute('list');
+      const found = id ? document.getElementById(id) : null;
+      expect(found?.querySelectorAll('option')).toHaveLength(2);
+      return found!;
+    });
+    expect([...list.querySelectorAll('option')].map((o) => o.value)).toEqual(['Fondation', 'Le Cycle de Dune']);
+
+    await userEvent.type(series, 'Le Cycle de Dune');
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la proposition' }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].fields).toEqual({ seriesTitle: 'Le Cycle de Dune' });
+  });
+
+  /** The suggestions follow the kind chosen in the same form: a series holds one kind (#650). */
+  test('suggests the series of the kind the form now names', async () => {
+    server.use(
+      http.get('*/api/series', () =>
+        HttpResponse.json([
+          seriesSummary({ id: 's-dune', kind: 'BOOK', title: 'Le Cycle de Dune' }),
+          seriesSummary({ id: 's-vinland', kind: 'MANGA', title: 'Vinland Saga' }),
+        ])),
+    );
+    serves(FIELDS);
+    const dialog = await open();
+
+    const series = await dialog.findByLabelText('Série');
+    await userEvent.selectOptions(dialog.getByLabelText('Type'), 'MANGA');
+
+    await waitFor(() => {
+      const list = document.getElementById(series.getAttribute('list') ?? '');
+      expect([...(list?.querySelectorAll('option') ?? [])].map((o) => o.value)).toEqual(['Vinland Saga']);
+    });
+  });
+
   /** #659: a run the catalog missed is named on the book, and founded with it. */
   test('files the book in a series named by hand, with its volume number', async () => {
     const posted = serves(FIELDS, { status: 'APPLIED', verification: 'NOT_RUN', appliedByTrust: true });
     const dialog = await open();
 
     const series = await dialog.findByLabelText('Série');
-    expect(dialog.getByText('Créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.'))
+    expect(dialog.getByText('Choisis une de tes séries ou nommes-en une nouvelle, créée si elle n’existe pas encore ; laissée vide, le livre n’appartient à aucune série.'))
       .toBeInTheDocument();
     await userEvent.type(series, 'Le Cycle de Dune');
     await userEvent.type(dialog.getByLabelText('Numéro de tome'), '1');
