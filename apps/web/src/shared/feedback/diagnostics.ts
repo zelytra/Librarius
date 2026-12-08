@@ -61,10 +61,25 @@ export function reportError(
   send({ message, stack, ...context() }).catch(() => undefined);
 }
 
+/**
+ * What a browser shows instead of an error thrown by a script from another origin (#734). Every
+ * script of the app is same-origin, so it comes from an extension or injected code: logged, never
+ * reported, since it carries nothing anyone can act on.
+ */
+const MASKED_CROSS_ORIGIN_ERROR = 'Script error.';
+
 /** Reports what the window catches: errors thrown outside React and promises nobody awaited. */
-export function installErrorReporting(): () => void {
-  const onError = (event: ErrorEvent) => reportError(event.error ?? event.message);
-  const onRejection = (event: PromiseRejectionEvent) => reportError(event.reason);
+export function installErrorReporting(
+  send: (error: ClientErrorDto) => Promise<unknown> = postApiFeedbackErrors,
+): () => void {
+  const onError = (event: ErrorEvent) => {
+    if (!event.error && event.message === MASKED_CROSS_ORIGIN_ERROR) {
+      note(`erreur ${event.message}`);
+      return;
+    }
+    reportError(event.error ?? event.message, send);
+  };
+  const onRejection = (event: PromiseRejectionEvent) => reportError(event.reason, send);
   window.addEventListener('error', onError);
   window.addEventListener('unhandledrejection', onRejection);
   return () => {

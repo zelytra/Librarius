@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { setAccessToken } from '../authToken';
-import { context, note, recentLog, reportError, resetDiagnostics, MAX_LOG, MAX_REPORTS } from './diagnostics';
+import {
+  context,
+  installErrorReporting,
+  note,
+  recentLog,
+  reportError,
+  resetDiagnostics,
+  MAX_LOG,
+  MAX_REPORTS,
+} from './diagnostics';
 
 afterEach(() => {
   resetDiagnostics();
@@ -59,5 +68,30 @@ describe('reportError', () => {
     const send = vi.fn().mockRejectedValue(new Error('offline'));
     expect(() => reportError(new Error('boom'), send)).not.toThrow();
     await Promise.resolve();
+  });
+});
+
+/** What the window catches is reported by itself (#490) — but not what the browser masks (#734). */
+describe('installErrorReporting', () => {
+  test('reports an error thrown outside React', () => {
+    setAccessToken('token');
+    const send = vi.fn().mockResolvedValue(undefined);
+    const uninstall = installErrorReporting(send);
+    window.dispatchEvent(new ErrorEvent('error', { error: new TypeError('y is null'), message: 'y is null' }));
+    uninstall();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toMatchObject({ message: 'TypeError: y is null' });
+  });
+
+  test("logs the browser's masked cross-origin \"Script error.\" but does not report it", () => {
+    setAccessToken('token');
+    const send = vi.fn().mockResolvedValue(undefined);
+    const uninstall = installErrorReporting(send);
+    window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }));
+    uninstall();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(recentLog()).toContain('Script error.');
   });
 });
