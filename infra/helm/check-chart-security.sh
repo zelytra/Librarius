@@ -78,8 +78,12 @@ from() { # from <component>: the components a policy lets reach it, sorted
 }
 check "PostgreSQL: the api, Keycloak and the backup only" "$(from postgres)" "librarius-api librarius-backup librarius-keycloak librarius-keycloak-setup "
 check "Keycloak: the ingress, the api and its setup Job"   "$(from keycloak)" "librarius-api librarius-keycloak-setup ns:kube-system "
-check "the api: the ingress and Prometheus"                "$(from api)" "librarius-prometheus ns:kube-system "
+check "the api: the ingress alone, monitoring off (#727)"   "$(from api)" "ns:kube-system "
 check "the web: the ingress"                               "$(from web)" "ns:kube-system "
+helm template librarius "$REPO/infra/helm/librarius" \
+  --set postgres.existingSecret=check --set keycloak.existingSecret=check \
+  --set monitoring.enabled=true >"$WORK/monitored.yaml"
+check "the api, monitoring on: the ingress and Prometheus" "$(r="$WORK/monitored.yaml" from api)" "librarius-prometheus ns:kube-system "
 
 echo "Cover proxy rate limit (#588)"
 check "off by default: no middleware" "$(yq -N -r 'select(.kind == "Middleware") | .metadata.name' "$r")" ""

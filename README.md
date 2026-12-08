@@ -113,7 +113,7 @@ Librarius is a monorepo: a **React PWA**, a **Quarkus API**, **PostgreSQL** and
 | Backend | Java + **Quarkus** (REST, Hibernate Panache, Flyway) |
 | Database | PostgreSQL |
 | Auth | **Keycloak** (OIDC), end to end |
-| Monitoring | Prometheus + Grafana (Micrometer), plus Alertmanager and alerting rules with runbooks |
+| Monitoring | Prometheus + Grafana (Micrometer) locally; production alerting through an external uptime probe, with optional in-cluster Alertmanager rules and runbooks |
 | Mobile | **Capacitor** shell around the same web build (`apps/mobile`) |
 | Monorepo | pnpm workspaces (web, mobile) + Maven (api) |
 
