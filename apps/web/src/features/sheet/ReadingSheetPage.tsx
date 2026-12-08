@@ -356,7 +356,8 @@ function ReadingSheetsContent() {
   const [params] = useSearchParams();
   const ids = sheetIdsFromParams(params);
   const { data: categories = [] } = useGetApiCategories();
-  // A selected series prints every volume of it the reader holds.
+  // A selected series prints every volume of it in the library, read from a copy the reader
+  // does not have included (#751).
   const seriesQueries = useQueries({
     queries: ids.series.map((id) => ({
       queryKey: getGetApiSeriesIdQueryKey(id),
@@ -364,7 +365,7 @@ function ReadingSheetsContent() {
     })),
   });
   const volumeIds = seriesQueries.flatMap(
-    (q) => q.data?.volumes?.filter((v) => v.owned && v.libraryItemId).map((v) => v.libraryItemId as string) ?? [],
+    (q) => q.data?.volumes?.flatMap((v) => (v.libraryItemId ? [v.libraryItemId] : [])) ?? [],
   );
   const itemIds = [...new Set([...ids.items, ...volumeIds])];
   const itemQueries = useQueries({

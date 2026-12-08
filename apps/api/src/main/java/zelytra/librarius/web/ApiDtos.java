@@ -849,7 +849,7 @@ public final class ApiDtos {
      *
      * @param totalVolumes size of the complete run, {@code null} when the catalog does not
      *                     know it — an ongoing series usually does not
-     * @param ownedCount   distinct volumes of the series in the user's collection
+     * @param ownedCount   distinct volumes of the series that fill the run: held or read (#751)
      * @param readCount    of those, the ones marked {@code READ}
      * @param followed     whether the user follows the series; private to each user
      */
@@ -897,13 +897,15 @@ public final class ApiDtos {
     /**
      * One volume of a series, seen through the user's collection.
      *
-     * <p>The four flags are not exclusive: a read volume is also owned. {@code missing} and
-     * {@code upcoming} both mean "not owned", on either side of the highest volume the user
-     * owns — a hole in the run versus what is still ahead of them.
+     * <p>The four flags are not exclusive. {@code owned} says the reader has the volume — on
+     * paper, as an ebook or an audiobook — and {@code read} that they read it; a volume read
+     * from a copy they do not have is read and not owned (#751). Either one fills the run:
+     * {@code missing} and {@code upcoming} both mean neither, on either side of the highest
+     * volume that fills it — a hole in the run versus what is still ahead of them.
      *
      * @param title         title carried by the catalog, {@code null} for a volume nobody
      *                      has entered yet
-     * @param libraryItemId the user's item for this volume, {@code null} when not owned
+     * @param libraryItemId the user's item for this volume, {@code null} when not in the library
      * @param coverUrl      the cover of the user's edition of it, {@code null} when not owned
      *                      or coverless — the grid draws the volume, not just its number
      */

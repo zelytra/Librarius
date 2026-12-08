@@ -306,6 +306,28 @@ describe('ReadingSheetsPage (#551)', () => {
     expect(screen.getAllByRole('article', { name: 'Fiche de lecture' })).toHaveLength(4);
   });
 
+  /** #751: a volume read from a copy the reader does not have is in their library, and has a sheet. */
+  test('prints a series volume the reader read without owning it', async () => {
+    const titles: Record<string, string> = { v1: 'Tome un', v2: 'Tome lu sans être possédé' };
+    server.use(
+      http.get('*/api/library/:id', ({ params }) =>
+        HttpResponse.json(libraryItem({ id: String(params.id), book: { kind: 'MANGA', title: titles[String(params.id)] } }))),
+      http.get('*/api/series/:id', () =>
+        HttpResponse.json({
+          id: 's1',
+          title: 'Une série',
+          volumes: [
+            { volumeNumber: 1, libraryItemId: 'v1', owned: true },
+            { volumeNumber: 2, libraryItemId: 'v2', owned: false, read: true },
+          ],
+        })),
+    );
+    renderWithProviders(<ReadingSheetsPage />, { route: '/sheets?series=s1', path: '/sheets' });
+
+    expect(await screen.findByRole('heading', { name: 'Tome lu sans être possédé' })).toBeInTheDocument();
+    expect(screen.getAllByRole('article', { name: 'Fiche de lecture' })).toHaveLength(2);
+  });
+
   test('says so when nothing was selected', async () => {
     renderWithProviders(<ReadingSheetsPage />, { route: '/sheets', path: '/sheets' });
     expect(await screen.findByText('Aucun titre à imprimer.')).toBeInTheDocument();
