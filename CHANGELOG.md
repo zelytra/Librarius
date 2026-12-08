@@ -15,6 +15,24 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.2] - 2026-12-08
+
+### Features
+
+- SEO overhaul and the volume-rating heatmap (#744)
+
+### Fixes
+
+- **web**: read Mangacollec with a fresh token from the site's session refresh (#749)
+- more authors and publishers in stats, selection bar and bulk-edit sheet on a phone (#750)
+- **api**: a volume read but not held fills its series without showing as owned (#752)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.1 (#738)
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.1...v1.0.2)
+
 ## [1.0.1] - 2026-12-08
 
 ### Fixes
