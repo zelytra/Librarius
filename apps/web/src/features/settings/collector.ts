@@ -28,11 +28,20 @@ export interface CollectedFile {
   filters?: { text: string; url: string }[];
 }
 
+/** The part of `RequestInit` the collector uses. */
+export interface CollectorRequest {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  credentials?: RequestCredentials;
+}
+
 /** The browser surface the collector touches, injectable for the tests. */
 export interface CollectorEnv {
   location: { hostname: string; pathname: string; href: string };
   document: Document;
-  fetch: (url: string, headers?: Record<string, string>) => Promise<Response>;
+  /** Without a request, a page of the site, read with the reader's cookies. */
+  fetch: (url: string, init?: CollectorRequest) => Promise<Response>;
   /** The page's own storage, where Mangacollec keeps the reader's session. */
   storage?: Storage[];
   alert: (message: string) => void;
@@ -64,8 +73,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
   const e: CollectorEnv = env ?? {
     location: window.location,
     document: window.document,
-    fetch: (url: string, headers?: Record<string, string>) =>
-      window.fetch(url, headers ? { headers } : { credentials: 'include' }),
+    fetch: (url: string, init?: CollectorRequest) => window.fetch(url, init ?? { credentials: 'include' }),
     storage: [window.localStorage, window.sessionStorage],
     alert: (message: string) => window.alert(message),
     save: save ?? ((file: CollectedFile) => {
@@ -215,11 +223,18 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
    * `XMLHttpRequest`, the hook staying installed between two clicks. The collection the site
    * itself loads is kept as it came (#714); otherwise every header of the site's last signed
    * request is replayed — the API refuses one without its client headers (`X-App-Version`…).
-   * A token found in the page's storage or cookies, and the site's cookies alone, are tried
-   * next. A body is kept only if it is a collection; otherwise `notes` says what each attempt
-   * answered, for the reader and for a report.
+   *
+   * <p>The site keeps no lasting token where a script can read it (#748): its session is an
+   * HttpOnly cookie it trades for a short-lived token at `/session/refresh`, under a lock its
+   * tabs share. So the collector first asks for a fresh token the same way — that lock, the
+   * client headers the site publishes in `APP$CONST`, the cookie — then falls back on the
+   * header it heard and on tokens found in storage. The collection endpoint itself answers
+   * `Access-Control-Allow-Origin: *`, so the cookie is never sent there: the browser would
+   * block the request. A body is kept only if it is a collection; otherwise `notes` says what
+   * each attempt answered, for the reader and for a report.
    */
   type HookedGlobal = typeof globalThis & {
+    APP$CONST?: { appVersion?: string; appBuilderNumber?: string; systemName?: string; systemVersion?: string };
     __librariusHooked?: boolean;
     __librariusHeaders?: Record<string, string>;
     __librariusCollection?: string;
@@ -307,7 +322,65 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
   async function mangacollec(): Promise<string | null> {
     listenToTheSite();
     if (page.__librariusCollection) return page.__librariusCollection;
-    const url = 'https://api.mangacollec.com/v2/users/me/collection';
+    const api = 'https://api.mangacollec.com';
+    const url = api + '/v2/users/me/collection';
+    /* The headers the site sends its API (`hd` in its bundle), from the values it publishes. */
+    const app = page.APP$CONST ?? {};
+    const client: Record<string, string> = { Accept: 'application/json' };
+    const published: [string, string | undefined][] = [
+      ['X-App-Version', app.appVersion],
+      ['X-App-Build-Number', app.appBuilderNumber],
+      ['X-System-Name', app.systemName],
+      ['X-System-Version', app.systemVersion],
+    ];
+    for (const [name, value] of published) if (value) client[name] = value;
+    const read = async (label: string, headers: Record<string, string>): Promise<string | null> => {
+      try {
+        const response = await e.fetch(url, { headers });
+        if (!response.ok) {
+          notes.push(label + ' : ' + response.status);
+          return null;
+        }
+        const text = await response.text();
+        if (isCollection(text)) return text;
+        notes.push(label + ' : ' + response.status + ' mais pas une collection');
+      } catch (error) {
+        notes.push(label + ' : ' + String(error));
+      }
+      return null;
+    };
+    /* A fresh token, asked for as the site asks for one: never at the same time as the site. */
+    const refresh = async (): Promise<string | null> => {
+      try {
+        const response = await e.fetch(api + '/session/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...client, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client: 'web' }),
+        });
+        if (!response.ok) {
+          notes.push('session renouvelée : ' + response.status);
+          return null;
+        }
+        const token = ((await response.json()) as { access_token?: unknown }).access_token;
+        if (typeof token === 'string' && token) return token;
+        notes.push('session renouvelée : ' + response.status + ' sans jeton');
+      } catch (error) {
+        notes.push('session renouvelée : ' + String(error));
+      }
+      return null;
+    };
+    const locks = page.navigator?.locks;
+    const fresh = locks ? await locks.request('mangacollec-session-refresh', refresh) : await refresh();
+    if (fresh) {
+      const text = await read('session renouvelée', { ...client, Authorization: 'Bearer ' + fresh });
+      if (text) return text;
+    }
+    const heard = page.__librariusHeaders;
+    if (heard) {
+      const text = await read('session du site', { ...heard });
+      if (text) return text;
+    }
     const tokens: string[] = [];
     const visit = (value: unknown, key: string) => {
       if (typeof value === 'string') {
@@ -333,24 +406,9 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
       const at = pair.indexOf('=');
       if (at > 0) visit(decodeURIComponent(pair.slice(at + 1).trim()), pair.slice(0, at).trim());
     }
-    const attempts: [string, Record<string, string> | undefined][] = [];
-    const heard = page.__librariusHeaders;
-    if (heard) attempts.push(['session du site', { ...heard }]);
-    for (const token of tokens) attempts.push(['jeton enregistré', { Authorization: 'Bearer ' + token }]);
-    attempts.push(['cookies', undefined]);
-    for (const [label, headers] of attempts) {
-      try {
-        const response = await e.fetch(url, headers);
-        if (!response.ok) {
-          notes.push(label + ' : ' + response.status);
-          continue;
-        }
-        const text = await response.text();
-        if (isCollection(text)) return text;
-        notes.push(label + ' : ' + response.status + ' mais pas une collection');
-      } catch (error) {
-        notes.push(label + ' : ' + String(error));
-      }
+    for (const token of tokens) {
+      const text = await read('jeton enregistré', { ...client, Authorization: 'Bearer ' + token });
+      if (text) return text;
     }
     return null;
   }
