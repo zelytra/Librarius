@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useApiAuth, useSignIn } from '../../shared/api';
@@ -5,6 +6,7 @@ import { Button } from '../../shared/ui/primitives';
 import { Icon } from '../../shared/ui/Icon';
 import { Cover } from '../../shared/ui/Cover';
 import { LegalLinks } from '../legal/LegalLinks';
+import { currentOrigin, isProductionOrigin } from '../../shared/site/site';
 import styles from './LandingPage.module.css';
 import i18n from 'i18next';
 import fr from './landing.fr.json';
@@ -82,6 +84,21 @@ const FEATURES = [
 /** Where a library can come from, as the Settings import offers it. */
 const SOURCES = ['booknode', 'babelio', 'csv'] as const;
 
+const noSubscription = () => () => {};
+
+/**
+ * Whether this is a test instance (#743). Read after hydration: the pre-rendered page (#742)
+ * cannot know which host will serve it, so the server snapshot is "production" and a test
+ * instance adds the warning on its first client render, without a hydration mismatch.
+ */
+function useTestInstance(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => !isProductionOrigin(currentOrigin()),
+    () => false,
+  );
+}
+
 /**
  * Sign in / create an account.
  *
@@ -155,6 +172,7 @@ export function LandingPage() {
   const { t } = useTranslation();
   const { authed } = useApiAuth();
   const { signIn, pending, failed } = useSignIn();
+  const testInstance = useTestInstance();
 
   // A reader who already has a library has no use for the pitch: they are sent to it
   // instead. `replace`, so the back button leaves the site rather than bouncing between
@@ -195,12 +213,13 @@ export function LandingPage() {
           <p className={styles.note}>{t('landing:cta.note')}</p>
           {/* Staging, not production: the data on this instance is disposable, and a
               visitor about to type in four hundred volumes deserves to know before they
-              start. The line goes when production opens —
-              https://github.com/zelytra/Librarius/issues/103. */}
-          <p className={styles.beta}>
-            <Icon name="flag" size={16} color="var(--tint-clay-ink)" />
-            <span>{t('landing:cta.beta')}</span>
-          </p>
+              start. Production keeps its readers' data, so it never says so (#743). */}
+          {testInstance && (
+            <p className={styles.beta}>
+              <Icon name="flag" size={16} color="var(--tint-clay-ink)" />
+              <span>{t('landing:cta.beta')}</span>
+            </p>
+          )}
         </div>
         <ProductWindow />
       </header>
