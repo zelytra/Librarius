@@ -20,7 +20,7 @@
 set -euo pipefail
 
 PORT="${PORT:-18099}"
-IMAGE="${IMAGE:-quay.io/keycloak/keycloak:25.0.6}"
+IMAGE="${IMAGE:-quay.io/keycloak/keycloak:26.8.2}"
 CONTAINER="librarius-theme-check-$$"
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -93,7 +93,7 @@ host_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else 
 
 echo "Starting Keycloak on :$PORT"
 MSYS_NO_PATHCONV=1 docker run -d --name "$CONTAINER" -p "$PORT:8080" \
-  -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
   -v "$(host_path "$REPO/infra/keycloak"):/opt/keycloak/data/import:ro" \
   -v "$(host_path "$THEME"):/opt/keycloak/themes/librarius:ro" \
   "$IMAGE" start-dev --import-realm >/dev/null
@@ -124,12 +124,30 @@ register="$(curl -sS "$base/realms/librarius/protocol/openid-connect/registratio
 echo "Reading the pages"
 check "the sign-in page loads the theme's stylesheet" "$login_fr" "login/librarius/css/librarius.css"
 check "it names the application"                      "$login_fr" "Pagivore"
-check "it is French by default"                       "$login_fr" '<html class="login-pf" lang="fr">'
+check "it is French by default"                       "$login_fr" '<html class="login-pf" lang="fr"'
 check "its French labels are translated"              "$login_fr" "Afficher le mot de passe"
 check "the language selector offers both endonyms"    "$login_fr" "English"
-check "an English reader gets English"                "$login_en" '<html class="login-pf" lang="en">'
+check "an English reader gets English"                "$login_en" '<html class="login-pf" lang="en"'
 check "and the English name of the application"       "$login_en" "Pagivore"
 check "registration is themed too"                    "$register" "login/librarius/css/librarius.css"
+
+# A registration refused by a validation error comes back with what the reader typed
+# (#729). Keycloak 25.0.6's keycloak.v2 template kept the values in an Alpine `x-data`
+# and never wrote them into the fields: every error emptied the whole form. The
+# passwords differ, so the form is refused before any account is created.
+jar="$WORK/cookies"
+register_page="$(curl -sS -c "$jar" "$base/realms/librarius/protocol/openid-connect/registrations?$query")"
+action="$(printf '%s' "$register_page" | grep -o 'id="kc-register-form"[^>]*action="[^"]*"' \
+  | sed 's/.*action="//; s/"$//; s/&amp;/\&/g')"
+refused="$(curl -sS -b "$jar" -c "$jar" "$action" \
+  --data-urlencode username=theme-check --data-urlencode email=theme-check@example.org \
+  --data-urlencode firstName=Theme --data-urlencode lastName=Check \
+  --data-urlencode password=first-Secret-1 --data-urlencode password-confirm=other-Secret-2)"
+check "a refused registration says why"          "$refused" "kc-feedback-text"
+check "and keeps the username typed"             "$refused" 'value="theme-check"'
+check "and the e-mail address"                   "$refused" 'value="theme-check@example.org"'
+check "and the first name"                       "$refused" 'value="Theme"'
+check "and the last name"                        "$refused" 'value="Check"'
 
 css_url="$(printf '%s' "$login_fr" | grep -o '/resources/[^"]*/login/librarius/css/librarius.css' | head -1)"
 css_status="$(curl -s -o "$WORK/served.css" -w '%{http_code}' "$base$css_url")"

@@ -112,11 +112,15 @@ body#keycloak-bg {
   width: 100%;
 }
 
+/* keycloak.v2 sets the realm name in capitals, in white and with `!important`,
+   for its dark background image — on this page's cream it would vanish. */
 #kc-header-wrapper {
   position: static;
   transform: none;
   padding: 0;
-  color: var(--ink);
+  color: var(--ink) !important;
+  text-transform: none;
+  line-height: 1.2;
   font-family: var(--font-serif);
   font-size: 26px;
   font-weight: 600;
@@ -179,9 +183,11 @@ body#keycloak-bg {
   background: transparent;
 }
 
+/* keycloak.v2 draws a 4 px PatternFly-blue band along the top of the card. */
 .pf-v5-c-login__main-header {
   align-items: start;
   gap: 14px;
+  border-top: 0;
 }
 
 .pf-v5-c-login__main-header h1,
@@ -396,7 +402,10 @@ a:focus-visible {
   font-weight: 500;
 }
 
+/* An error under a field carries `kc-feedback-text` too: named again here, after
+   the ink rule above, so it stays rose. */
 .pf-v5-c-helper-text__item.pf-m-error,
+.pf-v5-c-helper-text__item.pf-m-error .kc-feedback-text,
 #input-error {
   color: var(--rose);
   font-size: 12.5px;

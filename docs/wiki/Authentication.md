@@ -5,6 +5,14 @@ the web app (`react-oidc-context`, `apps/web/src/auth/oidc.ts`). The API validat
 token and reads the user from its `sub` (`security/CurrentUser.java`); the first request of a
 new account creates its `app_user` row.
 
+Keycloak is pinned to **26.8.2** everywhere (chart, compose stacks, e2e, CI checks). The
+sign-in pages wear the `librarius` login theme — CSS and message files on top of
+`keycloak.v2`, no template overridden. `infra/keycloak/check-theme.sh` (CI job *the login page
+renders*) serves it from the chart's ConfigMap and checks, among others, that a registration
+refused by a validation error keeps what the reader typed (#729: Keycloak 25.0.6 emptied every
+field, the reason for the move to 26). The first admin account is created from
+`KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD`, on an empty database only.
+
 ## Google and Apple
 
 The sign-in page also offers **Google** and **Apple** (#177), as Keycloak identity

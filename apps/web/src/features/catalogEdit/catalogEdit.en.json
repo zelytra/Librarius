@@ -58,7 +58,7 @@
   "linkPlaceholder": "https://www.fnac.com/…",
   "trustedNote": "You are a trusted member: your change will apply at once for every reader.",
   "hints": {
-    "seriesTitle": "Created if it does not exist yet; left blank, the book belongs to no series.",
+    "seriesTitle": "Pick one of your series or name a new one, created if it does not exist yet; left blank, the book belongs to no series.",
     "seriesKind": "Changes the kind of every volume of the series."
   }
 }
