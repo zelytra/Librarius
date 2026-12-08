@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { bookmarkletHref, collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, postToApp, type CollectedFile, type CollectorEnv } from './collector';
+import { bookmarkletHref, collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
 
 /** A Booknode library page: rows, and the pagination naming the last page. */
 function booknodePage(titles: string[], last: number): string {
@@ -336,8 +336,8 @@ describe('bookmarkletHref', () => {
       getItem: (k: string) => store.get(k) ?? null,
     } as unknown as Storage;
     const collection = '{"editions":[],"volumes":[],"possessions":[]}';
-    const fetch = vi.fn((_url: string, headers?: Record<string, string>) =>
-      Promise.resolve(headers?.Authorization === `Bearer ${session}`
+    const fetch = vi.fn((_url: string, init?: CollectorRequest) =>
+      Promise.resolve(init?.headers?.Authorization === `Bearer ${session}`
         ? response(collection, 'application/json')
         : new Response('', { status: 401 })));
     const { env: e, saved } = env({
@@ -350,18 +350,57 @@ describe('bookmarkletHref', () => {
     await collectLibrary(e);
 
     expect(fetch).toHaveBeenCalledWith('https://api.mangacollec.com/v2/users/me/collection',
-      { Authorization: `Bearer ${session}` });
+      { headers: { Accept: 'application/json', Authorization: `Bearer ${session}` } });
     expect(saved).toEqual([expect.objectContaining({ source: 'mangacollec', pages: [collection] })]);
   });
 
-  /** #478: a private profile still reads, with a session kept in a cookie or by the browser. */
-  test('reads a private Mangacollec collection with the site cookies, no public profile needed', async () => {
+  /**
+   * #748: the site keeps no usable token anywhere the collector can read: its session is an
+   * HttpOnly cookie, traded for a short-lived token at `/session/refresh`. The collector asks for
+   * one the way the site does — its lock, its client headers — and reads the collection with it.
+   */
+  test("reads the collection with a fresh token from the site's own session refresh", async () => {
     const collection = '{"editions":[],"volumes":[],"possessions":[]}';
-    const fetch = vi.fn((url: string, headers?: Record<string, string>) =>
-      Promise.resolve(url.endsWith('users/me/collection') && !headers
-        ? response(collection, 'application/json')
-        : new Response('', { status: 401 })));
+    const client = { Accept: 'application/json', 'X-App-Version': '2.22.3', 'X-App-Build-Number': '133', 'X-System-Name': 'Web', 'X-System-Version': '1.0.0' };
+    const locks: string[] = [];
+    const site = {
+      fetch: vi.fn(),
+      APP$CONST: { origin: 'https://api.mangacollec.com', appVersion: '2.22.3', appBuilderNumber: '133', systemName: 'Web', systemVersion: '1.0.0' },
+      navigator: { locks: { request: (name: string, run: () => Promise<unknown>) => (locks.push(name), run()) } },
+    } as unknown as typeof globalThis;
+    const fetch = vi.fn((url: string, init?: CollectorRequest) =>
+      Promise.resolve(
+        url === 'https://api.mangacollec.com/session/refresh'
+          && init?.method === 'POST' && init.credentials === 'include' && init.body === '{"client":"web"}'
+          && init.headers?.['X-App-Version'] === '2.22.3' && init.headers['Content-Type'] === 'application/json'
+          ? response('{"access_token":"fresh","token_type":"Bearer","expires_in":7200}', 'application/json')
+          : init?.headers?.Authorization === 'Bearer fresh' && init.headers['X-App-Version'] === '2.22.3'
+            ? response(collection, 'application/json')
+            : new Response('', { status: 401 })));
     const { env: e, saved } = env({
+      location: { hostname: 'www.mangacollec.com', pathname: '/collection', href: 'https://www.mangacollec.com/collection' },
+      fetch,
+      storage: [],
+      global: site,
+    });
+
+    await collectLibrary(e);
+
+    expect(saved).toEqual([expect.objectContaining({ source: 'mangacollec', pages: [collection] })]);
+    expect(fetch).toHaveBeenCalledWith('https://api.mangacollec.com/v2/users/me/collection',
+      { headers: { ...client, Authorization: 'Bearer fresh' } });
+    // The site's own lock: a refresh of ours never races one of the site's.
+    expect(locks).toEqual(['mangacollec-session-refresh']);
+  });
+
+  /**
+   * #748: the collection endpoint answers `Access-Control-Allow-Origin: *`, so a request carrying
+   * the cookies is always blocked by the browser: the collector never sends one there.
+   */
+  test('never sends the cookies to the collection endpoint, which the browser would block', async () => {
+    const fetch = vi.fn<(url: string, init?: CollectorRequest) => Promise<Response>>(() =>
+      Promise.resolve(new Response('', { status: 401 })));
+    const { env: e, saved, alerts } = env({
       location: { hostname: 'www.mangacollec.com', pathname: '/collection', href: 'https://www.mangacollec.com/collection' },
       fetch,
       storage: [],
@@ -370,8 +409,10 @@ describe('bookmarkletHref', () => {
 
     await collectLibrary(e);
 
-    expect(fetch).toHaveBeenCalledWith('https://api.mangacollec.com/v2/users/me/collection', undefined);
-    expect(saved).toEqual([expect.objectContaining({ source: 'mangacollec', pages: [collection] })]);
+    const reads = fetch.mock.calls.filter(([url]) => url.includes('/users/me/collection'));
+    expect(reads.every(([, init]) => init?.credentials !== 'include')).toBe(true);
+    expect(saved).toHaveLength(0);
+    expect(alerts[0]).toContain('session renouvelée : 401');
   });
 
   /**
@@ -393,8 +434,8 @@ describe('bookmarkletHref', () => {
       }
     }
     const site = { fetch: vi.fn(() => Promise.resolve(new Response('{}'))), XMLHttpRequest: FakeXhr } as unknown as typeof globalThis;
-    const fetch = vi.fn((_url: string, headers?: Record<string, string>) =>
-      Promise.resolve(headers?.Authorization === 'Bearer from-the-site'
+    const fetch = vi.fn((_url: string, init?: CollectorRequest) =>
+      Promise.resolve(init?.headers?.Authorization === 'Bearer from-the-site'
         ? response(collection, 'application/json')
         : new Response('', { status: 401 })));
     const first = env({
@@ -428,8 +469,8 @@ describe('bookmarkletHref', () => {
   test("hears the header on the site's fetch calls too", async () => {
     const collection = '{"editions":[],"volumes":[],"reads":[]}';
     const site = { fetch: vi.fn(() => Promise.resolve(new Response('{}'))) } as unknown as typeof globalThis;
-    const fetch = vi.fn((_url: string, headers?: Record<string, string>) =>
-      Promise.resolve(headers?.authorization === 'Bearer via-fetch'
+    const fetch = vi.fn((_url: string, init?: CollectorRequest) =>
+      Promise.resolve(init?.headers?.authorization === 'Bearer via-fetch'
         ? response(collection, 'application/json')
         : new Response('', { status: 401 })));
     const run = () => {
@@ -455,8 +496,8 @@ describe('bookmarkletHref', () => {
   test("replays every header of the site's API request, not only the session", async () => {
     const collection = '{"editions":[],"volumes":[],"possessions":[]}';
     const site = { fetch: vi.fn(() => Promise.resolve(new Response('{}'))) } as unknown as typeof globalThis;
-    const fetch = vi.fn((_url: string, headers?: Record<string, string>) =>
-      Promise.resolve(headers?.authorization === 'Bearer s' && headers['x-app-version'] === '2.22.3'
+    const fetch = vi.fn((_url: string, init?: CollectorRequest) =>
+      Promise.resolve(init?.headers?.authorization === 'Bearer s' && init.headers['x-app-version'] === '2.22.3'
         ? response(collection, 'application/json')
         : new Response('Forbidden', { status: 403 })));
     const run = () => {
@@ -510,7 +551,7 @@ describe('bookmarkletHref', () => {
   /** Only the API's own host counts: a look-alike address must not lend its header (CodeQL). */
   test('ignores a header sent to a host that only contains the API name', async () => {
     const site = { fetch: vi.fn(() => Promise.resolve(new Response('{}'))) } as unknown as typeof globalThis;
-    const fetch = vi.fn<(url: string, headers?: Record<string, string>) => Promise<Response>>(() =>
+    const fetch = vi.fn<(url: string, init?: CollectorRequest) => Promise<Response>>(() =>
       Promise.resolve(new Response('', { status: 401 })));
     const run = () =>
       collectLibrary(env({
@@ -526,13 +567,13 @@ describe('bookmarkletHref', () => {
     fetch.mockClear();
     await run();
 
-    expect(fetch.mock.calls.some(([, headers]) => headers?.authorization === 'Bearer stolen')).toBe(false);
+    expect(fetch.mock.calls.some(([, init]) => init?.headers?.authorization === 'Bearer stolen')).toBe(false);
   });
 
   /** An error page answered with 200 used to be saved, and the import then failed on it. */
   test('saves only a collection, and says which reads failed and how', async () => {
-    const fetch = vi.fn((_url: string, headers?: Record<string, string>) =>
-      Promise.resolve(headers ? response('{"error":"expired"}', 'application/json') : new Response('', { status: 403 })));
+    const fetch = vi.fn((url: string) =>
+      Promise.resolve(url.endsWith('/session/refresh') ? new Response('', { status: 403 }) : response('{"error":"expired"}', 'application/json')));
     const session = 'y'.repeat(24);
     const store = new Map([['token', session]]);
     const storage = {

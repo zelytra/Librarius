@@ -64,15 +64,22 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   collector. On mangacollec.com the collector listens to the site's own requests to its API
   (`fetch` and `XMLHttpRequest`, the hook kept between two clicks). When it hears the site load
   `/v2/users/me/collection` itself, it keeps a copy of that answer and replays nothing (#714).
-  Otherwise it replays **every** header of the site's last signed API request — the API answers
-  `403 Forbidden` to a request without its client headers (`X-App-Version`,
-  `X-App-Build-Number`, `X-System-Name`, `X-System-Version`), so `Authorization` alone is not
-  enough; then it tries a token found in the page's storage or a readable cookie, then the
-  site's cookies alone. It saves a body only if it is a collection
+  Otherwise it asks for a **fresh token** the way the site does (#748): the web app keeps no
+  lasting token where a script can read it — its session is an HttpOnly cookie on
+  `api.mangacollec.com`, traded for a short-lived token at `POST /session/refresh`
+  (`credentials: include`, body `{"client":"web"}`), under the Web Lock
+  `mangacollec-session-refresh` the site's tabs share, which the collector takes too. Every
+  API request carries the client headers the site publishes in `window.APP$CONST`
+  (`X-App-Version`, `X-App-Build-Number`, `X-System-Name`, `X-System-Version`): the API answers
+  `403 Forbidden` without them. If the refresh fails, it replays **every** header of the site's
+  last signed API request, then a token found in the page's storage or a readable cookie — both
+  usually expired, kept as fallbacks. It never sends the cookies to `/v2/...`: that endpoint
+  answers `Access-Control-Allow-Origin: *`, so the browser blocks a credentialed request
+  there. It saves a body only if it is a collection
   (`volumes`, `editions`, `possessions`/`reads`) and, when nothing works, its alert names each
-  attempt and its HTTP status. The first click on a freshly loaded page usually has heard
-  nothing yet: it asks the reader to open their collection from the site's menu and click
-  again. The file's single page is the document itself, imported with
+  attempt and its HTTP status (`session renouvelée`, `session du site`, `jeton enregistré`).
+  When the reader is not signed in, it asks them to open their collection from the site's menu
+  and click again. The file's single page is the document itself, imported with
   `POST /api/import/collected` like the others.
   A raw collection document saved by hand is still accepted by the file picker, recognised by
   its content (`features/settings/mangacollec.ts`).
