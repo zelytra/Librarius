@@ -291,7 +291,7 @@ class EditionApiTest {
     void theCollectionShowsTheEditionTheUserSwitchedTo() {
         String title = "Éditions - correction";
         String itemId = add("alice", title, "Pocket", 250);
-        String target = wishEdition("alice", title, "Bragelonne", 400, "9791234567890");
+        String target = wishEdition("alice", title, "Bragelonne", 400, "9791234567896");
 
         switchTo("alice", itemId, target).then().statusCode(200);
 
@@ -301,6 +301,6 @@ class EditionApiTest {
                 .then().statusCode(200)
                 .body(found + "publisher", is("Bragelonne"))
                 .body(found + "pageCount", is(400))
-                .body(found + "isbn13", is("9791234567890"));
+                .body(found + "isbn13", is("9791234567896"));
     }
 }

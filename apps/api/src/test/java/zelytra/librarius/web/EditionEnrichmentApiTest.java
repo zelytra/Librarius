@@ -90,9 +90,9 @@ class EditionEnrichmentApiTest {
     void mergesProviderEditionsAlongsideTheStoredOne() {
         Mockito.when(catalog.editionsOf(anyString(), anyString(), anyInt())).thenReturn(List.of(
                 providerEdition("9780575081406", "Gollancz", "https://covers/gollancz.jpg"),
-                providerEdition("9782266123456", "Folio", "https://covers/folio.jpg")));
+                providerEdition("9782266123457", "Folio", "https://covers/folio.jpg")));
 
-        String item = add("alice", "Enrichissement - fusion", "openlibrary", "OL45804W", "9781111111117");
+        String item = add("alice", "Enrichissement - fusion", "openlibrary", "OL45804W", "9781111111113");
 
         editions("alice", item).then()
                 .body("$", hasSize(3))
@@ -114,12 +114,12 @@ class EditionEnrichmentApiTest {
     @Test
     void theStoredEditionTakesItsReleaseDateFromTheProvidersPrintingOfTheSameIsbn() {
         Mockito.when(catalog.editionsOf(anyString(), anyString(), anyInt())).thenReturn(List.of(
-                new CatalogResult("BOOK", null, null, null, null, null, "9781111111148", "Pocket",
+                new CatalogResult("BOOK", null, null, null, null, null, "9781111111144", "Pocket",
                         "fr", java.time.LocalDate.of(2011, 9, 1), null, null, 662, "openlibrary", "OL7M"),
-                new CatalogResult("BOOK", null, null, null, null, null, "9780000000031", "Other",
+                new CatalogResult("BOOK", null, null, null, null, null, "9780000000033", "Other",
                         "en", java.time.LocalDate.of(2007, 3, 27), null, null, null, "openlibrary", "OL8M")));
 
-        String item = add("alice", "Enrichissement - date", "openlibrary", "OL45809W", "9781111111148");
+        String item = add("alice", "Enrichissement - date", "openlibrary", "OL45809W", "9781111111144");
         given().auth().oauth2(token("alice")).when().get("/api/library/" + item)
                 .then().body("book.releaseDate", nullValue());
 
@@ -138,12 +138,12 @@ class EditionEnrichmentApiTest {
     @Test
     void aStoredReleaseDateIsKept() {
         Mockito.when(catalog.editionsOf(anyString(), anyString(), anyInt())).thenReturn(List.of(
-                new CatalogResult("BOOK", null, null, null, null, null, "9781111111155", "Pocket",
+                new CatalogResult("BOOK", null, null, null, null, null, "9781111111151", "Pocket",
                         "fr", java.time.LocalDate.of(1999, 1, 1), null, null, null, "openlibrary", "OL9M")));
         String item = given().auth().oauth2(token("alice")).contentType("application/json")
                 .body("""
                         { "book": { "kind": "BOOK", "title": "Enrichissement - date gardée", "authors": "%s",
-                                    "isbn13": "9781111111155", "releaseDate": "2012-05-02",
+                                    "isbn13": "9781111111151", "releaseDate": "2012-05-02",
                                     "provider": "openlibrary", "providerRef": "OL45810W" },
                           "status": "TO_READ" }
                         """.formatted(AUTHOR))
@@ -159,14 +159,14 @@ class EditionEnrichmentApiTest {
     @Test
     void listsPrintingsWithTheirMetadataTheReadersOwnAndTheFrenchOnesFirst() {
         Mockito.when(catalog.editionsOf(anyString(), anyString(), anyInt())).thenReturn(List.of(
-                new CatalogResult("BOOK", null, null, null, null, null, "9780000000017", "Bare",
+                new CatalogResult("BOOK", null, null, null, null, null, "9780000000019", "Bare",
                         "en", null, null, null, null, "openlibrary", "OL1M"),
-                new CatalogResult("BOOK", null, null, null, "https://covers/eng.jpg", null, "9780000000024", "Cover",
+                new CatalogResult("BOOK", null, null, null, "https://covers/eng.jpg", null, "9780000000026", "Cover",
                         "en", null, null, null, 320, "openlibrary", "OL2M"),
                 new CatalogResult("BOOK", null, null, null, null, null, "9782000000013", "Francais",
                         "fr", java.time.LocalDate.of(2006, 1, 1), null, null, 1046, "openlibrary", "OL3M")));
 
-        String item = add("alice", "Enrichissement - ordre", "openlibrary", "OL45805W", "9781111111124");
+        String item = add("alice", "Enrichissement - ordre", "openlibrary", "OL45805W", "9781111111120");
 
         editions("alice", item).then()
                 .body("publisher", contains("Pocket", "Francais", "Cover", "Bare"))
@@ -270,7 +270,7 @@ class EditionEnrichmentApiTest {
     void providerEditionsAreNeverMarkedOwned() {
         Mockito.when(catalog.editionsOf(anyString(), anyString(), anyInt())).thenReturn(List.of(
                 providerEdition("9780575081406", "Gollancz", "https://covers/g.jpg"),
-                providerEdition("9782266123456", "Folio", "https://covers/f.jpg")));
+                providerEdition("9782266123457", "Folio", "https://covers/f.jpg")));
 
         String item = add("alice", "Enrichissement - jamais possédée", "openlibrary", "OL34W", "9782070360062");
 

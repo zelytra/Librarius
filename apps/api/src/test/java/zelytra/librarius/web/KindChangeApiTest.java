@@ -25,7 +25,7 @@ class KindChangeApiTest {
     void theTitleMovesToTheKindKeepingWhatTheReaderSetAndOnlyForThem() {
         String title = "Kind change " + UUID.randomUUID();
         String body = """
-                { "book": { "kind": "BOOK", "title": "%s", "authors": "Kind Author", "isbn13": "9782505000017",
+                { "book": { "kind": "BOOK", "title": "%s", "authors": "Kind Author", "isbn13": "9782505000013",
                   "pageCount": 192 }, "status": "READ" }
                 """.formatted(title);
         String bobs = given().auth().oauth2(token("bob")).contentType("application/json").body(body)
@@ -38,7 +38,7 @@ class KindChangeApiTest {
                 .then().statusCode(200)
                 .body("id", is(bobs))
                 .body("book.kind", is("MANGA"))
-                .body("book.isbn13", is("9782505000017"))
+                .body("book.isbn13", is("9782505000013"))
                 .body("book.pageCount", is(192))
                 .body("status", is("READ"));
 

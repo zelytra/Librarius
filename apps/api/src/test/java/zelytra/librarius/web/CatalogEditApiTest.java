@@ -43,8 +43,14 @@ class CatalogEditApiTest {
 
     // ── Fixtures ──────────────────────────────────────────────────────────────
 
+    /** A fresh ISBN-13 whose check digit holds: the API refuses any other (#771). */
     private static String randomIsbn() {
-        return "978" + String.format("%010d", ThreadLocalRandom.current().nextLong(10_000_000_000L));
+        String body = "978" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L));
+        int sum = 0;
+        for (int i = 0; i < 12; i++) {
+            sum += (body.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return body + (10 - sum % 10) % 10;
     }
 
     /** Adds a book for {@code user} and answers its library item. */

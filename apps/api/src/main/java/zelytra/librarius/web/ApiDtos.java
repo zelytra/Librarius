@@ -366,7 +366,7 @@ public final class ApiDtos {
             String publisher,
             String language,
             @jakarta.validation.constraints.Positive Integer pageCount,
-            @jakarta.validation.constraints.Pattern(regexp = "(https://|/(?!/)).*",
+            @jakarta.validation.constraints.Pattern(regexp = "|(https://|/(?!/)).*",
                     message = "must be an https: address") String coverUrl,
             String format,
             LocalDate releaseDate,
@@ -465,7 +465,16 @@ public final class ApiDtos {
     /** @param finishedMonthOnly {@code finishedAt} is the first of the month the reading ended in, the day unknown (#651) */
     public record ProgressView(Integer currentPage, Integer percent, LocalDate startedAt,
             LocalDate finishedAt, boolean finishedMonthOnly) {
-        public static ProgressView of(ReadingProgress p, Integer pageCount) {
+        /**
+         * @param finished the title is read: it stands on its last page, whatever the page count
+         *                 is now (#777) — the page stored when it was marked read was the estimate
+         *                 of the day, and it never followed the real length once known.
+         */
+        public static ProgressView of(ReadingProgress p, Integer pageCount, boolean finished) {
+            if (finished) {
+                Integer last = pageCount != null ? pageCount : p.currentPage;
+                return new ProgressView(last, 100, p.startedAt, p.finishedAt, p.finishedMonthOnly);
+            }
             Integer page = p.currentPage != null ? p.currentPage
                     : ReadingProgress.pageOf(p.percent, pageCount);
             Integer percent = p.percent != null ? p.percent
@@ -505,7 +514,9 @@ public final class ApiDtos {
         public static LibraryItemDto of(LibraryItem it) {
             return new LibraryItemDto(it.id, it.status.name(), it.rating, it.review,
                     it.acquiredAt, it.rankCategory != null ? it.rankCategory.code : null,
-                    it.progress != null ? ProgressView.of(it.progress, it.effectivePageCount()) : null,
+                    it.progress != null
+                            ? ProgressView.of(it.progress, it.effectivePageCount(), it.status == LibraryStatus.READ)
+                            : null,
                     BookView.of(it.edition), it.reviewShared,
                     it.ownership != null ? it.ownership.name() : Ownership.OWNED.name(),
                     it.format != null ? it.format.name() : null, it.language,

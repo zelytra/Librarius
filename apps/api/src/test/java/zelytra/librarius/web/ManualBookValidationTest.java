@@ -55,6 +55,7 @@ class ManualBookValidationTest {
             ", \"isbn13\": \"\"",
             ", \"coverUrl\": \"https://covers.test/1.jpg\"",
             ", \"coverUrl\": \"/api/covers/bnf/cb123\"",
+            ", \"coverUrl\": \"\"",
     })
     void aPlausibleValueIsAccepted(String field) {
         org.junit.jupiter.api.Assertions.assertEquals(201, add(field), field);

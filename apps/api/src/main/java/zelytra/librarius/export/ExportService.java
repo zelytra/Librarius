@@ -10,6 +10,7 @@ import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
 import zelytra.librarius.domain.AppUser;
 import zelytra.librarius.domain.Edition;
+import zelytra.librarius.domain.LibraryItem;
 import zelytra.librarius.domain.ReadingProgress;
 import zelytra.librarius.domain.Work;
 import zelytra.librarius.domain.repository.AppUserRepository;
@@ -128,7 +129,7 @@ public class ExportService {
                         item.review,
                         item.acquiredAt,
                         item.rankCategory != null ? item.rankCategory.code : null,
-                        progress(item.progress),
+                        progress(item),
                         item.ownership,
                         item.price,
                         item.pageCount,
@@ -180,10 +181,17 @@ public class ExportService {
                 edition.provider, edition.providerRef);
     }
 
-    private static ExportProgressDto progress(ReadingProgress p) {
-        return p == null ? null
-                : new ExportProgressDto(p.currentPage, p.percent, p.startedAt, p.finishedAt,
-                        p.finishedMonthOnly ? Boolean.TRUE : null);
+    /** The progress as the screens show it: a read title stands on its last page (#777). */
+    private static ExportProgressDto progress(LibraryItem item) {
+        ReadingProgress p = item.progress;
+        if (p == null) {
+            return null;
+        }
+        boolean finished = item.status == zelytra.librarius.domain.LibraryStatus.READ;
+        Integer pageCount = item.effectivePageCount();
+        Integer page = finished && pageCount != null ? pageCount : p.currentPage;
+        return new ExportProgressDto(page, finished ? Integer.valueOf(100) : p.percent, p.startedAt, p.finishedAt,
+                p.finishedMonthOnly ? Boolean.TRUE : null);
     }
 
     /**
