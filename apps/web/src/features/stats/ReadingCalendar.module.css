@@ -201,3 +201,63 @@ button.day:focus-visible {
   color: var(--accent-deep);
   cursor: pointer;
 }
+
+.nav:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* #790: a jump to any month read, under the month's name. */
+.picker {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  font: inherit;
+  font-size: var(--fs-14);
+  color: var(--ink);
+}
+
+.picker:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+/* #790: today, ringed whatever the day holds. */
+.dayToday {
+  box-shadow: inset 0 0 0 2px var(--accent-deep);
+}
+
+.dayFinished.dayToday:not(:has(.dayCover)) {
+  box-shadow: inset 0 0 0 2px var(--accent-deep), inset 0 -3px 0 var(--accent-deep);
+}
+
+/* #789: the day picked, named above its readings, with the way back to the month. */
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dayTitle {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dayHead .more {
+  margin-top: 0;
+}
+
+.undated {
+  margin: 12px 0 0;
+  font-size: var(--fs-13);
+  color: var(--muted);
+}

@@ -56,7 +56,8 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | PUT/DELETE | `/api/views/{id}` | Updates / deletes a view of the caller's; 404 for anyone else's |
 | PUT | `/api/views/{id}/order` | Replaces the view's manual order (`LibraryViewOrderDto.keys`: `item:<id>` / `series:<id>`, at most 5 000); duplicates, malformed keys and titles not the caller's are dropped |
 | PUT | `/api/series/{id}/rank` | Files every volume of the series the caller holds under one category (`RankAssignDto`, null clears the rank), 204 — a built-in sets their rank, one of the reader's own is added to each volume's categories (#646); 404 when they hold none (#451). `SeriesSummaryDto.rankCode` is the category most of their volumes carry |
-| GET | `/api/stats/readings?from=&to=` | The readings finished in a window, oldest first (`ReadingSpanDto`: item, title, cover, kind, `startedAt`, `finishedAt`, `days` both ends counted, null without a start, `finishedMonthOnly` — #651, only the month of the finish is known, `finishedAt` being its first day; the reader's `rating` and the edition's `pageCount`, both nullable, for the reading list #661); abandoned titles left out; current month by default, 400 for a window ending before it starts (#479) |
+| GET | `/api/stats/readings/months` | The Stats calendar's months (#790): `ReadingMonthsDto(months, undated)` — each `YYYY-MM` a finished reading ends in, newest first, with its `readings` count (abandoned left out), and `undated`, the titles marked read with no finish date |
+| GET | `/api/stats/readings?from=&to=` | The finished readings that **overlap** a window (`finishedAt >= from` and its start, or its finish alone, `<= to` — a reading that runs on into the next month is in both, #786), oldest finish first (`ReadingSpanDto`: item, title, cover, kind, `startedAt`, `finishedAt`, `days` both ends counted, null without a start, `finishedMonthOnly` — #651, only the month of the finish is known, `finishedAt` being its first day; the reader's `rating` and the edition's `pageCount`, both nullable, for the reading list #661); abandoned titles left out; current month by default, 400 for a window ending before it starts (#479) |
 | GET | `/api/works/{id}/friends` | People the caller follows who read, own or wish for the title (`FriendOnWorkDto`), each through `VisibilityGate`; same work, or a work with the same title and authors; rating only when shared (#452) |
 | GET | `/api/works/{id}/external` | Other communities' ratings (`ExternalRatingDto`): Open Library by work key or ISBN, AniList for a manga by id or exact title; credited, linked, cached 12 h (#453) |
 | GET | `/api/authors/{id}/external` | The opening of the author's French Wikipedia article (`ExternalAuthorDto`, CC BY-SA 4.0), zero or one; a disambiguation page gives none (#453) |
@@ -421,7 +422,16 @@ the ratio meaningless, not zero.
 | → `READING` | `started_at` set to today **when it is empty**, `finished_at` cleared |
 | → `READ` | `percent` 100, `current_page` set to the page count when known, `finished_at` set to today unless one was supplied |
 | → `ABANDONED` | `finished_at` set to today unless one was supplied. **The position is not touched** |
-| → `TO_READ` | `finished_at` cleared |
+| → `TO_READ` | the whole reading cleared: `started_at`, `finished_at`, `current_page`, `percent` (#788) |
+
+« Today » is the reader's (#787): `ReaderClock` takes the date in the zone of their profile
+(`app_user.time_zone`), or `Europe/Paris` when they follow their device — the server's own
+clock runs in UTC, which in France is still yesterday until 01:00. The web app computes its
+own « today » the same way (`shared/today.ts`, `useToday`).
+
+Moving a `READ` title to `READING` replaces its reading — a re-read starts today (#392) — so the
+Detail screen asks first (« Relire ce livre ? », naming the reading replaced) and its toast's
+« Annuler » sends the finished reading back as it was (#788).
 
 A date sent explicitly always wins: marking a book read on the day it was actually finished
 is a normal thing to want, and so is recording that a book was given up on last spring.

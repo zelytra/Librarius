@@ -697,6 +697,12 @@
         "save": "Use this edition"
       }
     },
+    "reread": {
+      "title": "Read this book again?",
+      "span": "Your reading from {{from}} to {{to}} will be replaced by a new one, started today.",
+      "finished": "Your reading finished on {{date}} will be replaced by a new one, started today.",
+      "confirm": "Read again"
+    },
     "remove": {
       "start": "Remove from my library",
       "warning": "This book, your progress, rating and review will be removed from your library.",

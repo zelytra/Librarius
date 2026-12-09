@@ -2842,6 +2842,24 @@ paths:
       - Stats Resource
       security:
       - SecurityScheme: []
+  /api/stats/readings/months:
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingMonthsDto"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Reading Months
+      tags:
+      - Stats Resource
+      security:
+      - SecurityScheme: []
   /api/stats/timeline:
     get:
       parameters:
@@ -5421,6 +5439,24 @@ components:
       properties:
         categoryId:
           $ref: "#/components/schemas/UUID"
+    ReadingMonthDto:
+      type: object
+      properties:
+        month:
+          type: string
+        readings:
+          type: integer
+          format: int64
+    ReadingMonthsDto:
+      type: object
+      properties:
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReadingMonthDto"
+        undated:
+          type: integer
+          format: int64
     ReadingSpanDto:
       type: object
       properties:

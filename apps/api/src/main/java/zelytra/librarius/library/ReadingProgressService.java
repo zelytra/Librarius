@@ -32,6 +32,9 @@ public class ReadingProgressService {
     @Inject
     ReadingProgressRepository progresses;
 
+    @Inject
+    ReaderClock clock;
+
     /**
      * Applies a progress update to an owned title, creating its progress row on first use.
      *
@@ -51,8 +54,8 @@ public class ReadingProgressService {
      *       where the reader got to. Completing it, as {@code READ} does, would overwrite
      *       the one thing an abandoned title actually has to say, and would claim a book
      *       was read to the end when it was put down at page 120;</li>
-     *   <li>{@code TO_READ} clears the finish date — reverting to "not read" cannot leave one
-     *       behind.</li>
+     *   <li>{@code TO_READ} clears the whole reading — both dates, the page and the
+     *       percentage (#788): a title back on the pile is not started.</li>
      * </ul>
      *
      * <p>Nothing here special-cases a way back: {@code ABANDONED} is a state like any
@@ -90,7 +93,7 @@ public class ReadingProgressService {
             item.status = LibraryStatus.READ;
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = clock.today(item.userId);
         // A move into reading, or into read, happens today (#392) — unless the reader typed
         // another date in this very request. The screens hand the stored dates back with a
         // status change, so a date equal to the stored one is a carried-over value, not a
@@ -136,8 +139,12 @@ public class ReadingProgressService {
         if (item.status == LibraryStatus.ABANDONED && progress.finishedAt == null) {
             progress.finishedAt = today;
         }
+        // Back on the pile, a title is not started (#788): no date, no page, no percentage.
         if (item.status == LibraryStatus.TO_READ) {
+            progress.startedAt = null;
             progress.finishedAt = null;
+            progress.currentPage = null;
+            progress.percent = null;
         }
         // A month an import knew (#651) holds only while the finish stays that very date: a day
         // the reader gives, today's, or none replaces it.

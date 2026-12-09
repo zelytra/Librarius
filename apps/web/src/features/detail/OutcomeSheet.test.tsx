@@ -5,6 +5,7 @@ import { renderWithProviders } from '../../test/utils';
 import { BUILTIN_CATEGORIES, libraryItem } from '../../test/fixtures';
 import { http, HttpResponse, server } from '../../test/server';
 import { resetAuth } from '../../test/oidcMock';
+import { todayIn } from '../../shared/today';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -372,7 +373,7 @@ describe('end-of-reading sheet', () => {
     const started = sheet().getByLabelText('Commencé le');
     const finished = sheet().getByLabelText('Terminé le');
     expect(started).toHaveValue('2026-03-02');
-    expect(finished).toHaveValue(new Date().toISOString().slice(0, 10));
+    expect(finished).toHaveValue(todayIn());
 
     await userEvent.clear(finished);
     await userEvent.type(finished, '2026-03-20');

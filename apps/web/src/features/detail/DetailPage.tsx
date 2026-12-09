@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -58,6 +58,7 @@ import styles from './DetailPage.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
 import { StatusPicker } from '../../shared/ui/StatusPicker';
 import { toast } from '../../shared/ui/toast';
+import { Modal } from '../../shared/ui/Modal';
 import {
   formatLabelKey,
   kindLabelKey,
@@ -683,6 +684,10 @@ function DetailContent({ id }: { id: string }) {
   const [editionError, setEditionError] = useState<string | null>(null);
   /** Which end-of-reading sheet is open, if any. Null is the ordinary state of the screen. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** A finished reading about to be started again, waiting for the reader's yes (#788). */
+  const [rereading, setRereading] = useState(false);
+  /** The finished reading a re-read replaced, which the next toast offers to put back (#788). */
+  const replacedReading = useRef<ProgressDto | null>(null);
   // A title just added as read arrives with `rate` (#594): its end-of-reading sheet opens once,
   // and the flag is dropped from the entry so a back or a reload does not open it again.
   const location = useLocation();
@@ -732,14 +737,21 @@ function DetailContent({ id }: { id: string }) {
   });
   const { mutate: mutateProgress, isPending: progressSaving } = usePutApiLibraryIdProgress({
     mutation: {
-      onSuccess: (_data, { data }) => {
+      onSuccess: (_data, { id: itemId, data }) => {
+        const replaced = replacedReading.current;
+        replacedReading.current = null;
         toast.success(
           data.status ? t('toasts.status', { status: t(statusLabelKey(data.status)) }) : t('toasts.progress'),
           data.status === 'READ' ? 'check_circle' : 'auto_stories',
+          // Undoing a re-read sends the finished reading back as it was: status, dates and all.
+          replaced ? { label: t('common.undo'), onClick: () => mutateProgress({ id: itemId, data: replaced }) } : undefined,
         );
         invalidateLibrary();
       },
-      onError: failed,
+      onError: () => {
+        replacedReading.current = null;
+        failed();
+      },
     },
   });
   const { mutate: mutateFormat, isPending: formatSaving } = usePutApiLibraryIdFormat({
@@ -907,7 +919,35 @@ function DetailContent({ id }: { id: string }) {
    */
   function pickStatus(status: ReadingStatus) {
     if (status === 'READ' || status === 'ABANDONED') endReading(status);
+    // Starting a finished book again replaces its reading (#392): asked first (#788).
+    else if (status === 'READING' && item?.status === 'READ' && item.progress?.finishedAt) setRereading(true);
     else setStatus(status);
+  }
+
+  /** The re-read, confirmed: the reading it replaces is kept for the toast's « Annuler ». */
+  function readAgain() {
+    const p = item?.progress;
+    replacedReading.current = {
+      status: 'READ',
+      currentPage: p?.currentPage,
+      percent: p?.percent,
+      startedAt: p?.startedAt,
+      finishedAt: p?.finishedAt,
+    };
+    setRereading(false);
+    setStatus('READING');
+  }
+
+  /** The reading a re-read would replace, in words: « du 25 novembre au 3 décembre 2026 ». */
+  function replacedSpan(): string {
+    const p = item?.progress;
+    const date = (value: string, options: Intl.DateTimeFormatOptions) =>
+      new Date(`${value}T00:00:00Z`).toLocaleDateString(activeLanguage(), { timeZone: 'UTC', ...options });
+    const finished = p?.finishedMonthOnly
+      ? date(p.finishedAt!, { month: 'long', year: 'numeric' })
+      : date(p!.finishedAt!, { day: 'numeric', month: 'long', year: 'numeric' });
+    if (!p?.startedAt || p.finishedMonthOnly) return t('detail.reread.finished', { date: finished });
+    return t('detail.reread.span', { from: date(p.startedAt, { day: 'numeric', month: 'long' }), to: finished });
   }
 
   /**
@@ -1179,6 +1219,20 @@ function DetailContent({ id }: { id: string }) {
 
         <RemoveFromLibrary id={id} />
       </div>
+
+      {rereading && (
+        <Modal title={t('detail.reread.title')} onClose={() => setRereading(false)}>
+          <p>{replacedSpan()}</p>
+          <div className={styles.rereadActions}>
+            <Button variant="secondary" onClick={() => setRereading(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="primary" onClick={readAgain}>
+              {t('detail.reread.confirm')}
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {outcome && (
         <OutcomeSheet

@@ -212,6 +212,17 @@ public final class ApiDtos {
             Double rating, Integer pageCount) {
     }
 
+    /**
+     * The months of the Stats calendar (#790): each month a reading ends in, newest first, with
+     * how many end there; and how many titles marked read have no date, so none can show.
+     */
+    public record ReadingMonthsDto(java.util.List<ReadingMonthDto> months, long undated) {
+    }
+
+    /** @param month {@code YYYY-MM} */
+    public record ReadingMonthDto(String month, long readings) {
+    }
+
     /** {@code avatarVersion} is set while the member has a profile picture (#500). */
     public record MemberSummaryDto(String id, String displayName, boolean trusted, Long avatarVersion) {
         public static MemberSummaryDto of(AppUser u) {

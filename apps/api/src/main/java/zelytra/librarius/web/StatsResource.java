@@ -84,8 +84,10 @@ public class StatsResource {
     zelytra.librarius.domain.repository.ReadingProgressRepository progresses;
 
     /**
-     * The readings finished in a window, with when each was started and how long it took
-     * (#479) — the Stats calendar. Defaults to the current month.
+     * The finished readings that overlap a window, with when each was started and how long it
+     * took (#479) — the Stats calendar. One that ends after the window is included (#786); a
+     * caller that wants the readings finished in it alone filters on {@code finishedAt}.
+     * Defaults to the current month.
      */
     @GET
     @Path("/readings")
@@ -97,7 +99,7 @@ public class StatsResource {
         if (end.isBefore(start)) {
             throw new BadRequestException("The window ends before it starts: " + start + " > " + end);
         }
-        return progresses.finishedBetween(currentUser.id(), start, end).stream()
+        return progresses.finishedOverlapping(currentUser.id(), start, end).stream()
                 .map(row -> {
                     LocalDate started = (LocalDate) row[4];
                     LocalDate finished = (LocalDate) row[5];
@@ -108,6 +110,19 @@ public class StatsResource {
                             Boolean.TRUE.equals(row[6]), (Double) row[7], (Integer) row[8]);
                 })
                 .toList();
+    }
+
+    /** The months the Stats calendar can show, and the read titles it cannot (#790). */
+    @GET
+    @Path("/readings/months")
+    public zelytra.librarius.web.ApiDtos.ReadingMonthsDto readingMonths() {
+        String userId = currentUser.id();
+        var months = progresses.finishedMonths(userId).stream()
+                .map(row -> new zelytra.librarius.web.ApiDtos.ReadingMonthDto(
+                        String.format("%04d-%02d", ((Number) row[0]).intValue(), ((Number) row[1]).intValue()),
+                        ((Number) row[2]).longValue()))
+                .toList();
+        return new zelytra.librarius.web.ApiDtos.ReadingMonthsDto(months, progresses.countReadUndated(userId));
     }
 
     /**

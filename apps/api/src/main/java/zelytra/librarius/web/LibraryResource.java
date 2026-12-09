@@ -67,6 +67,9 @@ public class LibraryResource {
     CurrentUser currentUser;
 
     @Inject
+    zelytra.librarius.library.ReaderClock readerClock;
+
+    @Inject
     zelytra.librarius.domain.repository.ReadingProgressRepository progressRepository;
 
     @Inject
@@ -222,7 +225,7 @@ public class LibraryResource {
             progress.libraryItem = item;
             progress.percent = 100;
             progress.currentPage = item.effectivePageCount();
-            progress.finishedAt = java.time.LocalDate.now();
+            progress.finishedAt = readerClock.today(item.userId);
             progressRepository.persist(progress);
             item.progress = progress;
             feed.record(item.userId, FeedService.Type.FINISHED_READING, edition.id);
@@ -231,7 +234,7 @@ public class LibraryResource {
         if (item.status == LibraryStatus.READING) {
             zelytra.librarius.domain.ReadingProgress progress = new zelytra.librarius.domain.ReadingProgress();
             progress.libraryItem = item;
-            progress.startedAt = java.time.LocalDate.now();
+            progress.startedAt = readerClock.today(item.userId);
             progressRepository.persist(progress);
             item.progress = progress;
         }
