@@ -15,6 +15,20 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.3] - 2026-12-09
+
+### Fixes
+
+- QA pass of 9 December (#754–#768) (#769)
+- QA pass of 9 December, second round (#771–#784) (#785)
+- QA pass on the Stats reading calendar (#786–#790) (#791)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.2 (#753)
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.2...v1.0.3)
+
 ## [1.0.2] - 2026-12-08
 
 ### Features
