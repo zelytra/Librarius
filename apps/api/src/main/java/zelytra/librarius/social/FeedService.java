@@ -56,14 +56,21 @@ public class FeedService {
     NotificationService notifications;
 
     /**
-     * Logs that {@code userId} did {@code type} on an edition; a second time is a no-op. A new
-     * event notifies the author's followers (#516).
+     * Logs that {@code userId} did {@code type} on an edition; a second time is a no-op — and so
+     * is the same thing on another edition of the same work (#761): a title removed and added
+     * again from another printing was finished once, not twice. A new event notifies the
+     * author's followers (#516).
      */
     public void record(String userId, Type type, UUID editionId) {
         UUID id = UUID.randomUUID();
         int inserted = em.createNativeQuery("""
                         insert into feed_event (id, user_id, type, edition_id, created_at)
-                        values (:id, :user, :type, :edition, now())
+                        select :id, :user, :type, :edition, now()
+                        where not exists (
+                            select 1 from feed_event fe
+                              join edition e on e.id = fe.edition_id
+                            where fe.user_id = :user and fe.type = :type
+                              and e.work_id = (select work_id from edition where id = :edition))
                         on conflict (user_id, type, edition_id) do nothing""")
                 .setParameter("id", id)
                 .setParameter("user", userId)
@@ -73,6 +80,27 @@ public class FeedService {
         if (inserted > 0) {
             notifications.activity(userId, id);
         }
+    }
+
+    /**
+     * Carries a reader's events over to the edition their copy moved to (#761) — another printing
+     * of the work, or the edition a change of kind gives it — so the event keeps its reactions
+     * and comments, still finds the copy, and finishing the book again posts nothing new.
+     */
+    public void followEdition(String userId, UUID fromEditionId, UUID toEditionId) {
+        if (fromEditionId.equals(toEditionId)) {
+            return;
+        }
+        em.createNativeQuery("""
+                        update feed_event fe set edition_id = :to
+                        where fe.user_id = :user and fe.edition_id = :from
+                          and not exists (select 1 from feed_event other
+                                          where other.user_id = :user and other.type = fe.type
+                                            and other.edition_id = :to)""")
+                .setParameter("user", userId)
+                .setParameter("from", fromEditionId)
+                .setParameter("to", toEditionId)
+                .executeUpdate();
     }
 
     @Transactional

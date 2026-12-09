@@ -590,6 +590,13 @@ created_at)`, idx `(feed_event_id, created_at)`. An edition rather than a generi
 `target_type/target_id`: every event is about a book, and a real foreign key keeps the log
 from pointing at a row that is gone.
 
+The unique key is per edition, yet the rule is **one event per member, type and work** (#761):
+`FeedService.record` inserts nothing when an event of that type exists on another edition of
+the work, and `followEdition` moves a member's events to the edition their copy moved to
+(`EditionService.switchEdition`, `moveToKind`). **V57** merged the duplicates that predate it:
+the event on the member's current copy is kept (else the oldest), the others' comments,
+reactions and reaction/comment notifications move to it, their `ACTIVITY` notifications go.
+
 ### V39 — profile pictures (#500)
 
 `app_user.avatar_version BIGINT` (null = no picture; epoch millis of the last upload, so a
