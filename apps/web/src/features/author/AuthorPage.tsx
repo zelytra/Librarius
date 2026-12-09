@@ -231,7 +231,7 @@ function AuthorContent({ id }: { id: string }) {
             {groupByYear(entries).map((group) => (
               <section key={group.year ?? 'unknown'} className={styles.year}>
                 <h4 className={styles.yearTitle}>
-                  {group.year ?? t('author.unknownYear')}
+                  {group.year != null ? t('author.decade', { decade: group.year }) : t('author.unknownYear')}
                   <span className={styles.yearCount}>{t('author.yearCount', { count: group.entries.length })}</span>
                 </h4>
                 <Grid>

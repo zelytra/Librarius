@@ -465,8 +465,8 @@
     "notFound": "Auteur introuvable.",
     "error": "Impossible de charger cet auteur.",
     "search": {
-      "workCount_one": "{{count}} œuvre",
-      "workCount_other": "{{count}} œuvres",
+      "workCount_one": "{{count}} œuvre au catalogue",
+      "workCount_other": "{{count}} œuvres au catalogue",
       "matches": "Auteurs"
     },
     "seriesOwned_one": "{{owned}} possédé sur {{count}} tome connu",
@@ -474,6 +474,7 @@
     "seriesKnown_one": "{{count}} tome connu",
     "seriesKnown_other": "{{count}} tomes connus",
     "unknownYear": "Date inconnue",
+    "decade": "Années {{decade}}",
     "yearCount_one": "{{count}} titre",
     "yearCount_other": "{{count}} titres"
   },

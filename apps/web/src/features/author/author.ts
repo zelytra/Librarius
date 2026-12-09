@@ -38,9 +38,12 @@ export function workCaption(work: AuthorWorkDto): string {
   if (work.seriesTitle && work.volumeNumber != null) {
     return `${work.seriesTitle} — ${work.volumeNumber}`;
   }
+  if (work.seriesTitle) return work.seriesTitle;
   // The kind is already the tile's badge: repeating it underneath said "LIVRE" twice. The
-  // year is what tells two titles of one bibliography apart.
-  return work.seriesTitle ?? (work.originalYear != null ? String(work.originalYear) : '');
+  // title is printed under every tile (#780) — a cover alone named its book by the image —
+  // and the year tells two titles of one decade apart.
+  const title = work.title ?? '';
+  return work.originalYear != null ? `${title} · ${work.originalYear}` : title;
 }
 
 /**
@@ -125,7 +128,10 @@ export function groupBibliography(works: AuthorWorkDto[]): BibliographyEntry[] {
   );
 }
 
-/** One year of an author's bibliography: the year, or null for titles of unknown date. */
+/**
+ * One decade of an author's bibliography (#780): its first year (1990 for the 1990s), or null
+ * for titles of unknown date.
+ */
 export interface BibliographyYear {
   year: number | null;
   entries: BibliographyEntry[];
@@ -147,7 +153,8 @@ function yearOf(entry: BibliographyEntry): number | null {
 export function groupByYear(entries: BibliographyEntry[]): BibliographyYear[] {
   const byYear = new Map<number | null, BibliographyEntry[]>();
   for (const entry of entries) {
-    const year = yearOf(entry);
+    const exact = yearOf(entry);
+    const year = exact == null ? null : Math.floor(exact / 10) * 10;
     const list = byYear.get(year) ?? [];
     list.push(entry);
     byYear.set(year, list);
