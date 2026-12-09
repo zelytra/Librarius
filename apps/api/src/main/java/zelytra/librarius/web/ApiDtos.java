@@ -541,7 +541,7 @@ public final class ApiDtos {
     }
 
     /** {@code color} is drawn straight into the page: a #rrggbb code or nothing (#599). */
-    public record CategoryCreateDto(@NotBlank String label,
+    public record CategoryCreateDto(@NotBlank @jakarta.validation.constraints.Size(max = 64) String label,
             @jakarta.validation.constraints.Pattern(regexp = "#[0-9a-fA-F]{6}") String color) {
     }
 
@@ -551,7 +551,7 @@ public final class ApiDtos {
      * fill would only be a way of clearing what the creation set.
      */
     /** A rename, and the colour when it changes (#599); a missing colour keeps the one stored. */
-    public record CategoryUpdateDto(@NotBlank String label,
+    public record CategoryUpdateDto(@NotBlank @jakarta.validation.constraints.Size(max = 64) String label,
             @jakarta.validation.constraints.Pattern(regexp = "#[0-9a-fA-F]{6}") String color) {
     }
 

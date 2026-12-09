@@ -21,6 +21,9 @@ import { ColorPicker } from './ColorPicker';
 import { CATEGORY_PALETTE } from './categoryPalette';
 import styles from './CategoriesPage.module.css';
 
+/** `rank_category.label` is a VARCHAR(64). */
+const CATEGORY_NAME_MAX = 64;
+
 /**
  * A name already in use comes back as a 409 — the only failure the user can do anything
  * about, so it is the only one worth a message of its own.
@@ -66,6 +69,8 @@ function RenameForm({
       <input
         value={draft}
         autoFocus
+        // The column holds 64 characters (#776).
+        maxLength={CATEGORY_NAME_MAX}
         onChange={(e) => setDraft(e.target.value)}
         aria-label={t('categories.newName')}
         className={styles.input}
@@ -237,6 +242,7 @@ function CategoriesContent() {
       >
         <input
           value={draft}
+          maxLength={CATEGORY_NAME_MAX}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t('categories.namePlaceholder')}
           aria-label={t('categories.namePlaceholder')}

@@ -133,6 +133,17 @@ describe('CategoriesPage', () => {
     expect(await screen.findByText('Tu as déjà une catégorie de ce nom.')).toBeInTheDocument();
   });
 
+  /** #776: the name column holds 64 characters; both fields stop there. */
+  test('caps a category name at 64 characters, on creation and on rename', async () => {
+    categoriesReturn([...BUILTIN_CATEGORIES, customCategory()]);
+    renderWithProviders(<CategoriesPage />);
+
+    const create = await screen.findByLabelText('Nom de la catégorie');
+    expect(create).toHaveAttribute('maxLength', '64');
+    await userEvent.click(screen.getByLabelText('Renommer Doré'));
+    expect(screen.getByLabelText('Nouveau nom')).toHaveAttribute('maxLength', '64');
+  });
+
   test('renames a category', async () => {
     const state = categoriesReturn([...BUILTIN_CATEGORIES, customCategory()]);
     let sent: unknown = null;

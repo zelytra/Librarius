@@ -264,6 +264,67 @@ class CategoryApiTest {
                 .then().statusCode(409);
     }
 
+    /** #776: the column holds 64 characters; a longer name answered 500. */
+    @Test
+    void aNameOverSixtyFourCharactersIsRejected() {
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"%s\" }".formatted("L".repeat(65)))
+                .when().post("/api/categories")
+                .then().statusCode(400);
+
+        String id = createCategory("M".repeat(64));
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"%s\" }".formatted("N".repeat(65)))
+                .when().put("/api/categories/" + id)
+                .then().statusCode(400);
+    }
+
+    /**
+     * #776: uniqueness was checked on the code, which drops emoji and punctuation and is cut at
+     * 32 characters, so different names were refused as duplicates. Each now gets its own code.
+     */
+    @Test
+    void differentNamesSharingACodeAreBothAccepted() {
+        String emoji = given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"📚📚 Collision\" }")
+                .when().post("/api/categories")
+                .then().statusCode(200).extract().path("code");
+        String plain = given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"Collision\" }")
+                .when().post("/api/categories")
+                .then().statusCode(200)
+                .body("label", is("Collision"))
+                .extract().path("code");
+
+        String prefix = "Q" + "x".repeat(40);
+        String first = given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"%s\" }".formatted(prefix))
+                .when().post("/api/categories")
+                .then().statusCode(200).extract().path("code");
+        String second = given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"%s\" }".formatted(prefix + " DIFFERENT"))
+                .when().post("/api/categories")
+                .then().statusCode(200).extract().path("code");
+
+        org.junit.jupiter.api.Assertions.assertNotEquals(emoji, plain);
+        org.junit.jupiter.api.Assertions.assertNotEquals(first, second);
+        org.junit.jupiter.api.Assertions.assertTrue(second.length() <= 32, second);
+    }
+
+    /** A rename onto a name whose code is taken by another category gets a code of its own. */
+    @Test
+    void renamingOntoACodeTakenByADifferentNameIsAccepted() {
+        createCategory("Rename Clash");
+        String other = createCategory("Rename Other");
+
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"label\": \"Rename Clash !\" }")
+                .when().put("/api/categories/" + other)
+                .then().statusCode(200)
+                .body("label", is("Rename Clash !"))
+                .body("code", not(is("rename-clash")));
+    }
+
     @Test
     void anEmptyLabelIsRejected() {
         given().auth().oauth2(token()).contentType("application/json")
