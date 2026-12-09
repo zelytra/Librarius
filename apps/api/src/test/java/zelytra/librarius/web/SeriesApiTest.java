@@ -349,8 +349,9 @@ class SeriesApiTest {
         addVolume("alice", title, 1, "TO_READ");
         String id = seriesId("alice", title);
 
+        // No review yet is not an error (#765): 204, not 404.
         given().auth().oauth2(token("alice")).when().get("/api/series/" + id + "/review")
-                .then().statusCode(404);
+                .then().statusCode(204);
 
         given().auth().oauth2(token("alice")).contentType("application/json")
                 .body("{ \"rating\": 4, \"review\": \"Un bon départ.\" }")
@@ -377,7 +378,7 @@ class SeriesApiTest {
                 .then().statusCode(204);
 
         given().auth().oauth2(token("alice")).when().get("/api/series/" + id + "/review")
-                .then().statusCode(404);
+                .then().statusCode(204);
 
         // Deleting again is idempotent, like every other follow-shaped delete here.
         given().auth().oauth2(token("alice")).when().delete("/api/series/" + id + "/review")

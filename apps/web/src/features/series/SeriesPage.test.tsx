@@ -36,7 +36,7 @@ function servesMutableSeries() {
 }
 
 /**
- * Serves the caller's own review of `SERIES` from a single mutable payload — absent (404)
+ * Serves the caller's own review of `SERIES` from a single mutable payload — absent (204, #765)
  * until the first write, then read back on every subsequent `GET`, exactly like the real
  * `PUT` / `GET` pair (#190).
  */
@@ -46,7 +46,7 @@ function servesMutableReview() {
     http.get('*/api/series/:id/review', ({ params }) =>
       params.id === SERIES.id && review
         ? HttpResponse.json(review)
-        : new HttpResponse(null, { status: 404 })),
+        : new HttpResponse(null, { status: 204 })),
     http.put('*/api/series/:id/review', async ({ request }) => {
       const body = (await request.json()) as { rating: number; review?: string };
       review = { id: 'review-1', seriesId: SERIES.id, rating: body.rating, review: body.review };
@@ -92,6 +92,18 @@ describe('SeriesPage', () => {
     expect(select.closest('.sticky-back')).not.toBeNull();
     expect(select.closest('.sticky-back')).toBe(back.closest('.sticky-back'));
     expect(screen.getAllByRole('button', { name: 'Sélectionner' })).toHaveLength(1);
+  });
+
+  /** #765: « no review yet » answers 204 — an empty answer the screen reads as no review, not as a failure. */
+  test('reads an empty review answer as no review, without a query failure', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    seriesDetailReturns(SERIES);
+    renderSeries();
+
+    expect((await screen.findAllByText('Vinland Saga')).length).toBeGreaterThan(0);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/undefined/);
+    errors.mockRestore();
   });
 
   test('tells the four volume states apart', async () => {

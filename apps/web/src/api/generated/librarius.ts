@@ -10246,9 +10246,9 @@ export const getGetApiSeriesIdReviewUrl = (id: Uuid,) => {
 /**
  * @summary Get Review
  */
-export const getApiSeriesIdReview = async (id: Uuid, options?: Parameters<typeof apiClient>[1]): Promise<SeriesReviewDto> => {
+export const getApiSeriesIdReview = async (id: Uuid, options?: Parameters<typeof apiClient>[1]): Promise<SeriesReviewDto | void> => {
 
-  return apiClient<SeriesReviewDto>(getGetApiSeriesIdReviewUrl(id),
+  return apiClient<SeriesReviewDto | void>(getGetApiSeriesIdReviewUrl(id),
   {
     ...options,
     method: 'GET'

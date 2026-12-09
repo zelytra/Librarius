@@ -182,7 +182,7 @@ public class SeriesService {
         return true;
     }
 
-    private boolean isVisible(String userId, UUID seriesId) {
+    public boolean isVisible(String userId, UUID seriesId) {
         return series.findById(seriesId) != null
                 && (!items.listBySeries(userId, seriesId).isEmpty()
                         || follows.isFollowing(userId, seriesId));

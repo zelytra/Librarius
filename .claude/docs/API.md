@@ -81,7 +81,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | GET | `/api/series/{id}/missing` | Holes in the owned run (`SeriesMissingDto`) |
 | PUT | `/api/series/{id}/follow` | Starts following the series — 204, idempotent |
 | DELETE | `/api/series/{id}/follow` | Stops following the series — 204, idempotent |
-| GET | `/api/series/{id}/review` | The caller's own rating and review of the series (`SeriesReviewDto`) — 404 until they write one, see [Series](#series) |
+| GET | `/api/series/{id}/review` | The caller's own rating and review of the series (`SeriesReviewDto`) — 204 until they write one (#765), 404 for a series out of reach, see [Series](#series) |
 | PUT | `/api/series/{id}/review` | Creates or replaces it (`SeriesReviewUpsertDto`) — returns the stored `SeriesReviewDto` |
 | DELETE | `/api/series/{id}/review` | Removes it — 204, idempotent |
 | GET | `/api/series/{id}/volume-ratings` | Per volume, the average of the shared ratings the caller may see (`VolumeRatingDto[]`: `workId`, `average` to a tenth, `count`) — private ratings and authors behind a block or a private account excluded, unrated volumes absent, an unknown series `[]` (#379) |

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoginGate } from '../../shared/LoginGate';
 import { apiErrorStatus } from '../../shared/apiClient';
 import { Icon } from '../../shared/ui/Icon';
@@ -20,7 +20,7 @@ import {
   useDeleteApiSeriesIdFollow,
   useDeleteApiSeriesIdReview,
   useGetApiSeriesId,
-  useGetApiSeriesIdReview,
+  getApiSeriesIdReview,
   useGetApiSeriesIdReviews,
   usePostApiLibrary,
   usePostApiWishlist,
@@ -83,7 +83,12 @@ function SeriesReviewSection({ seriesId }: { seriesId: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const { data, isError } = useGetApiSeriesIdReview(seriesId);
+  // « No review yet » answers 204, an empty body (#765): read as `null`, since a query may not
+  // resolve to `undefined`.
+  const { data, isError } = useQuery({
+    queryKey: getGetApiSeriesIdReviewQueryKey(seriesId),
+    queryFn: async ({ signal }) => (await getApiSeriesIdReview(seriesId, { signal })) ?? null,
+  });
   // React Query keeps the last successful `data` around through a failed background
   // refetch, so a 404 turning the review into "deleted" would otherwise still read back
   // the stale row it just removed — `isError` alone, ignoring which status it carries,

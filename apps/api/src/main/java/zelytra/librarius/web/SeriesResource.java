@@ -92,13 +92,26 @@ public class SeriesResource {
      * The caller's own rating and review of the series (#190), exactly as private as the
      * per-title review (#48): returned to nobody else, and never folded into a shared score.
      *
-     * @throws NotFoundException when the series is not visible to the caller, or when they
-     *         have not written a review of it yet
+     * <p>No review yet is not an error (#765): it answers 204, so opening a series no longer logs
+     * a failed request on every screen.
+     *
+     * @throws NotFoundException when the series is not visible to the caller
      */
     @GET
     @Path("/{id}/review")
-    public SeriesReviewDto getReview(@PathParam("id") UUID id) {
-        return series.review(currentUser.id(), id).orElseThrow(NotFoundException::new);
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200",
+            content = @org.eclipse.microprofile.openapi.annotations.media.Content(
+                    mediaType = MediaType.APPLICATION_JSON,
+                    schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = SeriesReviewDto.class)))
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "204",
+            description = "The caller has not reviewed the series yet")
+    public Response getReview(@PathParam("id") UUID id) {
+        if (!series.isVisible(currentUser.id(), id)) {
+            throw new NotFoundException();
+        }
+        return series.review(currentUser.id(), id)
+                .map(review -> Response.ok(review).build())
+                .orElseGet(() -> Response.noContent().build());
     }
 
     /**
