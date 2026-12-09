@@ -8,6 +8,7 @@ import {
 import { apiClient, ApiError } from './apiClient';
 import { recentLog, resetDiagnostics } from './feedback/diagnostics';
 import { resetSession, setAccessToken, setSessionHandlers } from './authToken';
+import { ErrorResponse } from 'oidc-client-ts';
 
 // The call goes through the generated function rather than straight to the mutator:
 // since orval 8 the request body and the query string are built by the generated code,
@@ -139,12 +140,24 @@ describe('apiClient', () => {
     test('ends the session in place rather than redirecting to sign-in', async () => {
       const endSession = vi.fn();
       setAccessToken('expired');
-      setSessionHandlers({ renew: () => Promise.reject(new Error('invalid_grant')), endSession });
+      setSessionHandlers({ renew: () => Promise.reject(new ErrorResponse({ error: 'invalid_grant' })), endSession });
       server.use(http.get('*/api/stats', () => new HttpResponse(null, { status: 401 })));
 
       await expect(apiClient('/api/stats', { method: 'GET' })).rejects.toBeInstanceOf(ApiError);
 
       expect(endSession).toHaveBeenCalledTimes(1);
+    });
+
+    /** #800: no network, or Keycloak restarting, is no reason to sign the reader out. */
+    test('keeps the session when the renewal fails without a refusal', async () => {
+      const endSession = vi.fn();
+      setAccessToken('expired');
+      setSessionHandlers({ renew: () => Promise.reject(new TypeError('Failed to fetch')), endSession });
+      server.use(http.get('*/api/stats', () => new HttpResponse(null, { status: 401 })));
+
+      await expect(apiClient('/api/stats', { method: 'GET' })).rejects.toBeInstanceOf(ApiError);
+
+      expect(endSession).not.toHaveBeenCalled();
     });
 
     test('replays the call once the session is renewed, and keeps it', async () => {

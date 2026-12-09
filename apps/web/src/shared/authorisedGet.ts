@@ -17,9 +17,10 @@ async function send(url: string, token: string | undefined): Promise<Response> {
 export async function authorisedGet(url: string): Promise<Response> {
   let response = await send(url, getAccessToken());
   if (response.status === 401) {
-    if (await tryRenewSession()) {
+    const renewal = await tryRenewSession();
+    if (renewal === 'renewed') {
       response = await send(url, getAccessToken());
-    } else {
+    } else if (renewal === 'refused') {
       endExpiredSession();
     }
   }

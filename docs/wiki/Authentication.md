@@ -61,6 +61,19 @@ file). The refresh token lives in `localStorage` and is renewed silently. Signin
 it (`revokeTokensOnSignout`). The ordinary browser session is lengthened too (7 days idle, 30
 at most).
 
+Only a renewal **refused** by Keycloak ends a session (#800): the token endpoint answering
+with an OAuth error (`invalid_grant` — revoked, idle too long, spent). A renewal that could
+not be made — no network yet when a phone wakes the PWA, a timeout, Keycloak restarting and
+answering 502 — keeps the stored session: at startup the app waits and tries again when the
+network or the page comes back (or after 15 s); on a 401 the call fails like any other and the
+next one tries again. `AuthTokenBridge` therefore calls the `UserManager` directly
+(`auth/oidc.ts`): `react-oidc-context`'s own `signinSilent` resolves `null` on every failure.
+
+The realm rotates refresh tokens (`revokeRefreshToken`, `refreshTokenMaxReuse=1`), and every
+tab or window renews from the same stored one. Renewals are therefore **serialized across
+tabs** behind a Web Lock (`librarius.token-refresh`): each reads the token the previous one
+stored, where two in the same instant used to spend it twice and drop the session everywhere.
+
 When a session ends anyway — a 401 whose silent renewal is refused — the app **does not
 redirect** (#494): it drops the local session and the screen's own sign-in prompt
 (`LoginGate`) takes over where the reader is. `/` sends a visitor to the landing page only

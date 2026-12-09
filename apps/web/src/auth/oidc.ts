@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
-import type { UserManagerSettings } from 'oidc-client-ts';
+import type { SigninSilentArgs, User, UserManagerSettings } from 'oidc-client-ts';
 import type { AuthProviderNoUserManagerProps, AuthProviderProps } from 'react-oidc-context';
 import { NATIVE_REDIRECT_URI, systemBrowserNavigator } from './nativeAuth';
 
@@ -11,7 +11,7 @@ import { NATIVE_REDIRECT_URI, systemBrowserNavigator } from './nativeAuth';
  * back through the custom scheme instead.
  *
  * The rest of the native flow — the system browser, and the callback link the OS routes back
- * to the app — is `nativeAuth.ts`, reached through `authProviderProps` below (#528).
+ * to the app — is `nativeAuth.ts`, reached through `userManager` below (#528).
  */
 const redirectUri = Capacitor.isNativePlatform()
   ? NATIVE_REDIRECT_URI
@@ -47,24 +47,48 @@ export const oidcConfig: AuthProviderNoUserManagerProps = {
   },
 };
 
-/**
- * The container's own `UserManager`, or `null` in a browser.
- *
- * It is the same configuration, with the redirect navigator replaced: the authorization page
- * has to open in the system browser rather than in the WebView (#528, `nativeAuth.ts`). The
- * token renewal path is untouched — the offline refresh token #371 asked for is exchanged
- * directly, with no iframe, which is what makes `AuthTokenBridge`'s `signinSilent()` work on
- * a device as well as in a tab.
- */
-export const nativeUserManager: UserManager | null = Capacitor.isNativePlatform()
-  ? new UserManager(oidcConfig as UserManagerSettings, systemBrowserNavigator)
-  : null;
+/** The Web Lock every tab of the origin queues behind to renew the session (#800). */
+const REFRESH_LOCK = 'librarius.token-refresh';
 
 /**
- * What `<AuthProvider>` is given: the settings in a browser, the container's `UserManager`
- * on a device. `AuthProviderProps` is a union of those two shapes, and the provider reads
- * only one of them.
+ * A `UserManager` whose silent renewals run one at a time across every tab (#800).
+ *
+ * The realm rotates refresh tokens (#584) and every tab or window of the app renews from the
+ * same stored one — on its own timer, at startup, on a 401. Two renewals in the same instant
+ * spent it twice: Keycloak refused the late one and that tab dropped the stored session, the
+ * fresh token included, for every tab. Queued behind one lock, each renewal reads the token
+ * the previous one stored (`signinSilent` loads the user from storage). A browser without
+ * Web Locks renews as before.
  */
-export const authProviderProps: AuthProviderProps = nativeUserManager
-  ? { userManager: nativeUserManager }
-  : oidcConfig;
+class SharedRefreshUserManager extends UserManager {
+  override async signinSilent(args?: SigninSilentArgs): Promise<User | null> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    if (!locks) return super.signinSilent(args);
+    return await locks.request(REFRESH_LOCK, () => super.signinSilent(args));
+  }
+}
+
+const native = Capacitor.isNativePlatform();
+
+/**
+ * The one `UserManager` of the app, given to `<AuthProvider>` and used directly where the
+ * provider's wrappers lose the error (`AuthTokenBridge`, #800).
+ *
+ * On a device the redirect navigator is replaced: the authorization page has to open in the
+ * system browser rather than in the WebView (#528, `nativeAuth.ts`). The token renewal path is
+ * the same everywhere — the offline refresh token #371 asked for is exchanged directly, with
+ * no iframe, which is what makes `signinSilent()` work on a device as well as in a tab.
+ */
+export const userManager: UserManager = new SharedRefreshUserManager(
+  oidcConfig as UserManagerSettings,
+  native ? systemBrowserNavigator : undefined,
+);
+
+/** The container's `UserManager`, or `null` in a browser. */
+export const nativeUserManager: UserManager | null = native ? userManager : null;
+
+/** What `<AuthProvider>` is given: the shared `UserManager`, and what to do after sign-in. */
+export const authProviderProps: AuthProviderProps = {
+  userManager,
+  onSigninCallback: oidcConfig.onSigninCallback,
+};
