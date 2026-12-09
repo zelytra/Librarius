@@ -367,6 +367,17 @@ export interface CatalogEditPageDto {
   total?: number;
 }
 
+export interface CatalogRefDto {
+  kind: Kind;
+  /** @maxLength 512 */
+  title?: string;
+  /** @maxLength 32 */
+  isbn13?: string;
+  /** @maxLength 512 */
+  seriesTitle?: string;
+  volumeNumber?: number;
+}
+
 export interface CatalogResult {
   kind?: string;
   title?: string;
@@ -852,6 +863,19 @@ export interface LibraryItemDto {
   format?: string;
   language?: string;
   categoryCodes?: string[];
+}
+
+export interface LibraryMatchDto {
+  index?: number;
+  libraryItemId?: Uuid;
+  status?: string;
+  ownership?: string;
+  match?: string;
+}
+
+export interface LibraryMatchQueryDto {
+  /** @maxItems 40 */
+  items: CatalogRefDto[];
 }
 
 export interface LibraryPageDto {
@@ -6710,6 +6734,78 @@ export const usePostApiLibraryBulk = <TError = void,
         TContext
       > => {
       return useMutation(getPostApiLibraryBulkMutationOptions(options), queryClient);
+    }
+
+export const getPostApiLibraryMatchesUrl = () => {
+
+
+
+
+  return `/api/library/matches`
+}
+
+/**
+ * @summary Matches
+ */
+export const postApiLibraryMatches = async (libraryMatchQueryDto: LibraryMatchQueryDto, options?: Parameters<typeof apiClient>[1]): Promise<LibraryMatchDto[]> => {
+
+  return apiClient<LibraryMatchDto[]>(getPostApiLibraryMatchesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(libraryMatchQueryDto)
+  }
+);}
+
+
+
+
+
+export const getPostApiLibraryMatchesMutationKey = () => ['postApiLibraryMatches'] as const;
+
+export const getPostApiLibraryMatchesMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiLibraryMatches>>, TError,PostApiLibraryMatchesMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiLibraryMatches>>, TError,PostApiLibraryMatchesMutationVariables, TContext> => {
+
+const mutationKey = getPostApiLibraryMatchesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiLibraryMatches>>, PostApiLibraryMatchesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiLibraryMatches(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiLibraryMatchesMutationResult = NonNullable<Awaited<ReturnType<typeof postApiLibraryMatches>>>
+    export type PostApiLibraryMatchesMutationBody = LibraryMatchQueryDto
+    export type PostApiLibraryMatchesMutationError = void
+    export type PostApiLibraryMatchesMutationVariables = {data: LibraryMatchQueryDto}
+
+    /** @summary Matches */
+export const usePostApiLibraryMatches = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiLibraryMatches>>, TError,PostApiLibraryMatchesMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiLibraryMatches>>,
+        TError,
+        PostApiLibraryMatchesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostApiLibraryMatchesMutationOptions(options), queryClient);
     }
 
 export const getGetApiLibraryIdUrl = (id: Uuid,) => {

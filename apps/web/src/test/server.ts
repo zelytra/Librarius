@@ -38,6 +38,8 @@ export const defaultHandlers = [
   // The bell asks on every signed-in screen (#516): nothing unread unless a test says otherwise.
   http.get(`${BASE}/notifications/unread`, () => HttpResponse.json({ count: 0 })),
   http.get(`${BASE}/library/:id`, () => new HttpResponse(null, { status: 404 })),
+  // None of the search results is in the library by default (#757).
+  http.post(`${BASE}/library/matches`, () => HttpResponse.json([])),
   http.get(`${BASE}/wishlist`, () => HttpResponse.json(wishlistPage([]))),
   http.get(`${BASE}/series`, () => HttpResponse.json([])),
   http.get(`${BASE}/series/:id`, () => new HttpResponse(null, { status: 404 })),

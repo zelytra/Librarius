@@ -17,6 +17,7 @@ import { toBook } from './catalogBook';
 import { addedKeyOf, type AddTarget } from './addTargets';
 import { AddButton } from './AddButton';
 import { useAddTitle } from './useAddTitle';
+import { HeldNotice, useLibraryMatches } from './libraryMatches';
 import styles from './CatalogDetailPage.module.css';
 
 
@@ -49,6 +50,8 @@ function CatalogDetailContent({ result }: { result: CatalogResult }) {
   const [addError, setAddError] = useState<string | null>(null);
 
   const addTitle = useAddTitle();
+  // The reader may already hold this volume (#757): said here, and again in the sheet.
+  const held = useLibraryMatches([result])(0);
 
   const title = result.title ?? '—';
   const kind = knownKind(result.kind);
@@ -115,7 +118,12 @@ function CatalogDetailContent({ result }: { result: CatalogResult }) {
         <p className={styles.added}>{t(addedKeyOf(added))}</p>
       ) : (
         <div className={styles.addBlock}>
-          <AddButton onAdd={add} />
+          {held && <HeldNotice match={held} />}
+          <AddButton
+            onAdd={add}
+            held={held}
+            book={{ title: result.title, coverUrl: result.coverUrl, volumeNumber: result.volumeNumber }}
+          />
         </div>
       )}
     </>

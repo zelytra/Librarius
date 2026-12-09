@@ -787,6 +787,30 @@ public final class ApiDtos {
             zelytra.librarius.catalog.CatalogResult catalog) {
     }
 
+    /**
+     * What a search result is, as far as matching it against the caller's library goes (#757).
+     *
+     * @param seriesTitle  optional: when absent, the series and volume are read out of the title
+     */
+    public record CatalogRefDto(@NotNull Kind kind, @Size(max = 512) String title,
+            @Size(max = 32) String isbn13, @Size(max = 512) String seriesTitle, Integer volumeNumber) {
+    }
+
+    /** At most one page of search results: the catalog search answers forty at most. */
+    public record LibraryMatchQueryDto(@NotNull @Size(max = 40) java.util.List<@NotNull @Valid CatalogRefDto> items) {
+    }
+
+    /**
+     * One result the caller already holds (#757).
+     *
+     * @param index         the result's position in the query
+     * @param match         {@code EDITION} for the same ISBN, {@code VOLUME} for the same volume
+     *                      of the same series in another printing
+     */
+    public record LibraryMatchDto(int index, UUID libraryItemId, String status, String ownership,
+            String match) {
+    }
+
     public record WishlistItemDto(UUID id, String priority, BigDecimal estimatedPrice, String note,
             BookView book) {
         public static WishlistItemDto of(WishlistItem it) {

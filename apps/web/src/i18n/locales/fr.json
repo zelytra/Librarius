@@ -943,7 +943,13 @@
     "title": "Ajouter à ta bibliothèque",
     "cancel": "Annuler",
     "confirm": "Ajouter",
-    "open": "Ajouter"
+    "open": "Ajouter",
+    "held": {
+      "EDITION": "Dans ta bibliothèque · {{status}}",
+      "VOLUME": "Ce tome est dans ta bibliothèque · {{status}}"
+    },
+    "warning": "Ce tome est déjà dans ta bibliothèque ({{status}}) : l'ajouter en crée un second exemplaire.",
+    "volume": "Tome {{number}}"
   },
   "people": {
     "title": "Lecteurs",

@@ -26,6 +26,7 @@ import { catalogPath, toBook } from '../catalog/catalogBook';
 import { addedKeyOf, type AddTarget } from '../catalog/addTargets';
 import { AddButton } from '../catalog/AddButton';
 import { useAddTitle } from '../catalog/useAddTitle';
+import { HeldNotice, useLibraryMatches } from '../catalog/libraryMatches';
 import { Field, FieldGrid, MultiSelectField, SelectField } from './fields';
 import { ManualAddForm } from './ManualAddForm';
 import { detectIsbn } from './isbn';
@@ -217,6 +218,7 @@ function DiscoverContent() {
   );
 
   const nothingFound = !loading && !searchFailed && results.length === 0;
+  const heldAt = useLibraryMatches(results);
 
   return (
     <>
@@ -363,9 +365,10 @@ function DiscoverContent() {
       )}
 
       <div className={styles.results}>
-        {results.map((r) => {
+        {results.map((r, index) => {
           const key = keyOf(r);
           const state = added[key];
+          const held = heldAt(index);
           const credits = splitAuthorNames(r.authors);
           return (
             <div key={key} className={styles.result}>
@@ -405,10 +408,17 @@ function DiscoverContent() {
                 </div>
                 {state ? (
                   <div className={styles.added}>{t(addedKeyOf(state))}</div>
+                ) : held ? (
+                  // Already on the reader's shelf (#757): their copy, not a second one.
+                  <HeldNotice match={held} />
                 ) : (
                   <div className={styles.actions}>
                     {/* One button, then the sheet that asks where the title goes (#399). */}
-                    <AddButton compact onAdd={(target) => add(r, key, target)} />
+                    <AddButton
+                      compact
+                      book={{ title: r.title, coverUrl: r.coverUrl, volumeNumber: r.volumeNumber }}
+                      onAdd={(target) => add(r, key, target)}
+                    />
                   </div>
                 )}
               </div>

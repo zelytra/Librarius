@@ -2362,6 +2362,49 @@
         } ]
       }
     },
+    "/api/library/matches" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LibraryMatchQueryDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LibraryMatchDto"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Matches",
+        "tags" : [ "Library Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
     "/api/library/{id}" : {
       "get" : {
         "parameters" : [ {
@@ -5804,6 +5847,31 @@
         "type" : "string",
         "enum" : [ "EDITION", "SERIES" ]
       },
+      "CatalogRefDto" : {
+        "type" : "object",
+        "required" : [ "kind" ],
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/Kind"
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 512
+          },
+          "isbn13" : {
+            "type" : "string",
+            "maxLength" : 32
+          },
+          "seriesTitle" : {
+            "type" : "string",
+            "maxLength" : 512
+          },
+          "volumeNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "CatalogResult" : {
         "type" : "object",
         "properties" : {
@@ -6940,6 +7008,40 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "LibraryMatchDto" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "libraryItemId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "ownership" : {
+            "type" : "string"
+          },
+          "match" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LibraryMatchQueryDto" : {
+        "type" : "object",
+        "required" : [ "items" ],
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogRefDto"
+            },
+            "maxItems" : 40
           }
         }
       },

@@ -943,7 +943,13 @@
     "title": "Add to your library",
     "cancel": "Cancel",
     "confirm": "Add",
-    "open": "Add"
+    "open": "Add",
+    "held": {
+      "EDITION": "In your library · {{status}}",
+      "VOLUME": "This volume is in your library · {{status}}"
+    },
+    "warning": "This volume is already in your library ({{status}}): adding it creates a second copy.",
+    "volume": "Volume {{number}}"
   },
   "people": {
     "title": "Readers",

@@ -12,6 +12,11 @@ vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
 const { DiscoverPage } = await import('./DiscoverPage');
 
+function DetailProbe() {
+  const location = useLocation();
+  return <p>detail {location.pathname.split('/').pop()}</p>;
+}
+
 function searchReturns(results: unknown[], status = 200) {
   server.use(
     http.get('*/api/catalog/search', () =>
@@ -284,6 +289,57 @@ describe('DiscoverPage', () => {
       volumeNumber: 3,
       pageCount: 456,
     });
+  });
+
+  /**
+   * Never buy a volume twice (#757): a result the reader already holds says so, and leads to
+   * their copy, instead of offering a blind add.
+   */
+  test('says a result is already in the library and opens it, instead of offering to add it', async () => {
+    const asked: unknown[] = [];
+    server.use(
+      http.post('*/api/library/matches', async ({ request }) => {
+        asked.push(await request.json());
+        return HttpResponse.json([{ index: 1, libraryItemId: 'item-66', status: 'READ', ownership: 'OWNED', match: 'VOLUME' }]);
+      }),
+    );
+    searchReturns([
+      catalogResult({ title: 'One piece - Tome 65', providerRef: 'OP65' }),
+      catalogResult({ title: 'One piece - Tome 66 : Vers le soleil', seriesTitle: 'One Piece', volumeNumber: 66, providerRef: 'OP66' }),
+    ]);
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<DiscoverPage />} />
+        <Route path="/detail/:id" element={<DetailProbe />} />
+      </Routes>,
+    );
+
+    await search('One Piece');
+
+    const held = await screen.findByRole('link', { name: /Ce tome est dans ta bibliothèque · Lu/ });
+    expect(screen.getAllByRole('button', { name: 'Ajouter' })).toHaveLength(1);
+    expect(asked[0]).toMatchObject({
+      items: [
+        { title: 'One piece - Tome 65' },
+        { title: 'One piece - Tome 66 : Vers le soleil', seriesTitle: 'One Piece', volumeNumber: 66 },
+      ],
+    });
+
+    await userEvent.click(held);
+    expect(await screen.findByText('detail item-66')).toBeInTheDocument();
+  });
+
+  /** On a phone the sheet covers the results: it names the book it is about to add (#757). */
+  test('names the book being added at the top of the add sheet', async () => {
+    searchReturns([catalogResult({ title: 'Vinland Saga 3', seriesTitle: 'Vinland Saga', volumeNumber: 3 })]);
+    renderWithProviders(<DiscoverPage />);
+
+    await search();
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter' }));
+
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText('Vinland Saga 3')).toBeInTheDocument();
+    expect(sheet.getByText('Tome 3')).toBeInTheDocument();
   });
 
   test('adds a result to the wishlist', async () => {

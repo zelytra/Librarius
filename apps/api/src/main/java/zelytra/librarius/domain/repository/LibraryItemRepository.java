@@ -184,6 +184,44 @@ public class LibraryItemRepository implements PanacheRepositoryBase<LibraryItem,
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /** The user's titles printed under one of these ISBN-13s (#757). */
+    public List<LibraryItem> listByIsbns(String userId, Collection<String> isbns) {
+        if (isbns.isEmpty()) {
+            return List.of();
+        }
+        return list("userId = ?1 and edition.isbn13 in ?2 order by createdAt", userId, isbns);
+    }
+
+    /** A numbered volume of the user's, as {@link #heldVolumes} finds it. */
+    public record HeldVolume(UUID itemId, LibraryStatus status, String ownership, int volumeNumber) {
+    }
+
+    /**
+     * The user's numbered volumes of a series of this kind, the series title compared through the
+     * database's accent-, case- and punctuation-blind fold (#757): « One Piece » finds the volumes
+     * filed under « One piece » or « One-Piece » too, every spelling of the run included.
+     */
+    public List<HeldVolume> heldVolumes(String userId, Kind kind, String seriesTitle) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = getEntityManager().createNativeQuery("""
+                        select li.id, li.status, li.ownership, w.volume_number from library_item li
+                          join edition e on e.id = li.edition_id
+                          join work w on w.id = e.work_id
+                          join series s on s.id = w.series_id
+                        where li.user_id = :userId and w.kind = :kind and w.volume_number is not null
+                          and genre_code(s.title) = genre_code(:title)
+                        order by li.created_at, li.id
+                        """)
+                .setParameter("userId", userId)
+                .setParameter("kind", kind.name())
+                .setParameter("title", seriesTitle.trim())
+                .getResultList();
+        return rows.stream()
+                .map(row -> new HeldVolume((UUID) row[0], LibraryStatus.valueOf((String) row[1]),
+                        (String) row[2], ((Number) row[3]).intValue()))
+                .toList();
+    }
+
     /**
      * Unfiles every title the user had put in a category, and returns how many were
      * concerned. Deleting a category must cost the user their ranking, never their books.

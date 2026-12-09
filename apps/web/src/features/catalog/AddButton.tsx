@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../../shared/ui/Icon';
 import { Button } from '../../shared/ui/primitives';
 import { StatusPicker } from '../../shared/ui/StatusPicker';
+import { BookCover } from '../../shared/ui/BookCover';
+import type { LibraryMatchDto } from '../../api/generated/librarius';
 import { DEFAULT_ADD_TARGET, type AddTarget } from './addTargets';
+import { heldStatus } from './libraryMatches';
 import styles from './AddButton.module.css';
 
 /**
@@ -12,14 +15,26 @@ import styles from './AddButton.module.css';
  * pile by default. Every screen that adds a title from the catalog uses it, so the choice
  * reads the same everywhere.
  */
+/** What the sheet names at its top (#757): on a phone it covers the result that was tapped. */
+export interface AddedBook {
+  title?: string;
+  coverUrl?: string;
+  volumeNumber?: number;
+}
+
 export function AddButton({
   onAdd,
   compact = false,
+  book,
+  held,
 }: {
   /** Files the title; a rejection is reported by the caller and keeps the sheet open. */
   onAdd: (target: AddTarget) => Promise<void>;
   /** The small form a search result uses; the default spans its block. */
   compact?: boolean;
+  book?: AddedBook;
+  /** The reader's own copy of this volume, when they hold one: the sheet warns (#757). */
+  held?: LibraryMatchDto;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -36,12 +51,17 @@ export function AddButton({
           {t('add.open')}
         </Button>
       )}
-      {open && <AddSheet onAdd={onAdd} onClose={() => setOpen(false)} />}
+      {open && <AddSheet onAdd={onAdd} onClose={() => setOpen(false)} book={book} held={held} />}
     </>
   );
 }
 
-function AddSheet({ onAdd, onClose }: { onAdd: (target: AddTarget) => Promise<void>; onClose: () => void }) {
+function AddSheet({ onAdd, onClose, book, held }: {
+  onAdd: (target: AddTarget) => Promise<void>;
+  onClose: () => void;
+  book?: AddedBook;
+  held?: LibraryMatchDto;
+}) {
   const { t } = useTranslation();
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -82,6 +102,29 @@ function AddSheet({ onAdd, onClose }: { onAdd: (target: AddTarget) => Promise<vo
         <h3 id={headingId} className={styles.title}>
           {t('add.title')}
         </h3>
+        {book?.title && (
+          <div className={styles.book}>
+            <BookCover
+              color="var(--accent-soft)"
+              imageUrl={book.coverUrl}
+              width={44}
+              height={64}
+              radius={6}
+            />
+            <div>
+              <p className={styles.bookTitle}>{book.title}</p>
+              {book.volumeNumber != null && (
+                <p className={styles.bookVolume}>{t('add.volume', { number: book.volumeNumber })}</p>
+              )}
+            </div>
+          </div>
+        )}
+        {held && (
+          <p className={styles.warning} role="note">
+            <Icon name="info" size={18} color="var(--warning-ink)" />
+            {t('add.warning', { status: heldStatus(held, t) })}
+          </p>
+        )}
         <div className={styles.choices}>
           <StatusPicker
             status={target.status}
