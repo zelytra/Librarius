@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
+import { Toaster } from '../../shared/ui/Toaster';
 import { goal } from '../../test/fixtures';
 import { http, HttpResponse, server } from '../../test/server';
 import { resetAuth, setAuthenticated } from '../../test/oidcMock';
@@ -118,6 +119,48 @@ describe('GoalSection', () => {
 
     await userEvent.click(submit);
     expect(saved).toHaveLength(0);
+  });
+
+  /** #778: an annual goal of 100 000 books was accepted. */
+  test('says how far a target can go instead of sending one nobody can read', async () => {
+    const saved = captureSaves();
+    renderWithProviders(<GoalSection />);
+
+    await userEvent.type(await screen.findByLabelText('Nombre à atteindre'), '100000');
+
+    expect(screen.getByText('2 000 livres au plus.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre à atteindre')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enregistrer')).toBeDisabled();
+
+    await userEvent.click(screen.getByText('pages'));
+    expect(screen.queryByText('2 000 livres au plus.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Enregistrer'));
+    await waitFor(() => expect(saved).toHaveLength(1));
+  });
+
+  /** #778: a goal could be set and changed, never removed — DELETE /api/goals had no screen. */
+  test('removes the goal of the kind, once confirmed', async () => {
+    goalsReturn([goal({ year: YEAR, targetCount: 24, unit: 'BOOKS' })]);
+    const deleted: { year: string; kind: string | null }[] = [];
+    server.use(http.delete('*/api/goals/:year', ({ params, request }) => {
+      deleted.push({ year: String(params.year), kind: new URL(request.url).searchParams.get('kind') });
+      return new HttpResponse(null, { status: 204 });
+    }));
+    renderWithProviders(<><GoalSection /><Toaster /></>);
+
+    await userEvent.click(await screen.findByRole('button', { name: "Supprimer l'objectif" }));
+    expect(deleted).toHaveLength(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+
+    await waitFor(() => expect(deleted).toEqual([{ year: String(YEAR), kind: 'BOOK' }]));
+    expect(await screen.findByText('Objectif supprimé')).toBeInTheDocument();
+  });
+
+  test('offers no removal when the kind has no goal', async () => {
+    renderWithProviders(<GoalSection />);
+
+    await screen.findByLabelText('Nombre à atteindre');
+    expect(screen.queryByRole('button', { name: "Supprimer l'objectif" })).not.toBeInTheDocument();
   });
 
   test('says so when saving fails rather than pretending it worked', async () => {

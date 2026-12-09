@@ -234,7 +234,8 @@
     },
     "pace": {
       "perMonth": "Soit {{value}} {{unit}} par mois pour tenir le rythme.",
-      "perDay": "Soit {{value}} {{unit}} par jour pour tenir le rythme."
+      "perDay": "Soit {{value}} {{unit}} par jour pour tenir le rythme.",
+      "perWeek": "Soit {{value}} {{unit}} par semaine pour tenir le rythme."
     },
     "empty": {
       "title": "Fixe-toi un objectif de lecture",
@@ -255,7 +256,11 @@
       "saved": "Objectif enregistré : {{target}} {{unit}}.",
       "failed": "Impossible d'enregistrer l'objectif pour le moment.",
       "signIn": "Connecte-toi pour définir un objectif de lecture.",
-      "savedKind": "Objectif {{kind}} enregistré : {{target}} {{unit}}."
+      "savedKind": "Objectif {{kind}} enregistré : {{target}} {{unit}}.",
+      "max": "{{max}} {{unit}} au plus.",
+      "remove": "Supprimer l'objectif",
+      "removeExplain": "L'objectif {{kind}} de cette année et sa jauge sur l'accueil disparaîtront.",
+      "confirmRemove": "Supprimer"
     },
     "titleKind": "Objectif {{year}} · {{kind}}",
     "kinds": {
@@ -1128,6 +1133,7 @@
     "layoutSaved": "Accueil personnalisé",
     "failed": "L'action n'a pas abouti. Réessaie dans un instant.",
     "goalSaved": "Objectif enregistré",
+    "goalRemoved": "Objectif supprimé",
     "format": "Format : {{format}}",
     "formatCleared": "Format retiré",
     "kind": "Rangé dans : {{kind}}",

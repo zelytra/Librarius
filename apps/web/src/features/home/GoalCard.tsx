@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { GoalGauge } from '../../shared/ui/GoalGauge';
 import { Button } from '../../shared/ui/primitives';
 import { EmptyState } from '../../shared/ui/states';
-import { formatPace, goalPace, lastGoalBefore, paceForUnit, toUnit } from '../../shared/goal';
+import { formatPace, goalPace, lastGoalBefore, paceForUnit, toUnit, type PacePeriod } from '../../shared/goal';
 import {
   getGetApiGoalsQueryKey,
   useGetApiGoals,
@@ -15,6 +15,12 @@ import {
 } from '../../api/generated/librarius';
 import styles from './GoalCard.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
+
+const PACE_KEY: Record<PacePeriod, string> = {
+  day: 'goal.pace.perDay',
+  week: 'goal.pace.perWeek',
+  month: 'goal.pace.perMonth',
+};
 
 /**
  * The annual reading goal on the dashboard.
@@ -127,7 +133,7 @@ function KindGoal({ goal, year }: { goal: KindGoalDto; year: number }) {
   // "8 / 30 livres", but "encore 1 livre".
   const units = (count: number) => t(`goal.units.${unit}`, { count });
   const pace = goalPace(current, target, new Date());
-  const { value, perMonth } = paceForUnit(pace, unit);
+  const { value, per } = paceForUnit(pace, unit);
 
   return (
     <div className={styles.card}>
@@ -155,7 +161,7 @@ function KindGoal({ goal, year }: { goal: KindGoalDto; year: number }) {
               {t('goal.remaining', { remaining: pace.remaining, unit: units(pace.remaining) })}
             </p>
             <p className={styles.pace}>
-              {t(perMonth ? 'goal.pace.perMonth' : 'goal.pace.perDay', {
+              {t(PACE_KEY[per], {
                 value: formatPace(value),
                 unit: units(value),
               })}

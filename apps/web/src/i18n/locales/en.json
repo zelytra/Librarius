@@ -234,7 +234,8 @@
     },
     "pace": {
       "perMonth": "That is {{value}} {{unit}} a month to keep the pace.",
-      "perDay": "That is {{value}} {{unit}} a day to keep the pace."
+      "perDay": "That is {{value}} {{unit}} a day to keep the pace.",
+      "perWeek": "That is {{value}} {{unit}} a week to keep the pace."
     },
     "empty": {
       "title": "Set yourself a reading goal",
@@ -255,7 +256,11 @@
       "saved": "Goal saved: {{target}} {{unit}}.",
       "failed": "The goal could not be saved right now.",
       "signIn": "Sign in to set a reading goal.",
-      "savedKind": "{{kind}} goal saved: {{target}} {{unit}}."
+      "savedKind": "{{kind}} goal saved: {{target}} {{unit}}.",
+      "max": "{{max}} {{unit}} at most.",
+      "remove": "Remove the goal",
+      "removeExplain": "This year's {{kind}} goal and its gauge on Home will go.",
+      "confirmRemove": "Remove"
     },
     "titleKind": "{{year}} goal · {{kind}}",
     "kinds": {
@@ -1128,6 +1133,7 @@
     "layoutSaved": "Home customized",
     "failed": "That didn't work. Try again in a moment.",
     "goalSaved": "Goal saved",
+    "goalRemoved": "Goal removed",
     "format": "Format: {{format}}",
     "formatCleared": "Format removed",
     "kind": "Filed under: {{kind}}",

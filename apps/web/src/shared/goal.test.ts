@@ -95,9 +95,18 @@ describe('paceForUnit', () => {
   const pace = goalPace(12, 30, new Date(2026, 6, 1));
 
   test('states pages by the day and books by the month', () => {
-    expect(paceForUnit(pace, 'PAGES')).toEqual({ value: pace.perDay, perMonth: false });
-    expect(paceForUnit(pace, 'BOOKS')).toEqual({ value: pace.perMonth, perMonth: true });
-    expect(paceForUnit(pace, 'VOLUMES')).toEqual({ value: pace.perMonth, perMonth: true });
+    expect(paceForUnit(pace, 'PAGES')).toEqual({ value: pace.perDay, per: 'day' });
+    expect(paceForUnit(pace, 'BOOKS')).toEqual({ value: pace.perMonth, per: 'month' });
+    expect(paceForUnit(pace, 'VOLUMES')).toEqual({ value: pace.perMonth, per: 'month' });
+  });
+
+  /** #778: « 30 livres par mois » read oddly with less than a month left. */
+  test('states books by the week in the last month, and by the day in the last week', () => {
+    const december = goalPace(0, 30, new Date(2026, 11, 9));
+    expect(paceForUnit(december, 'BOOKS')).toEqual({ value: december.perWeek, per: 'week' });
+
+    const lastDays = goalPace(0, 30, new Date(2026, 11, 28));
+    expect(paceForUnit(lastDays, 'BOOKS')).toEqual({ value: lastDays.perDay, per: 'day' });
   });
 });
 

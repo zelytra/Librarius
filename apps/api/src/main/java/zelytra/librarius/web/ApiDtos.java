@@ -878,7 +878,21 @@ public final class ApiDtos {
     public record KindGoalDto(String kind, int target, String unit, long current) {
     }
 
-    public record GoalUpsertDto(@NotNull @Min(1) Integer targetCount, GoalUnit unit) {
+    /**
+     * A year's target (#778): titles up to {@link #MAX_TITLES}, pages up to {@link #MAX_PAGES}
+     * — beyond, a goal is a typo, not a plan.
+     */
+    public record GoalUpsertDto(@NotNull @Min(1) @jakarta.validation.constraints.Max(MAX_PAGES) Integer targetCount,
+            GoalUnit unit) {
+        public static final int MAX_TITLES = 2_000;
+        public static final int MAX_PAGES = 500_000;
+
+        @jakarta.validation.constraints.AssertTrue(message = "a goal counts at most 2000 titles a year")
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(hidden = true)
+        public boolean isWithinTitleBound() {
+            return targetCount == null || unit == GoalUnit.PAGES || targetCount <= MAX_TITLES;
+        }
     }
 
     // ── Series ────────────────────────────────────────────────────────────────
