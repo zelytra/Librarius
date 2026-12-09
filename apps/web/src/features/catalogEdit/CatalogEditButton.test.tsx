@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
+import { useLocation } from 'react-router';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
 import { seriesSummary } from '../../test/fixtures';
@@ -305,5 +306,31 @@ describe('CatalogEditButton', () => {
 
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].fields).toEqual({ duplicateOf: 'Berserk' });
+  });
+  /** #782: an applied merge leaves a series that is gone — the reader lands on the one it joined. */
+  test('an applied merge opens the series the duplicate joined', async () => {
+    serves(
+      {
+        targetType: 'SERIES', targetId: 's-1', saleLinks: [], pendingByMe: false,
+        fields: { title: 'Berserk Edition Prestige', kind: 'MANGA', duplicateOf: null },
+      },
+      { status: 'APPLIED', verification: 'NOT_RUN', appliedByTrust: true, targetType: 'SERIES', targetId: 's-2' },
+    );
+    function Where() {
+      return <p data-testid="where">{useLocation().pathname}</p>;
+    }
+    renderWithProviders(
+      <>
+        <CatalogEditButton targetType="SERIES" targetId="s-1" />
+        <Where />
+      </>,
+      { route: '/series/s-1' },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Proposer une modification' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.type(await dialog.findByLabelText('Cette série est un doublon de…'), 'Berserk');
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la proposition' }));
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/series/s-2'));
   });
 });

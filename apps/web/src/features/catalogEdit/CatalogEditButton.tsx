@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import {
   getGetApiCatalogEditsFieldsQueryKey,
   useGetApiCatalogEditsFields,
@@ -150,6 +151,7 @@ function EditForm({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const formId = useId();
   const initial = current.fields ?? {};
   const initialLinks = (current.saleLinks ?? []).map((link) => link.url ?? '');
@@ -185,6 +187,10 @@ function EditForm({
         if (edit.status === 'APPLIED') void queryClient.invalidateQueries();
         else void queryClient.invalidateQueries({ queryKey: getGetApiCatalogEditsFieldsQueryKey({ targetType, targetId }) });
         onClose();
+        // A merged series is gone (#782): the proposal now names the one it joined.
+        if (edit.status === 'APPLIED' && targetType === 'SERIES' && edit.targetId && edit.targetId !== targetId) {
+          void navigate(`/series/${edit.targetId}`, { replace: true });
+        }
       },
       onError: (error: unknown) => {
         const status = apiErrorStatus(error);
