@@ -93,10 +93,15 @@ A PWA cannot do what the app does (#570): no browser lets a page script another 
 wanted the same few taps for Babelio and Mangacollec, so the bookmark is the way in on a phone
 too, and it no longer ends in a file:
 
-1. **Once**: Settings → Import, « Copier le favori », then a bookmark made from it — the card spells
-   out Safari on an iPhone and Chrome on Android (no bookmarks bar to drag to on a phone).
-2. **Each import**: open the library on the source site, tap the bookmark, then tap
-   « Envoyer à Pagivore ».
+1. **Once**: Settings → Import → « Installer le favori Pagivore (une fois) », a folded block:
+   « Copier le favori », then a bookmark made from it, one line for Safari on an iPhone and one
+   for Chrome on Android (no bookmarks bar to drag to on a phone).
+2. **Each import**: pick Babelio or Mangacollec, tap « Ouvrir Babelio » / « Ouvrir Mangacollec »
+   (the library page, `mabibliotheque.php` or `/collection`, in a new tab), tap the bookmark there,
+   then « Envoyer à Pagivore ».
+
+The collector, the in-app window and the receiving end load on demand, in a chunk of their own:
+the Data settings chunk stays inside its budget.
 
 How the hand-over works:
 

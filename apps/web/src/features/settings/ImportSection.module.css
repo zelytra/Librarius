@@ -236,3 +236,8 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* « Ouvrir Babelio » is a link dressed as the primary button (#799): no link underline. */
+.openSite {
+  text-decoration: none;
+}

@@ -17,14 +17,23 @@ import {
   usePostApiImportSource,
 } from '../../api/generated/librarius';
 import type { ImportJobDto } from '../../api/generated/librarius';
-import { bookmarkletHref, COLLECTOR_VERSION, isCollectedFile, type CollectedFile } from './collector';
+// The collector, the in-app window and the receiving end load on demand: they are most of this
+// screen's code, and the bookmark's source alone is several kilobytes (#799).
+import type { CollectedFile } from './collector';
 import { isMangacollecCollection } from './mangacollec';
-import { collectInApp } from './inAppImport';
-import { listenForCollected } from './receiveCollected';
 import styles from './ImportSection.module.css';
+import buttonStyles from '../../shared/ui/primitives.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
 
 type Source = 'booknode' | 'babelio' | 'mangacollec';
+
+/** Where each source shows its signed-in member their library: the bookmark is tapped there. */
+const SOURCE_PAGES: Partial<Record<Source, string>> = {
+  babelio: 'https://www.babelio.com/mabibliotheque.php',
+  mangacollec: 'https://www.mangacollec.com/collection',
+};
+
+const cx = (...names: string[]) => names.join(' ');
 
 /** How often a running import is polled — brisk enough to feel live, gentle on the server. */
 const POLL_MS = 1500;
@@ -86,9 +95,18 @@ export function ImportSection() {
 
   // The collector's link. React refuses a `javascript:` URL in `href` — rightly, for anything
   // built from data — so this one, a constant of our own code, is set on the element directly.
+  // Loaded when the screen opens, so « Copier » writes it within the tap, as iOS requires.
   const bookmarklet = useRef<HTMLAnchorElement>(null);
+  const [bookmarkletCode, setBookmarkletCode] = useState<string | null>(null);
   useEffect(() => {
-    bookmarklet.current?.setAttribute('href', bookmarkletHref());
+    let live = true;
+    void import('./collector').then((m) => live && setBookmarkletCode(m.bookmarkletHref()));
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (bookmarkletCode) bookmarklet.current?.setAttribute('href', bookmarkletCode);
   });
 
   // Opened by the bookmark's « Envoyer à Pagivore » (#799): the source tab hands the library over.
@@ -105,12 +123,21 @@ export function ImportSection() {
   };
   useEffect(() => {
     if (!receiving || !auth.authed) return;
-    return listenForCollected(window, (file) => importReceived.current(file));
+    let stop = () => {};
+    let live = true;
+    void import('./receiveCollected').then((m) => {
+      if (live) stop = m.listenForCollected(window, (file) => importReceived.current(file));
+    });
+    return () => {
+      live = false;
+      stop();
+    };
   }, [receiving, auth.authed]);
 
   async function copyBookmarklet() {
+    if (!bookmarkletCode) return;
     try {
-      await navigator.clipboard.writeText(bookmarkletHref());
+      await navigator.clipboard.writeText(bookmarkletCode);
       setCopied(true);
     } catch {
       setCopied(false);
@@ -171,6 +198,7 @@ export function ImportSection() {
   async function runInApp() {
     reset();
     try {
+      const { collectInApp } = await import('./inAppImport');
       const file = await collectInApp(source);
       if (!file) return; // The reader closed the window: nothing to import.
       const started = await importCollected({ data: { source: file.source, pages: file.pages } });
@@ -200,6 +228,7 @@ export function ImportSection() {
         started = await importCollected({ data: { source: 'mangacollec', pages: [text] } });
       } else if (json !== undefined || name.endsWith('.json')) {
         const parsed: unknown = json ?? JSON.parse(text);
+        const { isCollectedFile, COLLECTOR_VERSION } = await import('./collector');
         if (!isCollectedFile(parsed)) {
           setError(t('settings.import.collector.notCollected'));
           return;
@@ -237,45 +266,6 @@ export function ImportSection() {
         </>
       ) : (
         <div className={styles.form}>
-          {/* The path that works whatever the site does to servers: the reader's own browser,
-              already signed in, collects the library and hands back a file. One bookmark for
-              Booknode, Babelio and Mangacollec, shown once above the sources (#507): one per
-              source read as three different bookmarks, and an old one got used. */}
-          {!native && (
-            <div className={styles.collector}>
-              <h4 className={styles.collectorTitle}>{t('settings.import.collector.title')}</h4>
-              <p className={styles.note}>{t('settings.import.collector.oneForAll')}</p>
-              <ol className={styles.steps}>
-                <li>
-                  {t('settings.import.collector.step1')}{' '}
-                  <a
-                    ref={bookmarklet}
-                    className={styles.bookmarklet}
-                    onClick={(e) => e.preventDefault()}
-                    draggable
-                  >
-                    <Icon name="bookmark_add" size={16} color="var(--on-accent-fill)" />
-                    {t('settings.import.collector.button')}
-                  </a>
-                </li>
-                <li>{t('settings.import.collector.step2')}</li>
-                <li>{t('settings.import.collector.step3')}</li>
-                {/* Booknode says when a book was read only on its history page (#651). */}
-                <li>{t('settings.import.collector.history')}</li>
-              </ol>
-              {/* A phone has no bookmarks bar to drag to: the bookmark is made from the copied code. */}
-              <h5 className={styles.collectorTitle}>{t('settings.import.collector.phoneTitle')}</h5>
-              <button type="button" onClick={() => void copyBookmarklet()} className={styles.copyButton}>
-                <Icon name="bookmark_added" size={15} color="var(--accent-deep)" />
-                {t(copied ? 'settings.import.collector.copied' : 'settings.import.collector.copy')}
-              </button>
-              <ul className={styles.steps}>
-                <li>{t('settings.import.collector.iphone')}</li>
-                <li>{t('settings.import.collector.android')}</li>
-              </ul>
-            </div>
-          )}
-
           <Segmented<Source>
             value={source}
             onChange={(s) => {
@@ -315,9 +305,43 @@ export function ImportSection() {
             </div>
           ) : (
             <>
-              {/* Both notes point at the bookmark, which only a browser has. */}
-              {source === 'mangacollec' && <p className={styles.note}>{t('settings.import.mangacollecNote')}</p>}
-              {source === 'babelio' && <p className={styles.note}>{t('settings.import.babelioNote')}</p>}
+              {/* A page cannot read another site (#799): it opens the library there, and the
+                  bookmark, tapped on that page, collects it and sends it back. */}
+              {SOURCE_PAGES[source] && (
+                <>
+                  <a
+                    href={SOURCE_PAGES[source]}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={cx(buttonStyles.button, buttonStyles.primary, styles.openSite)}
+                  >
+                    <Icon name="library_books" size={18} color="var(--on-accent-fill)" />
+                    {t('settings.import.collector.open', { site: t(`settings.import.sources.${source}`) })}
+                  </a>
+                  <p className={styles.note}>{t('settings.import.collector.then')}</p>
+                </>
+              )}
+              {/* One bookmark for every source (#507), installed once. */}
+              <details className={styles.collector}>
+                <summary className={styles.collectorTitle}>{t('settings.import.collector.install')}</summary>
+                <p className={styles.note}>
+                  {t('settings.import.collector.step1')}{' '}
+                  <a ref={bookmarklet} className={styles.bookmarklet} onClick={(e) => e.preventDefault()} draggable>
+                    <Icon name="bookmark_add" size={16} color="var(--on-accent-fill)" />
+                    {t('settings.import.collector.button')}
+                  </a>
+                </p>
+                <button type="button" onClick={() => void copyBookmarklet()} className={styles.copyButton}>
+                  <Icon name="bookmark_added" size={15} color="var(--accent-deep)" />
+                  {t(copied ? 'settings.import.collector.copied' : 'settings.import.collector.copy')}
+                </button>
+                <ul className={styles.steps}>
+                  <li>{t('settings.import.collector.iphone')}</li>
+                  <li>{t('settings.import.collector.android')}</li>
+                  {/* Booknode says when a book was read only on its history page (#651). */}
+                  <li>{t('settings.import.collector.history')}</li>
+                </ul>
+              </details>
             </>
           )}
 

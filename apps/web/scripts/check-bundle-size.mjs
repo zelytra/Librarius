@@ -147,6 +147,13 @@ import { fileURLToPath } from 'node:url';
  * costs more than the 1.2 kB is worth. `settings`, `home`, `achievements`, `goal` and
  * `notifications` weigh as much, but the eager shell or Home reads part of each.
  *
+ * `total` moves to 458 kB for #799 (2026-12-09): `main` sat at 99.9% of 435 after the v1.0.4
+ * release, and the PWA import adds the bookmark's « Envoyer à Pagivore » and the import screen's
+ * receiving end. The collector, the in-app window and that receiving end now load on demand in
+ * a chunk of their own, which keeps the Data settings chunk at 5.2 kB, well inside `chunk`, at
+ * the price of one more file. Measured 435.9 kB, re-derived to the measurement plus ~5%;
+ * `initial` is untouched.
+ *
  * Earlier re-derivations, kept because they are the precedent: the react-router 8 and
  * orval 8 upgrade (#157) trimmed both figures, more than @capacitor/core (#154) had
  * added. #146 and #152 did **not** move them — both landed behind the route split, in
@@ -156,7 +163,7 @@ import { fileURLToPath } from 'node:url';
 const BUDGET_KB = {
   initial: 199,
   chunk: 10,
-  total: 435,
+  total: 458,
   // The English locale (#497), fetched on first use: 16.1 kB measured. A whole interface's copy
   // is one file by nature, so it has a budget of its own rather than the per-screen `chunk`.
   // 20 since 2026-11-21: the copy grew with the interface to 18.0 kB, flush on the old 18, with
