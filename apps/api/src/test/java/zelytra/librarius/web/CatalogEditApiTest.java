@@ -43,8 +43,14 @@ class CatalogEditApiTest {
 
     // ── Fixtures ──────────────────────────────────────────────────────────────
 
+    /** A fresh ISBN-13 whose check digit holds: the API refuses any other (#771). */
     private static String randomIsbn() {
-        return "978" + String.format("%010d", ThreadLocalRandom.current().nextLong(10_000_000_000L));
+        String body = "978" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L));
+        int sum = 0;
+        for (int i = 0; i < 12; i++) {
+            sum += (body.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return body + (10 - sum % 10) % 10;
     }
 
     /** Adds a book for {@code user} and answers its library item. */
@@ -509,6 +515,74 @@ class CatalogEditApiTest {
                 .extract().path("find { it.title == '" + title + "' && it.kind == 'MANGA' }.id");
 
         propose("bob", proposal("SERIES", manga, Map.of("kind", "COMIC"), null)).statusCode(409);
+    }
+
+    // ── A duplicate series (#782) ────────────────────────────────────────────
+
+    /** Founds a MANGA series named {@code title} for {@code user} with one volume, and answers its id. */
+    private static String mangaSeries(String user, String title, int volume) {
+        given().auth().oauth2(token(user)).contentType("application/json")
+                .body(Map.of("book", Map.of("kind", "MANGA", "title", title + " " + volume, "seriesTitle", title,
+                        "volumeNumber", volume), "status", "TO_READ"))
+                .when().post("/api/library").then().statusCode(201);
+        return seriesNamed(user, title);
+    }
+
+    /**
+     * « Cette série est un doublon de… »: a member's proposal waits for an admin, then the
+     * duplicate's volumes and follows join the other series, and the duplicate is gone.
+     */
+    @Test
+    void anApprovedDuplicateMergesIntoTheOtherSeries() {
+        String kept = "Berserk " + UUID.randomUUID();
+        String duplicateTitle = kept + " Edition Prestige";
+        String keptId = mangaSeries("bob", kept, 1);
+        String duplicate = mangaSeries("bob", duplicateTitle, 2);
+        given().auth().oauth2(token("bob")).when().put("/api/series/" + duplicate + "/follow")
+                .then().statusCode(204);
+
+        String edit = propose("bob", proposal("SERIES", duplicate, Map.of("duplicateOf", kept.toUpperCase()), null))
+                .statusCode(201).body("status", is("PENDING"))
+                .body("changes.find { it.field == 'duplicateOf' }.before", is(duplicateTitle))
+                .body("changes.find { it.field == 'duplicateOf' }.after", is(kept))
+                .extract().path("id");
+        given().auth().oauth2(token("bob")).when().get("/api/series/" + duplicate).then().statusCode(200);
+
+        decide("alice", edit, "approve", null).statusCode(200);
+
+        given().auth().oauth2(token("bob")).when().get("/api/series/" + duplicate).then().statusCode(404);
+        given().auth().oauth2(token("bob")).when().get("/api/series/" + keptId).then().statusCode(200)
+                .body("volumes.size()", is(2))
+                .body("followed", is(true));
+        assertEquals(keptId, seriesNamed("bob", kept));
+    }
+
+    @Test
+    void aDuplicateMustNameAnotherSeriesOfItsKindAndBeProposedAlone() {
+        String title = "Doublon " + UUID.randomUUID();
+        String series = mangaSeries("bob", title, 1);
+        String other = "Doublon autre " + UUID.randomUUID();
+        mangaSeries("bob", other, 1);
+
+        propose("bob", proposal("SERIES", series, Map.of("duplicateOf", "Nobody's run " + UUID.randomUUID()), null))
+                .statusCode(400);
+        propose("bob", proposal("SERIES", series, Map.of("duplicateOf", title), null)).statusCode(400);
+        propose("bob", proposal("SERIES", series, Map.of("duplicateOf", other, "totalVolumes", "3"), null))
+                .statusCode(400);
+    }
+
+    /** A merge cannot be undone: the duplicate is gone, so a revert is refused rather than half-done. */
+    @Test
+    void anAppliedMergeCannotBeReverted() {
+        String kept = "Fusion " + UUID.randomUUID();
+        mangaSeries("alice", kept, 1);
+        String duplicate = mangaSeries("alice", kept + " Deluxe", 2);
+
+        String edit = propose("alice", proposal("SERIES", duplicate, Map.of("duplicateOf", kept), null))
+                .statusCode(201).body("status", is("APPLIED")).body("targetTitle", is(kept))
+                .extract().path("id");
+
+        decide("alice", edit, "revert", null).statusCode(409);
     }
 
     // ── Sale links and the automatic check ───────────────────────────────────

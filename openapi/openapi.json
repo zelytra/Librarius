@@ -5953,7 +5953,8 @@
         "properties" : {
           "label" : {
             "type" : "string",
-            "pattern" : "\\S"
+            "pattern" : "\\S",
+            "maxLength" : 64
           },
           "color" : {
             "type" : "string",
@@ -5987,7 +5988,8 @@
         "properties" : {
           "label" : {
             "type" : "string",
-            "pattern" : "\\S"
+            "pattern" : "\\S",
+            "maxLength" : 64
           },
           "color" : {
             "type" : "string",
@@ -6814,6 +6816,7 @@
           "targetCount" : {
             "type" : "integer",
             "format" : "int32",
+            "maximum" : 500000,
             "minimum" : 1
           },
           "unit" : {
@@ -7206,7 +7209,8 @@
           },
           "volumeNumber" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "minimum" : 0
           },
           "isbn13" : {
             "type" : "string"
@@ -7219,10 +7223,12 @@
           },
           "pageCount" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "exclusiveMinimum" : 0
           },
           "coverUrl" : {
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "|(https://|/(?!/)).*"
           },
           "format" : {
             "type" : "string"

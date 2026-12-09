@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { Toaster } from './Toaster';
 import { resetToasts, toast } from './toast';
@@ -39,5 +39,23 @@ describe('Toaster (#413)', () => {
     });
     expect(screen.queryByText('a')).not.toBeInTheDocument();
     expect(screen.getByText('d')).toBeInTheDocument();
+  });
+
+  /** #779: an action that can be taken back offers its way back, and stays long enough to reach it. */
+  test('offers an action, runs it once and lets the message go', () => {
+    vi.useFakeTimers();
+    const undo = vi.fn();
+    render(<Toaster />);
+    act(() => {
+      toast.success('Ajouté à ta pile à lire', undefined, { label: 'Annuler', onClick: undo });
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Ajouté à ta pile à lire')).not.toBeInTheDocument();
   });
 });

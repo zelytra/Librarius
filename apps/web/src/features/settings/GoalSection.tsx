@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Segmented } from '../../shared/ui/primitives';
 import { useApiAuth } from '../../shared/api';
-import { GOAL_KINDS, goalForYear, toUnit, type GoalKind, type Unit } from '../../shared/goal';
+import { GOAL_KINDS, GOAL_MAX, formatPace, goalForYear, toUnit, type GoalKind, type Unit } from '../../shared/goal';
 import {
   getGetApiGoalsQueryKey,
+  useDeleteApiGoalsYear,
   useGetApiGoals,
   usePutApiGoalsYear,
   GoalUnit,
@@ -43,6 +44,8 @@ export function GoalSection() {
   const [target, setTarget] = useState('');
   const [unit, setUnit] = useState<Unit>(GoalUnit.BOOKS);
   const [saved, setSaved] = useState(false);
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  const boundId = useId();
 
   // The stored goal arrives after the first render, and the user may not have touched the
   // form yet. Syncing on the identity of that goal fills the fields once, and leaves them
@@ -63,8 +66,23 @@ export function GoalSection() {
     },
   });
 
+  // Removing a goal is the API's DELETE, which no screen called before #778.
+  const { mutate: removeGoal, isPending: removing } = useDeleteApiGoalsYear({
+    mutation: {
+      onSuccess: () => {
+        setConfirmingRemoval(false);
+        setSaved(false);
+        toast.success(t('toasts.goalRemoved'), 'flag');
+        void queryClient.invalidateQueries({ queryKey: getGetApiGoalsQueryKey() });
+        void queryClient.invalidateQueries(STATS_QUERIES);
+      },
+      onError: () => toast.error(t('toasts.failed')),
+    },
+  });
+
   const parsed = Number.parseInt(target, 10);
-  const valid = Number.isFinite(parsed) && parsed > 0;
+  const overBound = Number.isFinite(parsed) && parsed > GOAL_MAX[unit];
+  const valid = Number.isFinite(parsed) && parsed > 0 && !overBound;
 
   return (
     <>
@@ -80,6 +98,7 @@ export function GoalSection() {
             onChange={(next) => {
               setKind(next);
               setSaved(false);
+              setConfirmingRemoval(false);
             }}
             options={GOAL_KINDS.map((id) => ({ id, label: t(`goal.kinds.${id}`) }))}
           />
@@ -102,8 +121,11 @@ export function GoalSection() {
                 setTarget(e.target.value);
                 setSaved(false);
               }}
+              max={GOAL_MAX[unit]}
               placeholder={t('goal.settings.placeholder')}
               aria-label={t('goal.settings.placeholder')}
+              aria-invalid={overBound ? true : undefined}
+              aria-describedby={overBound ? boundId : undefined}
               className={styles.input}
             />
             <Button
@@ -116,6 +138,15 @@ export function GoalSection() {
             </Button>
           </div>
 
+          {overBound && (
+            <p id={boundId} className={styles.failure}>
+              {t('goal.settings.max', {
+                max: formatPace(GOAL_MAX[unit]),
+                unit: t(`goal.units.${unit}`, { count: GOAL_MAX[unit] }),
+              })}
+            </p>
+          )}
+
           {saved && !isPending && (
             <p className={styles.success}>
               {t('goal.settings.savedKind', {
@@ -126,6 +157,26 @@ export function GoalSection() {
             </p>
           )}
           {isError && <p className={styles.failure}>{t('goal.settings.failed')}</p>}
+
+          {stored && !confirmingRemoval && (
+            <Button variant="ghost" size="compact" className={styles.remove} onClick={() => setConfirmingRemoval(true)}>
+              {t('goal.settings.remove')}
+            </Button>
+          )}
+          {stored && confirmingRemoval && (
+            // The gauge on Home goes with it: said before it happens.
+            <div className={styles.confirm} role="alert">
+              <p className={styles.intro}>{t('goal.settings.removeExplain', { kind: t(`goal.kinds.${kind}`) })}</p>
+              <div className={styles.row}>
+                <Button size="compact" disabled={removing} onClick={() => removeGoal({ year, params: { kind } })}>
+                  {t('goal.settings.confirmRemove')}
+                </Button>
+                <Button variant="ghost" size="compact" onClick={() => setConfirmingRemoval(false)}>
+                  {t('common.cancel')}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </>

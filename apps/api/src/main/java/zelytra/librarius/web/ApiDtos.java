@@ -347,6 +347,11 @@ public final class ApiDtos {
      * Discover result is converted into and what an export carries — one shape for the three
      * paths, so the server never has two ways to record a title.
      *
+     * <p>Impossible values are refused (#771): pages and a volume below zero, an ISBN whose
+     * check digit fails, a cover that is neither {@code https:} nor one of our own paths (the
+     * BnF cover proxy). A tome 0 exists in some manga runs, so a volume of 0 passes.
+     *
+     * @param isbn13      an ISBN-13, or an ISBN-10 stored converted to one
      * @param provider    catalog the entry was picked from, {@code null} for a hand-typed one
      * @param providerRef identifier of the record in that catalog. Meaningful only next to
      *                    {@code provider}, and stored only when both are present
@@ -356,12 +361,13 @@ public final class ApiDtos {
             @NotBlank String title,
             String authors,
             String seriesTitle,
-            Integer volumeNumber,
-            String isbn13,
+            @jakarta.validation.constraints.PositiveOrZero Integer volumeNumber,
+            @IsbnCode String isbn13,
             String publisher,
             String language,
-            Integer pageCount,
-            String coverUrl,
+            @jakarta.validation.constraints.Positive Integer pageCount,
+            @jakarta.validation.constraints.Pattern(regexp = "|(https://|/(?!/)).*",
+                    message = "must be an https: address") String coverUrl,
             String format,
             LocalDate releaseDate,
             Integer originalYear,
@@ -459,7 +465,16 @@ public final class ApiDtos {
     /** @param finishedMonthOnly {@code finishedAt} is the first of the month the reading ended in, the day unknown (#651) */
     public record ProgressView(Integer currentPage, Integer percent, LocalDate startedAt,
             LocalDate finishedAt, boolean finishedMonthOnly) {
-        public static ProgressView of(ReadingProgress p, Integer pageCount) {
+        /**
+         * @param finished the title is read: it stands on its last page, whatever the page count
+         *                 is now (#777) — the page stored when it was marked read was the estimate
+         *                 of the day, and it never followed the real length once known.
+         */
+        public static ProgressView of(ReadingProgress p, Integer pageCount, boolean finished) {
+            if (finished) {
+                Integer last = pageCount != null ? pageCount : p.currentPage;
+                return new ProgressView(last, 100, p.startedAt, p.finishedAt, p.finishedMonthOnly);
+            }
             Integer page = p.currentPage != null ? p.currentPage
                     : ReadingProgress.pageOf(p.percent, pageCount);
             Integer percent = p.percent != null ? p.percent
@@ -499,7 +514,9 @@ public final class ApiDtos {
         public static LibraryItemDto of(LibraryItem it) {
             return new LibraryItemDto(it.id, it.status.name(), it.rating, it.review,
                     it.acquiredAt, it.rankCategory != null ? it.rankCategory.code : null,
-                    it.progress != null ? ProgressView.of(it.progress, it.effectivePageCount()) : null,
+                    it.progress != null
+                            ? ProgressView.of(it.progress, it.effectivePageCount(), it.status == LibraryStatus.READ)
+                            : null,
                     BookView.of(it.edition), it.reviewShared,
                     it.ownership != null ? it.ownership.name() : Ownership.OWNED.name(),
                     it.format != null ? it.format.name() : null, it.language,
@@ -541,7 +558,7 @@ public final class ApiDtos {
     }
 
     /** {@code color} is drawn straight into the page: a #rrggbb code or nothing (#599). */
-    public record CategoryCreateDto(@NotBlank String label,
+    public record CategoryCreateDto(@NotBlank @jakarta.validation.constraints.Size(max = 64) String label,
             @jakarta.validation.constraints.Pattern(regexp = "#[0-9a-fA-F]{6}") String color) {
     }
 
@@ -551,7 +568,7 @@ public final class ApiDtos {
      * fill would only be a way of clearing what the creation set.
      */
     /** A rename, and the colour when it changes (#599); a missing colour keeps the one stored. */
-    public record CategoryUpdateDto(@NotBlank String label,
+    public record CategoryUpdateDto(@NotBlank @jakarta.validation.constraints.Size(max = 64) String label,
             @jakarta.validation.constraints.Pattern(regexp = "#[0-9a-fA-F]{6}") String color) {
     }
 
@@ -872,7 +889,21 @@ public final class ApiDtos {
     public record KindGoalDto(String kind, int target, String unit, long current) {
     }
 
-    public record GoalUpsertDto(@NotNull @Min(1) Integer targetCount, GoalUnit unit) {
+    /**
+     * A year's target (#778): titles up to {@link #MAX_TITLES}, pages up to {@link #MAX_PAGES}
+     * — beyond, a goal is a typo, not a plan.
+     */
+    public record GoalUpsertDto(@NotNull @Min(1) @jakarta.validation.constraints.Max(MAX_PAGES) Integer targetCount,
+            GoalUnit unit) {
+        public static final int MAX_TITLES = 2_000;
+        public static final int MAX_PAGES = 500_000;
+
+        @jakarta.validation.constraints.AssertTrue(message = "a goal counts at most 2000 titles a year")
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        @org.eclipse.microprofile.openapi.annotations.media.Schema(hidden = true)
+        public boolean isWithinTitleBound() {
+            return targetCount == null || unit == GoalUnit.PAGES || targetCount <= MAX_TITLES;
+        }
     }
 
     // ── Series ────────────────────────────────────────────────────────────────

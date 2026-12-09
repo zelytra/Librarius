@@ -33,8 +33,14 @@
     "errorWithStatus": "Error {{status}}",
     "close": "Close",
     "cancel": "Cancel",
+    "undo": "Undo",
     "pagesEstimate_one": "estimate in progress ({{known}} / {{read}} title)",
     "pagesEstimate_other": "estimate in progress ({{known}} / {{read}} titles)"
+  },
+  "notFound": {
+    "title": "Page not found.",
+    "description": "The link may be mistyped, or the page no longer exists.",
+    "home": "Back to home"
   },
   "auth": {
     "signIn": "Sign in",
@@ -229,7 +235,8 @@
     },
     "pace": {
       "perMonth": "That is {{value}} {{unit}} a month to keep the pace.",
-      "perDay": "That is {{value}} {{unit}} a day to keep the pace."
+      "perDay": "That is {{value}} {{unit}} a day to keep the pace.",
+      "perWeek": "That is {{value}} {{unit}} a week to keep the pace."
     },
     "empty": {
       "title": "Set yourself a reading goal",
@@ -250,7 +257,11 @@
       "saved": "Goal saved: {{target}} {{unit}}.",
       "failed": "The goal could not be saved right now.",
       "signIn": "Sign in to set a reading goal.",
-      "savedKind": "{{kind}} goal saved: {{target}} {{unit}}."
+      "savedKind": "{{kind}} goal saved: {{target}} {{unit}}.",
+      "max": "{{max}} {{unit}} at most.",
+      "remove": "Remove the goal",
+      "removeExplain": "This year's {{kind}} goal and its gauge on Home will go.",
+      "confirmRemove": "Remove"
     },
     "titleKind": "{{year}} goal · {{kind}}",
     "kinds": {
@@ -266,7 +277,8 @@
     "series": "Series",
     "searchPlaceholder": "Search my library…",
     "loadMore": "Show more ({{loaded}} / {{total}})",
-    "total": "{{total}} titles",
+    "total_one": "{{count}} title",
+    "total_other": "{{count}} titles",
     "seriesTotal_one": "{{count}} series",
     "seriesTotal_other": "{{count}} series",
     "volumeShort": "V.{{number}}",
@@ -453,8 +465,8 @@
     "notFound": "Author not found.",
     "error": "This author could not be loaded.",
     "search": {
-      "workCount_one": "{{count}} work",
-      "workCount_other": "{{count}} works",
+      "workCount_one": "{{count}} work in the catalog",
+      "workCount_other": "{{count}} works in the catalog",
       "matches": "Authors"
     },
     "seriesOwned_one": "{{owned}} owned of {{count}} known volume",
@@ -462,6 +474,7 @@
     "seriesKnown_one": "{{count}} known volume",
     "seriesKnown_other": "{{count}} known volumes",
     "unknownYear": "Unknown date",
+    "decade": "{{decade}}s",
     "yearCount_one": "{{count}} title",
     "yearCount_other": "{{count}} titles"
   },
@@ -529,7 +542,14 @@
       "pageCount": "Pages",
       "coverUrl": "Cover URL",
       "submit": "Add to the library",
-      "added": "✓ “{{title}}” added to the library"
+      "added": "✓ “{{title}}” added to the library",
+      "errors": {
+        "title": "Title required.",
+        "volume": "Volume 1 or more.",
+        "isbn": "Invalid ISBN: 10 or 13 digits, check digit included.",
+        "pageCount": "At least 1 page.",
+        "coverUrl": "An https:// address only."
+      }
     },
     "errors": {
       "unavailable": "Search is unavailable right now.",
@@ -560,13 +580,15 @@
     },
     "edit": {
       "action": "Edit",
-      "price": "Estimated price",
-      "pricePlaceholder": "Estimated price (€)",
+      "price": "Estimated price (€)",
+      "pricePlaceholder": "18.50",
       "note": "Note",
       "notePlaceholder": "Edition, format, where to buy it…",
       "save": "Save",
-      "cancel": "Cancel"
-    },
+      "cancel": "Cancel",
+        "of": "Edit {{title}}",
+        "priceInvalid": "A positive price, in euros."
+      },
     "empty": {
       "title": "Your wishlist is empty.",
       "description": "Add titles from the Discover tab.",
@@ -687,6 +709,7 @@
     "price": {
       "title": "Price",
       "market": "New price (BnF)",
+      "marketIsbn": "New price (BnF) for ISBN {{isbn}}",
       "shared": "This price is the shared record's: correct it for every reader with “Suggest an edit”, at the foot of the screen.",
       "cancel": "Cancel"
     },
@@ -1110,11 +1133,13 @@
     "edition": "Edition updated",
     "removed": "Title removed from your library",
     "wishRemoved": "Removed from your wishlist",
-    "acquired": "“{{title}}” joins your library",
+    "acquired": "“{{title}}” added to your to-read pile",
+    "acquireUndone": "Back on your wishlist",
     "wishUpdated": "Wish updated",
     "layoutSaved": "Home customized",
     "failed": "That didn't work. Try again in a moment.",
     "goalSaved": "Goal saved",
+    "goalRemoved": "Goal removed",
     "format": "Format: {{format}}",
     "formatCleared": "Format removed",
     "kind": "Filed under: {{kind}}",

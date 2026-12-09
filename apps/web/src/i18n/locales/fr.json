@@ -33,8 +33,14 @@
     "errorWithStatus": "Erreur {{status}}",
     "close": "Fermer",
     "cancel": "Annuler",
+    "undo": "Annuler",
     "pagesEstimate_one": "estimation en cours ({{known}} / {{read}} titre)",
     "pagesEstimate_other": "estimation en cours ({{known}} / {{read}} titres)"
+  },
+  "notFound": {
+    "title": "Page introuvable.",
+    "description": "Le lien est peut-être erroné ou la page n'existe plus.",
+    "home": "Retour à l'accueil"
   },
   "auth": {
     "signIn": "Se connecter",
@@ -229,7 +235,8 @@
     },
     "pace": {
       "perMonth": "Soit {{value}} {{unit}} par mois pour tenir le rythme.",
-      "perDay": "Soit {{value}} {{unit}} par jour pour tenir le rythme."
+      "perDay": "Soit {{value}} {{unit}} par jour pour tenir le rythme.",
+      "perWeek": "Soit {{value}} {{unit}} par semaine pour tenir le rythme."
     },
     "empty": {
       "title": "Fixe-toi un objectif de lecture",
@@ -250,7 +257,11 @@
       "saved": "Objectif enregistré : {{target}} {{unit}}.",
       "failed": "Impossible d'enregistrer l'objectif pour le moment.",
       "signIn": "Connecte-toi pour définir un objectif de lecture.",
-      "savedKind": "Objectif {{kind}} enregistré : {{target}} {{unit}}."
+      "savedKind": "Objectif {{kind}} enregistré : {{target}} {{unit}}.",
+      "max": "{{max}} {{unit}} au plus.",
+      "remove": "Supprimer l'objectif",
+      "removeExplain": "L'objectif {{kind}} de cette année et sa jauge sur l'accueil disparaîtront.",
+      "confirmRemove": "Supprimer"
     },
     "titleKind": "Objectif {{year}} · {{kind}}",
     "kinds": {
@@ -266,7 +277,8 @@
     "series": "Séries",
     "searchPlaceholder": "Rechercher dans ma bibliothèque…",
     "loadMore": "Voir plus ({{loaded}} / {{total}})",
-    "total": "{{total}} titres",
+    "total_one": "{{count}} titre",
+    "total_other": "{{count}} titres",
     "seriesTotal_one": "{{count}} série",
     "seriesTotal_other": "{{count}} séries",
     "volumeShort": "T.{{number}}",
@@ -453,8 +465,8 @@
     "notFound": "Auteur introuvable.",
     "error": "Impossible de charger cet auteur.",
     "search": {
-      "workCount_one": "{{count}} œuvre",
-      "workCount_other": "{{count}} œuvres",
+      "workCount_one": "{{count}} œuvre au catalogue",
+      "workCount_other": "{{count}} œuvres au catalogue",
       "matches": "Auteurs"
     },
     "seriesOwned_one": "{{owned}} possédé sur {{count}} tome connu",
@@ -462,6 +474,7 @@
     "seriesKnown_one": "{{count}} tome connu",
     "seriesKnown_other": "{{count}} tomes connus",
     "unknownYear": "Date inconnue",
+    "decade": "Années {{decade}}",
     "yearCount_one": "{{count}} titre",
     "yearCount_other": "{{count}} titres"
   },
@@ -529,7 +542,14 @@
       "pageCount": "Pages",
       "coverUrl": "URL de la couverture",
       "submit": "Ajouter à la bibliothèque",
-      "added": "✓ « {{title}} » ajouté à la bibliothèque"
+      "added": "✓ « {{title}} » ajouté à la bibliothèque",
+      "errors": {
+        "title": "Titre requis.",
+        "volume": "Tome 1 ou plus.",
+        "isbn": "ISBN invalide : 10 ou 13 chiffres, clé de contrôle comprise.",
+        "pageCount": "Au moins 1 page.",
+        "coverUrl": "Une adresse en https:// uniquement."
+      }
     },
     "errors": {
       "unavailable": "Recherche indisponible pour le moment.",
@@ -560,13 +580,15 @@
     },
     "edit": {
       "action": "Modifier",
-      "price": "Prix estimé",
-      "pricePlaceholder": "Prix estimé (€)",
+      "price": "Prix estimé (€)",
+      "pricePlaceholder": "18,50",
       "note": "Note",
       "notePlaceholder": "Édition, format, où l'acheter…",
       "save": "Enregistrer",
-      "cancel": "Annuler"
-    },
+      "cancel": "Annuler",
+        "of": "Modifier {{title}}",
+        "priceInvalid": "Un prix positif, en euros."
+      },
     "empty": {
       "title": "Ta liste de souhaits est vide.",
       "description": "Ajoute des titres depuis l'onglet Découvrir.",
@@ -593,7 +615,7 @@
     "pages": "pages",
     "series": "série",
     "released": "sorti",
-    "standalone": "Standalone",
+    "standalone": "Tome unique",
     "kind": {
       "book": "Roman",
       "manga": "Manga"
@@ -687,6 +709,7 @@
     "price": {
       "title": "Prix",
       "market": "Prix neuf (BnF)",
+      "marketIsbn": "Prix neuf (BnF) pour l'ISBN {{isbn}}",
       "shared": "Ce prix est celui de la fiche commune : corrige-le pour tous les lecteurs avec « Proposer une modification », en bas de l’écran.",
       "cancel": "Annuler"
     },
@@ -1110,11 +1133,13 @@
     "edition": "Édition mise à jour",
     "removed": "Titre retiré de ta bibliothèque",
     "wishRemoved": "Retiré de ta liste d'envies",
-    "acquired": "« {{title}} » rejoint ta bibliothèque",
+    "acquired": "« {{title}} » ajouté à ta pile à lire",
+    "acquireUndone": "Remis dans tes souhaits",
     "wishUpdated": "Envie mise à jour",
     "layoutSaved": "Accueil personnalisé",
     "failed": "L'action n'a pas abouti. Réessaie dans un instant.",
     "goalSaved": "Objectif enregistré",
+    "goalRemoved": "Objectif supprimé",
     "format": "Format : {{format}}",
     "formatCleared": "Format retiré",
     "kind": "Rangé dans : {{kind}}",

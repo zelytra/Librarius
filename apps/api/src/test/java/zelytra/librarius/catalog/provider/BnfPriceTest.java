@@ -36,6 +36,31 @@ class BnfPriceTest {
         assertEquals("EUR", price.get().currency());
     }
 
+    /**
+     * #772: a made-up ISBN got the price of whatever record the BnF answered with. A price is
+     * read only from a 010 that carries the ISBN asked about.
+     */
+    @Test
+    void anotherRecordsPriceIsNeverTaken() throws Exception {
+        assertTrue(BnfProvider.priceIn(fixture(), "9782070612758").isEmpty());
+    }
+
+    /** #772: an ISBN whose check digit fails is not a book's: the BnF is not even asked. */
+    @Test
+    void anInvalidIsbnIsNotLookedUp() {
+        BnfProvider provider = new BnfProvider();
+        StringBuilder asked = new StringBuilder();
+        provider.client = (version, operation, query, schema, max) -> {
+            asked.append(query);
+            return Uni.createFrom().item("<x/>");
+        };
+        provider.callTimeout = Duration.ofSeconds(2);
+
+        assertTrue(provider.priceByIsbn("1234").isEmpty());
+        assertTrue(provider.priceByIsbn("9782070612757").isEmpty());
+        assertEquals("", asked.toString());
+    }
+
     @Test
     void everyWayTheBnfWritesAPriceIsUnderstood() {
         assertEquals(new BigDecimal("14.95"), BnfProvider.parsePrice("14,95 EUR").amount());

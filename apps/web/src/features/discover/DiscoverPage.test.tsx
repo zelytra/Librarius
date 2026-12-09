@@ -591,6 +591,55 @@ describe('DiscoverPage', () => {
       expect((posts[0].book as { kind: string }).kind).toBe('MANGA');
     });
 
+    /** #771: the title typed in the search is the one the reader means to add. */
+    test('prefills the title with the search that came back empty', async () => {
+      searchReturns([]);
+      renderWithProviders(<DiscoverPage />);
+
+      await search('un fanzine introuvable');
+      await openManualForm();
+
+      expect(screen.getByLabelText('Titre')).toHaveValue('un fanzine introuvable');
+    });
+
+    /** #771: an empty title used to grey the button out with nothing saying why. */
+    test('says the title is required instead of greying the button out', async () => {
+      const posts = capturedLibraryPosts();
+      renderWithProviders(<DiscoverPage />);
+
+      await openManualForm();
+      const submit = screen.getByRole('button', { name: 'Ajouter à la bibliothèque' });
+      expect(submit).toBeEnabled();
+      await userEvent.click(submit);
+
+      expect(await screen.findByText('Titre requis.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Titre')).toHaveAttribute('aria-invalid', 'true');
+      expect(posts).toHaveLength(0);
+    });
+
+    /** #771: ISBN « 1234 », -5 pages, tome 0 and a javascript: cover were stored as typed. */
+    test('names each impossible value under its field and sends nothing', async () => {
+      const posts = capturedLibraryPosts();
+      renderWithProviders(<DiscoverPage />);
+
+      await openManualForm();
+      await userEvent.type(screen.getByLabelText('Titre'), 'Un titre');
+      await userEvent.type(screen.getByLabelText('ISBN'), '1234');
+      await userEvent.type(screen.getByLabelText('Pages'), '-5');
+      await userEvent.type(screen.getByLabelText('Tome'), '0');
+      await userEvent.type(screen.getByLabelText('URL de la couverture'), 'javascript:alert(1)');
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter à la bibliothèque' }));
+
+      expect(await screen.findByText('ISBN invalide : 10 ou 13 chiffres, clé de contrôle comprise.')).toBeInTheDocument();
+      expect(screen.getByText('Au moins 1 page.')).toBeInTheDocument();
+      expect(screen.getByText('Tome 1 ou plus.')).toBeInTheDocument();
+      expect(screen.getByText('Une adresse en https:// uniquement.')).toBeInTheDocument();
+      for (const label of ['ISBN', 'Pages', 'Tome', 'URL de la couverture']) {
+        expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+      }
+      expect(posts).toHaveLength(0);
+    });
+
     /** The submit button used to say "…" while it waited; it now keeps its label. */
     test('shows the compact indicator while the manual add is in flight', async () => {
       server.use(http.post('*/api/library', () => new Promise<Response>(() => {})));

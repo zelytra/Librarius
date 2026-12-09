@@ -52,6 +52,55 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
      * insert, and the second fail on {@code uq_series_kind_title}. Here the second insert waits
      * for the first to commit, does nothing, and the lookup after it finds the first one's row.
      */
+    /**
+     * Folds {@code duplicate} into {@code kept} (#782), the way V58 merged the spellings of one
+     * run: what only the duplicate knew fills the gaps of the series kept, its volumes join it,
+     * each reader's follow, review, view entry and announced release moves unless the reader
+     * already has one on the series kept, reports and proposals follow, then the duplicate goes
+     * (its leftovers with it, ON DELETE CASCADE). Same kind expected, checked by the caller.
+     */
+    public void mergeInto(UUID duplicate, UUID kept) {
+        for (String sql : List.of(
+                """
+                update series k set cover_url = coalesce(k.cover_url, d.cover_url),
+                    synopsis = coalesce(k.synopsis, d.synopsis),
+                    original_title = coalesce(k.original_title, d.original_title),
+                    status = coalesce(k.status, d.status),
+                    total_volumes = greatest(k.total_volumes, d.total_volumes)
+                from series d where k.id = :kept and d.id = :duplicate""",
+                """
+                update work set series_id = :kept, series_title = (select title from series where id = :kept)
+                where series_id = :duplicate""",
+                """
+                update series_follow f set series_id = :kept where f.series_id = :duplicate
+                  and not exists (select 1 from series_follow o where o.user_id = f.user_id and o.series_id = :kept)""",
+                """
+                update series_review r set series_id = :kept where r.series_id = :duplicate
+                  and not exists (select 1 from series_review o where o.user_id = r.user_id and o.series_id = :kept)""",
+                """
+                update library_view_entry e set series_id = :kept where e.series_id = :duplicate
+                  and not exists (select 1 from library_view_entry o where o.view_id = e.view_id and o.series_id = :kept)""",
+                """
+                update upcoming_release u set series_id = :kept where u.series_id = :duplicate
+                  and not exists (select 1 from upcoming_release o where o.series_id = :kept
+                      and coalesce(o.volume_number, -1) = coalesce(u.volume_number, -1) and o.region = u.region)""",
+                """
+                update report set target_id = :kept where target_type = 'SERIES' and target_id = :duplicate""",
+                """
+                update catalog_edit c set target_id = :kept
+                where c.target_type = 'SERIES' and c.target_id = :duplicate
+                  and not (c.status = 'PENDING' and exists (select 1 from catalog_edit o
+                      where o.status = 'PENDING' and o.submitter_id = c.submitter_id
+                        and o.target_type = 'SERIES' and o.target_id = :kept))""",
+                "delete from series where id = :duplicate")) {
+            var query = getEntityManager().createNativeQuery(sql).setParameter("duplicate", duplicate);
+            if (sql.contains(":kept")) {
+                query.setParameter("kept", kept);
+            }
+            query.executeUpdate();
+        }
+    }
+
     public Series findOrFound(Kind kind, String title) {
         Optional<Series> found = findByKindAndTitle(kind, title);
         if (found.isPresent()) {

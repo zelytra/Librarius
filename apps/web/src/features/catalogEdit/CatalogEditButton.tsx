@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import {
   getGetApiCatalogEditsFieldsQueryKey,
   useGetApiCatalogEditsFields,
@@ -77,6 +78,11 @@ const SERIES_GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { name: 'coverUrl', input: 'url' },
     ],
   },
+  {
+    // « Cette série est un doublon de… » (#782): merges this run into another of its kind.
+    title: 'merge',
+    fields: [{ name: 'duplicateOf', input: 'series', hint: 'catalogEdit:hints.duplicateOf' }],
+  },
 ];
 
 const SERIES_STATUSES = ['ONGOING', 'COMPLETED', 'HIATUS'] as const;
@@ -145,6 +151,7 @@ function EditForm({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const formId = useId();
   const initial = current.fields ?? {};
   const initialLinks = (current.saleLinks ?? []).map((link) => link.url ?? '');
@@ -158,9 +165,10 @@ function EditForm({
   const isEdition = targetType === 'EDITION';
   // The reader's own series — owned or followed, the only ones a member may see — of the kind
   // the form names: the server files the book into the series of that kind with the title (#731).
-  const mySeries = useGetApiSeries({ query: { enabled: isEdition } }).data;
+  // A series offers the others of its kind, as the run it duplicates (#782).
+  const mySeries = useGetApiSeries().data;
   const seriesTitles = (mySeries ?? [])
-    .filter((series) => series.kind === values.kind && series.title)
+    .filter((series) => series.kind === values.kind && series.title && (isEdition || series.id !== targetId))
     .map((series) => series.title as string)
     .sort((a, b) => a.localeCompare(b, 'fr'));
 
@@ -179,6 +187,10 @@ function EditForm({
         if (edit.status === 'APPLIED') void queryClient.invalidateQueries();
         else void queryClient.invalidateQueries({ queryKey: getGetApiCatalogEditsFieldsQueryKey({ targetType, targetId }) });
         onClose();
+        // A merged series is gone (#782): the proposal now names the one it joined.
+        if (edit.status === 'APPLIED' && targetType === 'SERIES' && edit.targetId && edit.targetId !== targetId) {
+          void navigate(`/series/${edit.targetId}`, { replace: true });
+        }
       },
       onError: (error: unknown) => {
         const status = apiErrorStatus(error);

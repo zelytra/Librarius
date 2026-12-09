@@ -80,6 +80,8 @@ What a browser keeps, so it does not ask the server again for what cannot have c
 | API responses | TanStack Query in memory | per query key; mutations invalidate what they change |
 
 Everything text is gzipped by the same snippet (level 6): nothing in front of nginx compresses.
+The api gzips its own JSON the same way (`quarkus.http.enable-compression`, #784): the ingress
+does not compress either.
 
 ## Search engines and link previews
 

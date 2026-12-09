@@ -4089,6 +4089,7 @@ components:
         label:
           type: string
           pattern: \S
+          maxLength: 64
         color:
           type: string
           pattern: "#[0-9a-fA-F]{6}"
@@ -4113,6 +4114,7 @@ components:
         label:
           type: string
           pattern: \S
+          maxLength: 64
         color:
           type: string
           pattern: "#[0-9a-fA-F]{6}"
@@ -4699,6 +4701,7 @@ components:
         targetCount:
           type: integer
           format: int32
+          maximum: 500000
           minimum: 1
         unit:
           $ref: "#/components/schemas/GoalUnit"
@@ -4988,6 +4991,7 @@ components:
         volumeNumber:
           type: integer
           format: int32
+          minimum: 0
         isbn13:
           type: string
         publisher:
@@ -4997,8 +5001,10 @@ components:
         pageCount:
           type: integer
           format: int32
+          exclusiveMinimum: 0
         coverUrl:
           type: string
+          pattern: '|(https://|/(?!/)).*'
         format:
           type: string
         releaseDate:

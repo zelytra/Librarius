@@ -602,7 +602,10 @@ function PriceSection({ item }: { item: LibraryItemDto }) {
     <section className={styles.price}>
       <h3 className={styles.sectionTitle}>{t('detail.price.title')}</h3>
       <div className={styles.priceValue}>{euros(market)}</div>
-      <div className={styles.priceSource}>{t('detail.price.market')}</div>
+      {/* Which ISBN the figure is for (#772): a price only ever rides on an exact match. */}
+      <div className={styles.priceSource}>
+        {item.book?.isbn13 ? t('detail.price.marketIsbn', { isbn: item.book.isbn13 }) : t('detail.price.market')}
+      </div>
       <p className={styles.privateNote}>{t('detail.price.shared')}</p>
     </section>
   );

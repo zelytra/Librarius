@@ -406,7 +406,10 @@ export interface CategoriesAssignDto {
 }
 
 export interface CategoryCreateDto {
-  /** @pattern \S */
+  /**
+     * @maxLength 64
+     * @pattern \S
+     */
   label: string;
   /** @pattern #[0-9a-fA-F]{6} */
   color?: string;
@@ -421,7 +424,10 @@ export interface CategoryDto {
 }
 
 export interface CategoryUpdateDto {
-  /** @pattern \S */
+  /**
+     * @maxLength 64
+     * @pattern \S
+     */
   label: string;
   /** @pattern #[0-9a-fA-F]{6} */
   color?: string;
@@ -528,11 +534,14 @@ export interface ManualBookDto {
   title: string;
   authors?: string;
   seriesTitle?: string;
+  /** @minimum 0 */
   volumeNumber?: number;
   isbn13?: string;
   publisher?: string;
   language?: string;
+  /** @exclusiveMinimum 0 */
   pageCount?: number;
+  /** @pattern |(https://|/(?!/)).* */
   coverUrl?: string;
   format?: string;
   releaseDate?: LocalDate;
@@ -784,7 +793,10 @@ export interface GoalDto {
 }
 
 export interface GoalUpsertDto {
-  /** @minimum 1 */
+  /**
+     * @minimum 1
+     * @maximum 500000
+     */
   targetCount: number;
   unit?: GoalUnit;
 }

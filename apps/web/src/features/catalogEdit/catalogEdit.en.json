@@ -8,7 +8,8 @@
     "work": "The work",
     "edition": "This edition",
     "sale": "Where to buy it",
-    "series": "The series"
+    "series": "The series",
+    "merge": "Merge"
   },
   "fields": {
     "kind": "Kind",
@@ -30,7 +31,8 @@
     "listPrice": "List price (€)",
     "originalTitle": "Original title",
     "totalVolumes": "Number of volumes",
-    "status": "Publication status"
+    "status": "Publication status",
+    "duplicateOf": "This series is a duplicate of…"
   },
   "unknown": "Unknown",
   "seriesStatus": {
@@ -59,6 +61,7 @@
   "trustedNote": "You are a trusted member: your change will apply at once for every reader.",
   "hints": {
     "seriesTitle": "Pick one of your series or name a new one, created if it does not exist yet; left blank, the book belongs to no series.",
-    "seriesKind": "Changes the kind of every volume of the series."
+    "seriesKind": "Changes the kind of every volume of the series.",
+    "duplicateOf": "The title of the other series of this kind. This one is merged into it: its volumes, follows and reviews join it, then this record goes away. Propose it on its own; a merge cannot be undone."
   }
 }

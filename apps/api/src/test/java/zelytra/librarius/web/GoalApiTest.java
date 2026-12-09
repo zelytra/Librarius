@@ -87,6 +87,28 @@ class GoalApiTest {
                 .then().statusCode(400);
     }
 
+    /** #778: a goal of 100 000 books was accepted; titles stop at 2 000 a year, pages at 500 000. */
+    @Test
+    void rejectsATargetNobodyCanRead() {
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"targetCount\": 2001, \"unit\": \"BOOKS\" }")
+                .when().put("/api/goals/2031")
+                .then().statusCode(400);
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"targetCount\": 500001, \"unit\": \"PAGES\" }")
+                .when().put("/api/goals/2031")
+                .then().statusCode(400);
+
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"targetCount\": 2000, \"unit\": \"BOOKS\" }")
+                .when().put("/api/goals/2031")
+                .then().statusCode(200);
+        given().auth().oauth2(token()).contentType("application/json")
+                .body("{ \"targetCount\": 500000, \"unit\": \"PAGES\" }")
+                .when().put("/api/goals/2031")
+                .then().statusCode(200);
+    }
+
     @Test
     void rejectsNonPositiveTargetCount() {
         given().auth().oauth2(token()).contentType("application/json")

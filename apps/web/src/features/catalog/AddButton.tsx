@@ -127,6 +127,7 @@ function AddSheet({ onAdd, onClose, book, held }: {
         )}
         <div className={styles.choices}>
           <StatusPicker
+            adding
             status={target.status}
             ownership={target.ownership}
             onStatus={(status) => setTarget((current) => ({ ...current, status }))}

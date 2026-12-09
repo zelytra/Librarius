@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Chip } from '../../shared/ui/primitives';
 import styles from './fields.module.css';
 
@@ -16,21 +16,34 @@ interface FieldProps {
   /** Reserved for the fields whose value is a number typed on a phone. */
   inputMode?: 'numeric' | 'text';
   required?: boolean;
+  /** Why the value cannot be sent, shown under the field and announced with it (#771). */
+  error?: string;
 }
 
-export function Field({ label, value, onChange, type = 'text', inputMode, required }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', inputMode, required, error }: FieldProps) {
+  const errorId = useId();
+  // The message sits outside the label, so it describes the field without renaming it.
   return (
-    <label className={styles.field}>
-      <span className={styles.label}>{label}</span>
-      <input
-        type={type}
-        inputMode={inputMode}
-        required={required}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={styles.control}
-      />
-    </label>
+    <div className={styles.field}>
+      <label className={styles.field}>
+        <span className={styles.label}>{label}</span>
+        <input
+          type={type}
+          inputMode={inputMode}
+          required={required}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={styles.control}
+        />
+      </label>
+      {error && (
+        <span id={errorId} className={styles.error}>
+          {error}
+        </span>
+      )}
+    </div>
   );
 }
 

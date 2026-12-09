@@ -92,3 +92,10 @@ test('the landing page is reachable at its own address', async () => {
   renderAt('/welcome');
   expect(await screen.findByText("Une série n'est pas une pile de livres")).toBeInTheDocument();
 });
+
+/** #781: a mistyped or stale link used to render Home under the bogus address. */
+test('an unknown path says the page does not exist, with a way home', async () => {
+  renderAt('/does-not-exist');
+  expect(await screen.findByText('Page introuvable.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/');
+});

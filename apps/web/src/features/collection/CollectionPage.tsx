@@ -363,8 +363,9 @@ function CollectionContent() {
     view: sortBy === 'manual' ? activeView?.id : undefined,
     // Grouped, the volumes of a run are drawn as its series block: only the one-shots remain.
     standalone: grouped || undefined,
-    // The pile has its own screen (#552): it stays off every shelf but its own.
-    hideToRead: shelfFilter.kind === 'toRead' ? undefined : true,
+    // The pile has its own screen (#552): it stays off every shelf but its own. A search
+    // covers the whole library (#774): a book just added to the pile must be found.
+    hideToRead: shelfFilter.kind === 'toRead' || search ? undefined : true,
   };
 
   const {
@@ -656,7 +657,7 @@ function CollectionContent() {
         <span className={styles.count}>
           {grouped && shelf.length > 0
             ? t('collection.groupedTotal', { count: shelf.length, oneShots: total })
-            : t('collection.total', { total })}
+            : t('collection.total', { count: total })}
         </span>
         <div className={styles.viewSwitch}>
           <SelectButton selection={selection} />

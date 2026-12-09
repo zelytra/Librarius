@@ -138,6 +138,8 @@ ManualBookDto(Kind kind, String title, String authors, String seriesTitle,
               Integer pageCount, String coverUrl, String format, LocalDate releaseDate,
               Integer originalYear, String synopsis, String genres,
               String provider, String providerRef)   // where the entry came from, or null
+// #771: volumeNumber @PositiveOrZero, pageCount @Positive, isbn13 @IsbnCode (ISBN-10 or -13 with a
+// valid check digit, stored as the ISBN-13), coverUrl blank, https:// or an app path — 400 naming the field
 
 LibraryCreateDto(ManualBookDto book, LibraryStatus status, Double rating, LocalDate acquiredAt)
 LibraryItemDto(UUID id, String status, Double rating, String review, LocalDate acquiredAt,
@@ -400,6 +402,10 @@ identity.
 `PUT /api/library/{id}/progress` replaces the whole position — it is a PUT, not a patch, so
 a field left out is cleared. A client that only flips the status therefore hands the
 position back untouched, which is what the detail screen does.
+
+**A read title is finished (#777).** `ProgressView.of(progress, pageCount, finished)` answers
+the last page (`page_count`, else the stored page) and 100 % for an item whose status is `READ`,
+whatever the row holds; the export does the same, and V60 rewrote the rows already stored.
 
 **Page and percentage are two views of the same thing.** Only one needs sending: when the
 edition carries a `page_count`, the server derives the other and stores both. Page 120 of a
@@ -695,6 +701,12 @@ a category describes what its owner thinks of it and belongs to that one account
 told apart everywhere: `?genre=` versus `?rank=`, `/api/genres` versus `/api/categories`,
 `work_genre` versus `library_item.rank_category_id`.
 
+**Names (#776).** A label is 1–64 characters (`@Size`, the input's `maxLength`). Two labels
+clash (409) when their `CategoryService.nameKey` match: NFD-folded, accents stripped,
+lower-cased, whitespace collapsed — emoji and other symbols kept, so « 📚 » and « 🔥 » are two
+names. The `code` derived from a label takes a `-2`, `-3`… suffix (within 32 characters) when
+another category already uses it.
+
 `GET /api/categories` returns the five shared built-ins (`platine`, `or`, `argent`,
 `bronze` and `abandon`, all `user_id NULL`, `builtin: true`) followed by the caller's own. A category
 created by someone else is never listed, never assignable, and its identifier answers **404**
@@ -755,6 +767,12 @@ column goes away, and the codes take its place, once the front end reads them.
 `goalUnit` and `goalCurrent`, the last one counted in that unit. Both `goalTarget` and
 `goalUnit` are null when no goal is set for the year — the client shows an invitation
 rather than a gauge at zero.
+
+**Bounds and removal (#778).** `GoalUpsertDto.targetCount` is 1–500 000, and at most 2 000
+for a goal in titles (`BOOKS`, `VOLUMES` — `@AssertTrue isWithinTitleBound`); the form says
+so. `DELETE /api/goals/{year}?kind=` is offered on the screen with an inline confirmation. The
+card's pace is per day when the goal is in pages or a week or less remains, per week within a
+month, per month otherwise (`goal.ts paceForUnit`).
 
 | Unit | What `goalCurrent` counts |
 |---|---|
@@ -1040,6 +1058,14 @@ cover `http(s)` only), so `CatalogEditService` stores the **diff** — the field
 value differs, each `{before, after}` — and a proposal changing nothing is a 400. Writing
 `authors` or `genres` re-resolves `work_author` / `work_genre`; renaming a series renames
 `work.series_title` with it, and a series title another series of the kind holds is a 409.
+
+**A duplicate series (#782).** `SERIES` carries the pseudo-field `duplicateOf` (it reads as
+null): the title of another series of the same kind, looked up like `findByKindAndTitle`
+(folded). Proposed alone (400 otherwise), 400 when no other series of the kind has the title;
+the stored diff is `{before: duplicate's title, after: kept title}`. Applying it runs
+`SeriesRepository.mergeInto` (V58's moves for one pair) and repoints the edit at the series
+kept; approving after the kept series vanished is a 409; `revert` is a 409 — a merge is final,
+and the admin screen offers no revert for it.
 
 `saleLinks` (#619) is the full new list of an edition's store pages: `contribution.SaleStore`
 recognises the store by host (exact domain or a subdomain, https, no user info, no port) on a

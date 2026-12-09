@@ -93,6 +93,24 @@ describe('CollectionPage', () => {
     expect(screen.queryByText('Le Nom du vent')).not.toBeInTheDocument();
   });
 
+  /**
+   * #774: the search left the to-read pile out, so a book just added (« Pile à lire ») read
+   * « 0 titres ». Searching covers the whole library; browsing still keeps the pile apart.
+   */
+  test('finds a to-read title when searching, while the shelf keeps the pile apart', async () => {
+    const pile = libraryItem({ id: 'pile-1', status: 'TO_READ', book: { kind: 'BOOK', title: 'Le Petit Prince', authors: 'Saint-Exupéry' } });
+    libraryReturns([ROMAN, pile]);
+    renderWithProviders(<CollectionPage />);
+
+    expect(await screen.findByText('Le Nom du vent')).toBeInTheDocument();
+    expect(screen.queryByText('Le Petit Prince')).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('textbox', { name: /Rechercher/ }), 'petit prince');
+
+    expect(await screen.findByText('Le Petit Prince')).toBeInTheDocument();
+    expect(screen.getByText('1 titre')).toBeInTheDocument();
+  });
+
   /** #389: the shelf is restored from the URL, so coming back from a book keeps it. */
   test('restores the kind, search and sort from the URL', async () => {
     libraryReturns([ROMAN, MANGA]);

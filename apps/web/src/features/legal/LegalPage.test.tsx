@@ -43,6 +43,14 @@ describe('legal pages', () => {
     expect(screen.getByRole('heading', { level: 2, name: /hébergeur/i })).toBeInTheDocument();
   });
 
+  /** #781: an unknown slug used to render the terms of service under its address. */
+  test('an unknown document says the page does not exist', async () => {
+    renderLegal('cgu');
+    expect(await screen.findByText('Page introuvable.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: "Conditions générales d'utilisation" })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: "Retour à l'accueil" })).toBeInTheDocument();
+  });
+
   test('each document links to the two others', async () => {
     renderLegal('terms');
     await screen.findByRole('heading', { level: 1 });
@@ -52,11 +60,6 @@ describe('legal pages', () => {
     expect(screen.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute('href', '/legal/notice');
     // The page being read is marked, not linked to itself.
     expect(screen.getByRole('link', { name: 'Conditions d’utilisation' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  test('an unknown document falls back to the terms', async () => {
-    renderWithProviders(<LegalPage />, { route: '/legal/nope', path: '/legal/:doc' });
-    expect(await screen.findByRole('heading', { level: 1, name: "Conditions générales d'utilisation" })).toBeInTheDocument();
   });
 
   test('the back button is there for a reader who came from the app', async () => {

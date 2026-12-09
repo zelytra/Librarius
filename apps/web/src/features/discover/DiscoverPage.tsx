@@ -330,6 +330,7 @@ function DiscoverContent() {
 
         {manualOpen && (
           <ManualAddForm
+            initialQuery={query}
             onCancel={() => setManualOpen(false)}
             onAdded={(title) => {
               setManualOpen(false);

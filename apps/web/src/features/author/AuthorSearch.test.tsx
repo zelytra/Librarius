@@ -24,7 +24,8 @@ describe('AuthorMatches', () => {
     renderMatches('Le Guin');
 
     expect(await screen.findByText('Auteurs')).toBeInTheDocument();
-    expect(screen.getByText('3 œuvres')).toBeInTheDocument();
+    // #780: the search counts the catalog's works, the page every work known: each says which.
+    expect(screen.getByText('3 œuvres au catalogue')).toBeInTheDocument();
 
     await userEvent.click(screen.getByText('Ursula K. Le Guin'));
     expect(await screen.findByText("écran de l'auteur")).toBeInTheDocument();

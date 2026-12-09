@@ -139,9 +139,8 @@ describe('AuthorPage', () => {
       </TestProviders>,
     );
 
-    // The year, not the kind the badge already shows, sits under the title.
-    // The year names the group the title sits in, and the catalog page repeats it.
-    expect((await screen.findAllByText('2027')).length).toBeGreaterThan(0);
+    // The title and its year, not the kind the badge already shows, sit under the tile (#780).
+    expect(await screen.findByText('Les Portes de pierre · 2027')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Les Portes de pierre'));
 
     expect(await screen.findByText('catalogue: Les Portes de pierre')).toBeInTheDocument();
@@ -182,19 +181,36 @@ describe('AuthorPage', () => {
     expect(screen.getByText('2 œuvres')).toBeInTheDocument();
   });
 
-  /** #365: the bibliography grouped by year, newest first, undated titles last. */
-  test('groups the bibliography by year, newest first', async () => {
+  /**
+   * #365, #780: the bibliography grouped by decade, newest first, undated titles last. One
+   * section per year made a 34-title author some thirty sections of one book each on a phone.
+   */
+  test('groups the bibliography by decade, newest first', async () => {
     authorDetailReturns(authorDetail({
       works: [
         authorWork({ workId: 'w1', title: 'Le Premier', seriesTitle: undefined, volumeNumber: undefined, originalYear: 1965 }),
         authorWork({ workId: 'w2', title: 'Le Dernier', seriesTitle: undefined, volumeNumber: undefined, originalYear: 1985 }),
+        authorWork({ workId: 'w4', title: 'Le Suivant', seriesTitle: undefined, volumeNumber: undefined, originalYear: 1988 }),
         authorWork({ workId: 'w3', title: 'Sans date', seriesTitle: undefined, volumeNumber: undefined, originalYear: undefined }),
       ],
     }));
     renderAuthor();
 
     const headings = (await screen.findAllByRole('heading', { level: 4 })).map((h) => h.textContent);
-    expect(headings).toEqual(['19851 titre', '19651 titre', 'Date inconnue1 titre']);
+    expect(headings).toEqual(['Années 19802 titres', 'Années 19601 titre', 'Date inconnue1 titre']);
+  });
+
+  /** #780: a tile with a cover named its book by the image alone. */
+  test('names every title under its cover, with its year', async () => {
+    authorDetailReturns(authorDetail({
+      works: [
+        authorWork({ workId: 'w1', title: 'Le Royaume de Tolkien', seriesTitle: undefined, volumeNumber: undefined,
+          originalYear: 1996, coverUrl: 'https://covers.test/royaume.jpg' }),
+      ],
+    }));
+    renderAuthor();
+
+    expect(await screen.findByText('Le Royaume de Tolkien · 1996')).toBeInTheDocument();
   });
 });
 

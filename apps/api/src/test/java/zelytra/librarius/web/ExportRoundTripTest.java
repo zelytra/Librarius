@@ -53,7 +53,7 @@ class ExportRoundTripTest {
                 .body("""
                         { "book": { "kind": "MANGA", "title": "L'Été où j'ai grandi",
                                     "authors": "Taiyō Matsumoto", "seriesTitle": "Été",
-                                    "volumeNumber": 1, "isbn13": "9782505012345",
+                                    "volumeNumber": 1, "isbn13": "9782505012344",
                                     "publisher": "Kana", "language": "fr", "pageCount": 224,
                                     "coverUrl": "https://example.test/cover.jpg",
                                     "format": "Poche", "releaseDate": "2019-04-11",

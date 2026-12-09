@@ -101,15 +101,19 @@ export function goalPace(current: number, target: number, today: Date): GoalPace
   };
 }
 
+export type PacePeriod = 'day' | 'week' | 'month';
+
 /**
  * The pace figure that reads best for a unit. Pages are a daily habit — "30 pages a day" is
  * something one can hold. Books are a monthly one: rounded up, a daily book target reads
- * "1 a day" for any goal at all, which is both false and useless.
+ * "1 a day" for any goal at all, which is both false and useless. Once less than a month is
+ * left (#778), « par mois » no longer counts the time there is: books go by the week, then
+ * by the day in the last week.
  */
-export function paceForUnit(pace: GoalPace, unit: Unit): { value: number; perMonth: boolean } {
-  return unit === GoalUnit.PAGES
-    ? { value: pace.perDay, perMonth: false }
-    : { value: pace.perMonth, perMonth: true };
+export function paceForUnit(pace: GoalPace, unit: Unit): { value: number; per: PacePeriod } {
+  if (unit === GoalUnit.PAGES || pace.daysLeft <= 7) return { value: pace.perDay, per: 'day' };
+  if (pace.daysLeft <= 31) return { value: pace.perWeek, per: 'week' };
+  return { value: pace.perMonth, per: 'month' };
 }
 
 /** The kinds a goal can be set for (#393), in the order the screens offer them. */
@@ -144,3 +148,6 @@ export function lastGoalBefore(goals: GoalDto[] | undefined, year: number): Goal
 export function formatPace(value: number): string {
   return value.toLocaleString(activeLanguage(), { maximumFractionDigits: 0 });
 }
+
+/** The most a year's goal can ask for (#778), the same bounds as the API's: a typo beyond. */
+export const GOAL_MAX: Record<Unit, number> = { BOOKS: 2_000, VOLUMES: 2_000, PAGES: 500_000 };

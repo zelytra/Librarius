@@ -79,6 +79,49 @@ class AuthorServiceTest {
         assertEquals(Set.of(), resolve(" , & "));
     }
 
+    /**
+     * A credit line with no separator that reads exactly as authors the catalog already holds
+     * credits each of them (#783): « John Tiffany Jack Thorne Joanne Kathleen Rowling ».
+     */
+    @Test
+    void aCreditReadingAsKnownAuthorsWithNoSeparatorCreditsEachOfThem() {
+        String first = unique("John");
+        String second = unique("Jack");
+        String third = "Joanne " + unique("Kathleen");
+        Set<UUID> known = idsOf(resolve(first + ", " + second + ", " + third));
+
+        Set<Author> resolved = resolve(first + " " + second + " " + third);
+
+        assertEquals(known, idsOf(resolved));
+    }
+
+    /** A run of words only partly made of known authors is one name, as before. */
+    @Test
+    void aCreditOnlyPartlyMadeOfKnownAuthorsStaysOneName() {
+        String first = unique("Alyson");
+        resolve(first);
+        String line = first + " " + unique("Rachael");
+
+        Set<Author> resolved = resolve(line);
+
+        assertEquals(List.of(AuthorNormalizer.key(line)), keysOf(resolved));
+    }
+
+    /**
+     * A known author is never cut into single words: « Victor Hugo » stays one person even
+     * when « Victor » and « Hugo » each credit somebody.
+     */
+    @Test
+    void aSingleWordAuthorNeverSplitsAName() {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        resolve("Victor" + tag + ", Hugo" + tag + ", Adam" + tag);
+        String line = "Victor" + tag + " Hugo" + tag + " Adam" + tag + " Silvera" + tag;
+
+        Set<Author> resolved = resolve(line);
+
+        assertEquals(List.of(AuthorNormalizer.key(line)), keysOf(resolved));
+    }
+
     /** An author folded out of free text names no catalogue record, and has no portrait. */
     @Test
     void anAuthorFoldedOutOfFreeTextCarriesNoProviderReference() {

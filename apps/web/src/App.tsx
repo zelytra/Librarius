@@ -8,6 +8,7 @@ import { ErrorState, Loading } from './shared/ui/states';
 import { useApiAuth } from './shared/api';
 import { sessionSeen } from './shared/authToken';
 import { HomePage } from './features/home/HomePage';
+import { NotFound } from './shared/ui/NotFound';
 import { landingPage, legalPage } from './publicScreens';
 
 // Home is imported eagerly: it is the landing route and the `*` fallback, so making it
@@ -204,7 +205,7 @@ function App() {
           <Route path="authors/:id" element={<AuthorPage />} />
           <Route path="settings/:category?" element={<SettingsPage />} />
           <Route path="admin" element={<AdminPage />} />
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
       {/* The outcome of every action (#413), above whichever screen is showing. */}

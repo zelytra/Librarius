@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Screen } from '../../shared/ui/primitives';
 import { Icon } from '../../shared/ui/Icon';
 import { ErrorState, Loading } from '../../shared/ui/states';
+import { NotFound } from '../../shared/ui/NotFound';
 import { LEGAL_CONTENT, LEGAL_DOCS, type LegalDoc } from './content';
 import { LegalLinks } from './LegalLinks';
 import styles from './Legal.module.css';
@@ -20,7 +21,9 @@ export function LegalPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { doc: param } = useParams();
+  // An unknown slug used to fall back on the terms (#781); it now says the page does not exist.
   const doc: LegalDoc = isDoc(param) ? param : 'terms';
+  const known = isDoc(param);
   const language = i18n.resolvedLanguage && LEGAL_CONTENT[i18n.resolvedLanguage] ? i18n.resolvedLanguage : 'fr';
   const content = useQuery({
     queryKey: ['legal', language],
@@ -33,7 +36,7 @@ export function LegalPage() {
     title: content.data?.[doc].title ?? t(`legal.${doc}`),
     description: t(`legal.meta.${doc}`),
     path: `/legal/${doc}`,
-    index: true,
+    index: known,
   });
 
   // Back to wherever the reader came from; a link opened on its own goes Home.
@@ -46,7 +49,9 @@ export function LegalPage() {
           <Icon name="arrow_back" size={24} color="var(--ink)" />
         </button>
       </div>
-      {content.isPending ? (
+      {!known ? (
+        <NotFound />
+      ) : content.isPending ? (
         <Loading />
       ) : content.isError ? (
         <ErrorState message={t('legal.error')} onRetry={() => void content.refetch()} />
@@ -67,7 +72,7 @@ export function LegalPage() {
         </article>
       )}
       <div className={styles.footer}>
-        <LegalLinks current={doc} />
+        <LegalLinks current={known ? doc : undefined} />
       </div>
     </Screen>
   );

@@ -9,6 +9,7 @@ import { addsToWishlistOnly } from '../../shared/statuses';
 import { toast } from '../../shared/ui/toast';
 import { DEFAULT_ADD_TARGET, type AddTarget } from '../catalog/addTargets';
 import { Field, FieldGrid, SelectField } from './fields';
+import { detectIsbn } from './isbn';
 import { ALL_KINDS, KIND_LABEL_KEY } from './medium';
 import styles from './ManualAddForm.module.css';
 
@@ -25,6 +26,8 @@ import styles from './ManualAddForm.module.css';
 interface ManualAddFormProps {
   onCancel: () => void;
   onAdded: (title: string) => void;
+  /** The search that found nothing: it is the title meant, or its ISBN (#771). */
+  initialQuery?: string;
 }
 
 /** A field left empty is absent, not zero: the API stores what it is given. */
@@ -37,18 +40,47 @@ function optionalText(value: string): string | undefined {
   return value.trim() === '' ? undefined : value.trim();
 }
 
-export function ManualAddForm({ onCancel, onAdded }: ManualAddFormProps) {
+interface Draft {
+  title: string;
+  volumeNumber: string;
+  isbn13: string;
+  pageCount: string;
+  coverUrl: string;
+}
+
+type DraftErrors = Partial<Record<keyof Draft, string>>;
+
+const isWholeAtLeastOne = (value: string) => /^\d+$/.test(value.trim()) && Number(value.trim()) >= 1;
+
+/**
+ * The i18n keys of what the server would refuse (#771), checked before it is asked: pages and
+ * volume from 1, an ISBN whose check digit holds, a cover served over https.
+ */
+function validate(draft: Draft): DraftErrors {
+  const errors: DraftErrors = {};
+  if (!draft.title.trim()) errors.title = 'discover.manual.errors.title';
+  if (draft.volumeNumber.trim() && !isWholeAtLeastOne(draft.volumeNumber)) errors.volumeNumber = 'discover.manual.errors.volume';
+  if (draft.isbn13.trim() && !detectIsbn(draft.isbn13)) errors.isbn13 = 'discover.manual.errors.isbn';
+  if (draft.pageCount.trim() && !isWholeAtLeastOne(draft.pageCount)) errors.pageCount = 'discover.manual.errors.pageCount';
+  if (draft.coverUrl.trim() && !/^https:\/\/\S+$/i.test(draft.coverUrl.trim())) errors.coverUrl = 'discover.manual.errors.coverUrl';
+  return errors;
+}
+
+export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAddFormProps) {
   const { t } = useTranslation();
+  const queryIsbn = detectIsbn(initialQuery);
   const [kind, setKind] = useState<Kind>(Kind.BOOK);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(queryIsbn ? '' : initialQuery.trim());
   const [authors, setAuthors] = useState('');
   const [seriesTitle, setSeriesTitle] = useState('');
   const [volumeNumber, setVolumeNumber] = useState('');
-  const [isbn13, setIsbn13] = useState('');
+  const [isbn13, setIsbn13] = useState(queryIsbn ?? '');
   const [publisher, setPublisher] = useState('');
   const [pageCount, setPageCount] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
   const [failed, setFailed] = useState(false);
+  // The messages show once a send was tried, then follow what is typed.
+  const [tried, setTried] = useState(false);
   const [target, setTarget] = useState<AddTarget>(DEFAULT_ADD_TARGET);
 
   const navigate = useNavigate();
@@ -56,10 +88,14 @@ export function ManualAddForm({ onCancel, onAdded }: ManualAddFormProps) {
   const { mutateAsync: addToWishlist, isPending: wishPending } = usePostApiWishlist();
   const isPending = libraryPending || wishPending;
 
+  const errors = validate({ title, volumeNumber, isbn13, pageCount, coverUrl });
+  const shown = (field: keyof Draft) => (tried && errors[field] ? t(errors[field]) : undefined);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    setTried(true);
+    if (Object.keys(errors).length > 0) return;
     const trimmed = title.trim();
-    if (!trimmed) return;
     const book: ManualBookDto = {
       kind,
       title: trimmed,
@@ -94,10 +130,11 @@ export function ManualAddForm({ onCancel, onAdded }: ManualAddFormProps) {
   }
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className={styles.form}>
+    // The messages are the form's own (#771), not the browser's bubbles.
+    <form onSubmit={(e) => void onSubmit(e)} className={styles.form} noValidate>
       <h3 className={styles.heading}>{t('discover.manual.heading')}</h3>
 
-      <Field label={t('discover.manual.title')} value={title} onChange={setTitle} required />
+      <Field label={t('discover.manual.title')} value={title} onChange={setTitle} required error={shown('title')} />
       <SelectField
         label={t('discover.manual.kind')}
         value={kind}
@@ -113,8 +150,9 @@ export function ManualAddForm({ onCancel, onAdded }: ManualAddFormProps) {
           onChange={setVolumeNumber}
           type="number"
           inputMode="numeric"
+          error={shown('volumeNumber')}
         />
-        <Field label={t('discover.manual.isbn')} value={isbn13} onChange={setIsbn13} />
+        <Field label={t('discover.manual.isbn')} value={isbn13} onChange={setIsbn13} error={shown('isbn13')} />
         <Field label={t('discover.manual.publisher')} value={publisher} onChange={setPublisher} />
         <Field
           label={t('discover.manual.pageCount')}
@@ -122,11 +160,19 @@ export function ManualAddForm({ onCancel, onAdded }: ManualAddFormProps) {
           onChange={setPageCount}
           type="number"
           inputMode="numeric"
+          error={shown('pageCount')}
         />
       </FieldGrid>
-      <Field label={t('discover.manual.coverUrl')} value={coverUrl} onChange={setCoverUrl} type="url" />
+      <Field
+        label={t('discover.manual.coverUrl')}
+        value={coverUrl}
+        onChange={setCoverUrl}
+        type="url"
+        error={shown('coverUrl')}
+      />
 
       <StatusPicker
+        adding
         status={target.status}
         ownership={target.ownership}
         onStatus={(status) => setTarget((current) => ({ ...current, status }))}
@@ -139,7 +185,7 @@ export function ManualAddForm({ onCancel, onAdded }: ManualAddFormProps) {
       {failed && <ErrorState message={t('discover.errors.addFailed')} />}
 
       <div className={styles.actions}>
-        <Button type="submit" disabled={isPending || title.trim() === ''}>
+        <Button type="submit" disabled={isPending}>
           {t('discover.manual.submit')}
           <Loading size="compact" pending={isPending} />
         </Button>

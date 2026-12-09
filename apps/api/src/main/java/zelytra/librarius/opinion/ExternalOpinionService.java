@@ -101,7 +101,8 @@ public class ExternalOpinionService {
             String isbn = em.createQuery("select e.isbn13 from Edition e where e.work.id = :w and e.isbn13 is not null",
                             String.class).setParameter("w", work.id).setMaxResults(1)
                     .getResultStream().findFirst().orElse(null);
-            if (isbn == null) {
+            // A made-up or mistyped ISBN matched another book's rating (#772).
+            if (isbn == null || !isbn.equals(zelytra.librarius.scan.Isbn.toIsbn13(isbn))) {
                 return Optional.empty();
             }
             query = "isbn:" + isbn;

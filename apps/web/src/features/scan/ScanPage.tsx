@@ -177,6 +177,7 @@ function Scanner() {
           />
           {mode === 'ADD' && (
             <StatusPicker
+              adding
               status={target.status}
               ownership={target.ownership}
               onStatus={(status) => setTarget((current) => ({ ...current, status }))}

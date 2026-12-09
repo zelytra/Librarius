@@ -608,6 +608,36 @@ are repointed; the kept series takes the cover, synopsis, original title and sta
 and the longest announced run. Distinct titles (« Berserk » / « Berserk Edition Prestige ») are
 not touched.
 
+### V59 — prices of invalid ISBNs cleared (#772)
+
+`BnfProvider.priceByIsbn` only reads a price for a valid ISBN-13, and the record must carry that
+very ISBN (no fallback on another printing). V59 sets `list_price` (and its currency) to NULL on
+every edition whose `isbn13` is NULL or not `97[89]` + 10 digits, the prices such entries had
+borrowed from an unrelated book. Replayed by `InvalidIsbnPriceCleanupTest`.
+
+### V60 — a read title stands on its last page (#777)
+
+`reading_progress` of every `READ` item gets `percent = 100` and `current_page` = the edition's
+`page_count`, else its `page_count_estimate`, else the page it was on. At runtime
+`ProgressView.of(…, finished)` and the export say the same for a read title, whatever is stored.
+Replayed by `FinishedProgressTest`.
+
+### V61 — credits that name several people with no separator (#783)
+
+An author whose `name_key` has 4–16 words and reads exactly as two or more other authors (each of
+at least two words) is split: a recursive CTE walks the words, joining each prefix on
+`author.name_key`; the cut with the fewest authors wins, ties to the longest first one — the
+rule `AuthorService.splitIntoKnownAuthors` applies when a title is recorded. Each work credited
+to the concatenation is credited to its authors, each follow of it becomes a follow of each,
+then the concatenated row is deleted (`work_author` and `author_follow` cascade). A name only
+partly made of known authors is left as it is. Replayed by `SplitAuthorCreditsBackfillTest`.
+
+### Series merged on a proposal (#782, no migration)
+
+`SeriesRepository.mergeInto(duplicate, kept)` runs the statements of V58 for one pair. It is
+the `write` of the `duplicateOf` series field (`CatalogFields`), reached only through an
+applied `catalog_edit`; the edit is then repointed at the series kept. Not revertable.
+
 ### V39 — profile pictures (#500)
 
 `app_user.avatar_version BIGINT` (null = no picture; epoch millis of the last upload, so a

@@ -50,3 +50,13 @@
   color: var(--rose);
   margin: 0;
 }
+
+.remove {
+  align-self: flex-start;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

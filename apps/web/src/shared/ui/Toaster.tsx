@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { Icon } from './Icon';
 import {
+  TOAST_ACTION_DURATION,
   TOAST_DURATION,
   currentToasts,
   dismissToast,
@@ -11,9 +12,10 @@ import styles from './Toaster.module.css';
 
 function ToastItem({ toast }: { toast: ToastMessage }) {
   useEffect(() => {
-    const timer = window.setTimeout(() => dismissToast(toast.id), TOAST_DURATION[toast.tone]);
+    const duration = toast.action ? TOAST_ACTION_DURATION : TOAST_DURATION[toast.tone];
+    const timer = window.setTimeout(() => dismissToast(toast.id), duration);
     return () => window.clearTimeout(timer);
-  }, [toast.id, toast.tone]);
+  }, [toast.id, toast.tone, toast.action]);
 
   return (
     <div
@@ -25,6 +27,19 @@ function ToastItem({ toast }: { toast: ToastMessage }) {
         <Icon name={toast.icon} size={20} color="currentColor" />
       </span>
       <span className={styles.message}>{toast.message}</span>
+      {toast.action && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={(e) => {
+            e.stopPropagation();
+            toast.action?.onClick();
+            dismissToast(toast.id);
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   );
 }
