@@ -708,6 +708,7 @@
     "price": {
       "title": "Prix",
       "market": "Prix neuf (BnF)",
+      "marketIsbn": "Prix neuf (BnF) pour l'ISBN {{isbn}}",
       "shared": "Ce prix est celui de la fiche commune : corrige-le pour tous les lecteurs avec « Proposer une modification », en bas de l’écran.",
       "cancel": "Annuler"
     },

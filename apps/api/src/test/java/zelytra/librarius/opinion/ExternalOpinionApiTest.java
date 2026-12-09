@@ -31,6 +31,9 @@ class ExternalOpinionApiTest {
     @InjectMock
     ExternalJson external;
 
+    @jakarta.inject.Inject
+    jakarta.persistence.EntityManager em;
+
     private String token() {
         return keycloak.getAccessToken("alice");
     }
@@ -65,6 +68,25 @@ class ExternalOpinionApiTest {
                 .body("[0].readers", is(1768))
                 .body("[0].wanted", is(21220))
                 .body("[0].url", is("https://openlibrary.org/works/OL1W"));
+    }
+
+    /**
+     * #772: a made-up ISBN found another book's Open Library rating. One that is not a valid
+     * ISBN-13 — an import can still carry one — is never sent.
+     */
+    @Test
+    void anInvalidIsbnIsNotSearched() {
+        Mockito.when(external.get(anyString())).thenReturn(Optional.empty());
+        String work = add("""
+                { "book": { "kind": "BOOK", "title": "Bad isbn %s" } }
+                """.formatted(UUID.randomUUID()));
+        io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().run(() ->
+                em.createNativeQuery("update edition set isbn13 = '1234' where work_id = :w")
+                        .setParameter("w", UUID.fromString(work)).executeUpdate());
+
+        given().auth().oauth2(token()).when().get("/api/works/" + work + "/external")
+                .then().statusCode(200).body("$", empty());
+        Mockito.verify(external, Mockito.never()).get(contains("isbn%3A1234"));
     }
 
     @Test

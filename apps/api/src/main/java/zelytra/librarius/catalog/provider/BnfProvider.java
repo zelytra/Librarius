@@ -362,7 +362,8 @@ public class BnfProvider implements CatalogProvider {
      * know the ISBN, records no price, or does not answer — a lookup never throws.
      */
     public java.util.Optional<ListPrice> priceByIsbn(String isbn13) {
-        if (isbn13 == null || isbn13.isBlank()) {
+        // Only a real ISBN-13 is asked about (#772): the index answers « 1234 » with some record.
+        if (isbn13 == null || !isbn13.equals(Isbn.toIsbn13(isbn13))) {
             return java.util.Optional.empty();
         }
         String xml = call("bib.isbn all \"" + isbn13 + "\"", 5)
@@ -379,31 +380,25 @@ public class BnfProvider implements CatalogProvider {
     }
 
     /**
-     * The price recorded for that ISBN in an SRU answer: the 010 whose ISBN matches first,
-     * since a record lists one 010 per binding, then any priced 010.
+     * The price recorded for that ISBN in an SRU answer: the 010 whose ISBN matches, since a
+     * record lists one 010 per binding. Nothing else (#772): the price of another binding or of
+     * another record the index returned is not this book's.
      */
     static java.util.Optional<ListPrice> priceIn(String xml, String isbn13) throws Exception {
         Document document = documentBuilder().parse(new InputSource(new StringReader(xml)));
         NodeList records = document.getElementsByTagNameNS(MARC_NS, "record");
-        ListPrice fallback = null;
         for (int i = 0; i < records.getLength(); i++) {
             if (!(records.item(i) instanceof Element record)) {
                 continue;
             }
             for (Element field : fields(record, "010")) {
                 ListPrice price = parsePrice(sub(field, 'd'));
-                if (price == null) {
-                    continue;
-                }
-                if (isbn13.equals(Isbn.toIsbn13(sub(field, 'a')))) {
+                if (price != null && isbn13.equals(Isbn.toIsbn13(sub(field, 'a')))) {
                     return java.util.Optional.of(price);
-                }
-                if (fallback == null) {
-                    fallback = price;
                 }
             }
         }
-        return java.util.Optional.ofNullable(fallback);
+        return java.util.Optional.empty();
     }
 
     /** The amount in a 010$d, or {@code null} when it states none in euros. */

@@ -96,6 +96,14 @@ describe('DetailPage', () => {
     expect(screen.queryByText('Pages de ton exemplaire')).not.toBeInTheDocument();
   });
 
+  /** #772: the price says which ISBN it is the price of. */
+  test('names the ISBN the publisher price belongs to', async () => {
+    libraryItemReturns({ ...ITEM, book: { ...ITEM.book, listPrice: 9.9, isbn13: '9780441013593' } });
+    renderDetail();
+
+    expect(await screen.findByText("Prix neuf (BnF) pour l'ISBN 9780441013593")).toBeInTheDocument();
+  });
+
   /** #412: a finished book offers its printable reading sheet. */
   test('offers the reading sheet of a finished book', async () => {
     libraryItemReturns({ ...ITEM, status: 'READ' });

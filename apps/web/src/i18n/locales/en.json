@@ -708,6 +708,7 @@
     "price": {
       "title": "Price",
       "market": "New price (BnF)",
+      "marketIsbn": "New price (BnF) for ISBN {{isbn}}",
       "shared": "This price is the shared record's: correct it for every reader with “Suggest an edit”, at the foot of the screen.",
       "cancel": "Cancel"
     },
