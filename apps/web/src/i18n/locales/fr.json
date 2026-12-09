@@ -36,6 +36,11 @@
     "pagesEstimate_one": "estimation en cours ({{known}} / {{read}} titre)",
     "pagesEstimate_other": "estimation en cours ({{known}} / {{read}} titres)"
   },
+  "notFound": {
+    "title": "Page introuvable.",
+    "description": "Le lien est peut-être erroné ou la page n'existe plus.",
+    "home": "Retour à l'accueil"
+  },
   "auth": {
     "signIn": "Se connecter",
     "defaultPrompt": "Connecte-toi pour accéder à cette section.",

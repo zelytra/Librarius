@@ -36,6 +36,11 @@
     "pagesEstimate_one": "estimate in progress ({{known}} / {{read}} title)",
     "pagesEstimate_other": "estimate in progress ({{known}} / {{read}} titles)"
   },
+  "notFound": {
+    "title": "Page not found.",
+    "description": "The link may be mistyped, or the page no longer exists.",
+    "home": "Back to home"
+  },
   "auth": {
     "signIn": "Sign in",
     "defaultPrompt": "Sign in to open this section.",
