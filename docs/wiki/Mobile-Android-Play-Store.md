@@ -1,5 +1,8 @@
 # Publishing the Android app on Google Play
 
+> **Dormant** ([#793](https://github.com/zelytra/Librarius/issues/793)): no native app will be published — the PWA is the only supported
+> client. This page is kept so a store release stays possible later; nothing in it is planned.
+
 Everything the repository can do is done: a `vX.Y.Z` tag builds a **signed app bundle** and a
 signed APK (`.github/workflows/mobile-release.yml`), the app wears its own icon and splash
 screen, and the store artwork is in `apps/mobile/store/`. What is left needs a human with a

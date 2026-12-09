@@ -34,9 +34,10 @@ know what you need.
 9. **[Authentication & sessions](https://github.com/zelytra/Librarius/wiki/Authentication)**
    — Keycloak, long-lived offline sessions, changing the realm.
 10. **[Publishing the Android app](https://github.com/zelytra/Librarius/wiki/Mobile-Android-Play-Store)**
-    — the Play Console, from the keystore to the first release.
+    — the Play Console, from the keystore to the first release. *Dormant: the PWA is the
+    only supported client.*
 11. **[Building and publishing the iOS app without a Mac](https://github.com/zelytra/Librarius/wiki/Mobile-iOS-Pipeline)**
-    — a rented macOS runner, cloud signing and TestFlight.
+    — a rented macOS runner, cloud signing and TestFlight. *Dormant, like the Android page.*
 
 ## Beyond this wiki
 

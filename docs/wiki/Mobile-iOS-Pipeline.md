@@ -1,5 +1,8 @@
 # Building and publishing the iOS app without a Mac
 
+> **Dormant** ([#793](https://github.com/zelytra/Librarius/issues/793)): no native app will be published — the PWA is the only supported
+> client. This page is kept so a store release stays possible later; nothing in it is planned.
+
 Librarius has no Apple hardware behind it beyond the owner's iPhone, and everything Apple
 requires to ship an app — `xcodebuild`, the code-signing tools, the uploader — runs on macOS
 only. This page is the way around that: **rent the Mac by the minute in CI, and let Apple

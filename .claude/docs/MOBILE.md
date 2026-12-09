@@ -1,5 +1,12 @@
 # Native mobile shell — `apps/mobile`
 
+> **Dormant option, not a shipped client** ([#793](https://github.com/zelytra/Librarius/issues/793), 2026-12-09): the owner will not publish a
+> native app on Google Play or the App Store; **the PWA is the only supported client**. This
+> workspace stays maintained — it keeps building, its CI jobs stay green, a change to
+> `apps/web` must not break it — so a store release remains possible later. Store-publishing
+> work (accounts, listings, TestFlight, device runs) is not planned: #71, #185 and #617 were
+> closed as not planned.
+>
 > Bootstrapped on 2026-07-28 by [#67](https://github.com/zelytra/Librarius/issues/67), made
 > publishable on 2026-11-16 by [#524](https://github.com/zelytra/Librarius/issues/524) to
 > [#531](https://github.com/zelytra/Librarius/issues/531).

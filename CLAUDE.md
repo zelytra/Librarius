@@ -5,6 +5,10 @@ collection, reading tracking, wishlist, catalog discovery, statistics. The publi
 sign-in page say Pagivore; code, packages, chart, images, realm and database keep `librarius`.
 React PWA + Quarkus API + PostgreSQL + Keycloak.
 
+**The PWA is the only supported client** (#793): no native app is published on Google Play or the
+App Store. `apps/mobile` stays maintained and building so a store release remains possible
+later, but no store-publishing work is planned — see [MOBILE](.claude/docs/MOBILE.md).
+
 > 📚 **Full working documentation for agents: [`.claude/docs/`](.claude/docs/README.md).**
 > Read at least [INVENTORY](.claude/docs/INVENTORY.md),
 > [CONVENTIONS](.claude/docs/CONVENTIONS.md) and [WORKFLOW](.claude/docs/WORKFLOW.md) before
