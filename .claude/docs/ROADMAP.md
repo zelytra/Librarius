@@ -1,6 +1,7 @@
 # Roadmap — Librarius
 
-Target: a **public**, multi-user product, PWA plus a native mobile application.
+Target: a **public**, multi-user product, delivered as a **PWA**. A native mobile application
+is kept possible but will not be published ([#793](https://github.com/zelytra/Librarius/issues/793)).
 Ten milestones, from the most structural to the most exposed. Each milestone is a **GitHub
 milestone**; the issues carry the detail and the acceptance criteria.
 
@@ -146,6 +147,10 @@ alert received when something breaks, deployment without downtime.
 
 ## v0.6 — Native mobile app (Capacitor)
 
+> **Parked** ([#793](https://github.com/zelytra/Librarius/issues/793)): no store release is planned, the PWA is the only supported client. What
+> shipped below stays maintained so the option remains open; #71 and #185 were closed as not
+> planned.
+
 **Goal**: barcode scanning in a bookshop, the product's number-one offline use case, plus
 push notifications.
 
@@ -167,8 +172,8 @@ release notification actually received.
 | [#530](https://github.com/zelytra/Librarius/issues/530) | ✅ Play Console procedure: account, listing, data safety, first upload | #70 |
 | [#531](https://github.com/zelytra/Librarius/issues/531) | ✅ iOS built, signed and uploaded to TestFlight from CI, with no Mac anywhere | #70 |
 | [#533](https://github.com/zelytra/Librarius/issues/533) | ✅ Status bar icons follow the chosen palette, not the device's dark mode | #529 |
-| [#71](https://github.com/zelytra/Librarius/issues/71) | iOS build and publishing procedure — what is left of it is the device checks: sign-in, scanning, safe areas on a real iPhone | #531 |
-| [#185](https://github.com/zelytra/Librarius/issues/185) | Over-the-air updates for the mobile app's web bundle — ship a web fix without a store review | #67, #70 |
+| [#71](https://github.com/zelytra/Librarius/issues/71) | ⏸️ Not planned (#793) — iOS build and publishing procedure — what is left of it is the device checks: sign-in, scanning, safe areas on a real iPhone | #531 |
+| [#185](https://github.com/zelytra/Librarius/issues/185) | ⏸️ Not planned (#793) — Over-the-air updates for the mobile app's web bundle — ship a web fix without a store review | #67, #70 |
 
 ---
 
