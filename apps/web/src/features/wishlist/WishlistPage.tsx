@@ -1,7 +1,7 @@
 import { KindFilter } from '../../shared/ui/KindFilter';
 import { useKindFilter } from '../../shared/useKindFilter';
 import { InfiniteMore } from '../../shared/ui/InfiniteMore';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { SearchField } from '../../shared/ui/SearchField';
 import { useUrlSearch } from '../../shared/useUrlSearch';
@@ -21,6 +21,7 @@ import {
   useDeleteApiWishlistId,
   useGetApiSeries,
   usePostApiWishlistIdAcquire,
+  usePutApiLibraryIdOwnership,
   usePutApiWishlistId,
   type WishlistItemDto,
   type WishlistUpdateDto,
@@ -92,6 +93,7 @@ function WishEditor({ wish, busy, onCancel, onSave }: EditorProps) {
   const [priority, setPriority] = useState<Priority>(priorityOf(wish));
   const [price, setPrice] = useState(wish.estimatedPrice != null ? money(wish.estimatedPrice) : '');
   const [note, setNote] = useState(wish.note ?? '');
+  const priceErrorId = useId();
 
   // An empty field clears the price — the endpoint is a PUT, it replaces the three
   // fields. Anything else that is not a positive number blocks the save rather than
@@ -106,30 +108,43 @@ function WishEditor({ wish, busy, onCancel, onSave }: EditorProps) {
     onSave({ priority, estimatedPrice: parsed, note: note.trim() || undefined });
   }
 
+  const title = wish.book?.title ?? '—';
+  // Labels that stay once the fields are filled (#779), and the title kept in view.
   return (
-    <form className={styles.editor} onSubmit={submit}>
+    <form className={styles.editor} onSubmit={submit} aria-label={t('wishlist.edit.of', { title })}>
+      <p className={styles.bookTitle}>{title}</p>
       <Segmented<Priority>
         value={priority}
         onChange={setPriority}
         options={PRIORITIES.map((p) => ({ id: p, label: t(`wishlist.priority.${p}`) }))}
       />
-      <input
-        value={price}
-        inputMode="decimal"
-        onChange={(e) => setPrice(e.target.value)}
-        placeholder={t('wishlist.edit.pricePlaceholder')}
-        aria-label={t('wishlist.edit.price')}
-        aria-invalid={!priceValid}
-        className={styles.editorInput}
-      />
-      <input
-        value={note}
-        maxLength={512}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder={t('wishlist.edit.notePlaceholder')}
-        aria-label={t('wishlist.edit.note')}
-        className={styles.editorInput}
-      />
+      <label className={styles.editorField}>
+        <span className={styles.editorLabel}>{t('wishlist.edit.price')}</span>
+        <input
+          value={price}
+          inputMode="decimal"
+          onChange={(e) => setPrice(e.target.value)}
+          placeholder={t('wishlist.edit.pricePlaceholder')}
+          aria-invalid={!priceValid}
+          aria-describedby={priceValid ? undefined : priceErrorId}
+          className={styles.editorInput}
+        />
+      </label>
+      {!priceValid && (
+        <p id={priceErrorId} className={styles.editorError}>
+          {t('wishlist.edit.priceInvalid')}
+        </p>
+      )}
+      <label className={styles.editorField}>
+        <span className={styles.editorLabel}>{t('wishlist.edit.note')}</span>
+        <input
+          value={note}
+          maxLength={512}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t('wishlist.edit.notePlaceholder')}
+          className={styles.editorInput}
+        />
+      </label>
       <div className={styles.editorActions}>
         <Button type="submit" size="compact" disabled={busy || !priceValid}>
           {t('wishlist.edit.save')}
@@ -220,23 +235,46 @@ function WishlistContent() {
     },
   });
 
-  const { mutate: acquireItem } = usePostApiWishlistIdAcquire({
+  /** The library and the wishlist both moved, and so did the counters Home and the statistics read. */
+  const refreshBoth = () => {
+    refreshWishlist();
+    void queryClient.invalidateQueries({ queryKey: getGetApiLibraryQueryKey() });
+    void queryClient.invalidateQueries(STATS_QUERIES);
+  };
+
+  // « Annuler » after a purchase (#779): back to « Liste d'envies », which puts the edition
+  // on the wishlist again and keeps whatever the title already carried.
+  const { mutate: setOwnership } = usePutApiLibraryIdOwnership({
     mutation: {
-      onSuccess: (item) => {
-        toast.success(t('toasts.acquired', { title: (item as { book?: { title?: string } } | undefined)?.book?.title ?? '' }), 'shopping_bag');
-        refreshWishlist();
-        // The title left the wishlist for the collection: both of them moved, and so
-        // did the counters the Home screen and the statistics read.
-        void queryClient.invalidateQueries({ queryKey: getGetApiLibraryQueryKey() });
-        void queryClient.invalidateQueries(STATS_QUERIES);
+      onSuccess: () => {
+        toast.info(t('toasts.acquireUndone'), 'favorite');
+        refreshBoth();
       },
-      onError: () => setActionError(t('wishlist.errors.acquireFailed')),
+      onError: () => toast.error(t('toasts.failed')),
     },
   });
 
+  const { mutate: acquireItem } = usePostApiWishlistIdAcquire();
+
   /** Bought today, and owned rather than read: the user said nothing more than that. */
-  const acquire = (id: string) =>
-    acquireItem({ id, data: { status: 'TO_READ', acquiredAt: new Date().toISOString().slice(0, 10) } });
+  const acquire = (wish: WishlistItemDto) =>
+    acquireItem(
+      { id: wish.id!, data: { status: 'TO_READ', acquiredAt: new Date().toISOString().slice(0, 10) } },
+      {
+        onSuccess: (item) => {
+          const itemId = (item as { id?: string } | undefined)?.id;
+          toast.success(
+            t('toasts.acquired', { title: wish.book?.title ?? '' }),
+            'shopping_bag',
+            itemId
+              ? { label: t('common.undo'), onClick: () => setOwnership({ id: itemId, data: { ownership: 'WISHLIST' } }) }
+              : undefined,
+          );
+          refreshBoth();
+        },
+        onError: () => setActionError(t('wishlist.errors.acquireFailed')),
+      },
+    );
 
   const startEditing = (id: string) => {
     setActionError(null);
@@ -377,7 +415,7 @@ function WishlistContent() {
                       {w.note && <p className={styles.note}>{w.note}</p>}
 
                       <div className={styles.rowActions}>
-                        <button onClick={() => acquire(w.id!)} className={styles.acquire}>
+                        <button onClick={() => acquire(w)} className={styles.acquire}>
                           <Icon name="shopping_bag" size={16} color="var(--accent-deep)" />
                           {t('wishlist.acquire')}
                         </button>

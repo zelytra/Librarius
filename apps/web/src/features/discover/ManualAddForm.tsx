@@ -172,6 +172,7 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
       />
 
       <StatusPicker
+        adding
         status={target.status}
         ownership={target.ownership}
         onStatus={(status) => setTarget((current) => ({ ...current, status }))}

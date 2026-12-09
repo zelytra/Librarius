@@ -33,6 +33,7 @@
     "errorWithStatus": "Error {{status}}",
     "close": "Close",
     "cancel": "Cancel",
+    "undo": "Undo",
     "pagesEstimate_one": "estimate in progress ({{known}} / {{read}} title)",
     "pagesEstimate_other": "estimate in progress ({{known}} / {{read}} titles)"
   },
@@ -578,13 +579,15 @@
     },
     "edit": {
       "action": "Edit",
-      "price": "Estimated price",
-      "pricePlaceholder": "Estimated price (€)",
+      "price": "Estimated price (€)",
+      "pricePlaceholder": "18.50",
       "note": "Note",
       "notePlaceholder": "Edition, format, where to buy it…",
       "save": "Save",
-      "cancel": "Cancel"
-    },
+      "cancel": "Cancel",
+        "of": "Edit {{title}}",
+        "priceInvalid": "A positive price, in euros."
+      },
     "empty": {
       "title": "Your wishlist is empty.",
       "description": "Add titles from the Discover tab.",
@@ -1128,7 +1131,8 @@
     "edition": "Edition updated",
     "removed": "Title removed from your library",
     "wishRemoved": "Removed from your wishlist",
-    "acquired": "“{{title}}” joins your library",
+    "acquired": "“{{title}}” added to your to-read pile",
+    "acquireUndone": "Back on your wishlist",
     "wishUpdated": "Wish updated",
     "layoutSaved": "Home customized",
     "failed": "That didn't work. Try again in a moment.",

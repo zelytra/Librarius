@@ -33,6 +33,7 @@
     "errorWithStatus": "Erreur {{status}}",
     "close": "Fermer",
     "cancel": "Annuler",
+    "undo": "Annuler",
     "pagesEstimate_one": "estimation en cours ({{known}} / {{read}} titre)",
     "pagesEstimate_other": "estimation en cours ({{known}} / {{read}} titres)"
   },
@@ -578,13 +579,15 @@
     },
     "edit": {
       "action": "Modifier",
-      "price": "Prix estimé",
-      "pricePlaceholder": "Prix estimé (€)",
+      "price": "Prix estimé (€)",
+      "pricePlaceholder": "18,50",
       "note": "Note",
       "notePlaceholder": "Édition, format, où l'acheter…",
       "save": "Enregistrer",
-      "cancel": "Annuler"
-    },
+      "cancel": "Annuler",
+        "of": "Modifier {{title}}",
+        "priceInvalid": "Un prix positif, en euros."
+      },
     "empty": {
       "title": "Ta liste de souhaits est vide.",
       "description": "Ajoute des titres depuis l'onglet Découvrir.",
@@ -1128,7 +1131,8 @@
     "edition": "Édition mise à jour",
     "removed": "Titre retiré de ta bibliothèque",
     "wishRemoved": "Retiré de ta liste d'envies",
-    "acquired": "« {{title}} » rejoint ta bibliothèque",
+    "acquired": "« {{title}} » ajouté à ta pile à lire",
+    "acquireUndone": "Remis dans tes souhaits",
     "wishUpdated": "Envie mise à jour",
     "layoutSaved": "Accueil personnalisé",
     "failed": "L'action n'a pas abouti. Réessaie dans un instant.",

@@ -234,3 +234,21 @@
   color: var(--accent-deep);
 }
 
+
+.editorField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editorLabel {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.editorError {
+  margin: 0;
+  font-size: var(--fs-12);
+  color: var(--danger-ink);
+}

@@ -14,6 +14,13 @@ export interface ToastMessage {
   tone: ToastTone;
   /** Material Symbols name drawn before the message. */
   icon: string;
+  /** A way back from what was just done (#779), such as « Annuler ». */
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
 }
 
 type Listener = () => void;
@@ -26,6 +33,9 @@ const DEFAULT_ICON: Record<ToastTone, string> = {
 
 /** How long a message stays, in milliseconds; an error a little longer, to be read. */
 export const TOAST_DURATION: Record<ToastTone, number> = { success: 2600, info: 2600, error: 4500 };
+
+/** A message that carries an action stays long enough to reach its button. */
+export const TOAST_ACTION_DURATION = 7000;
 
 /** At most this many on screen: a burst of actions should not bury the screen. */
 const MAX_VISIBLE = 3;
@@ -53,15 +63,15 @@ export function dismissToast(id: number) {
 }
 
 /** Announces an outcome; returns its id. */
-export function showToast(message: string, tone: ToastTone = 'success', icon?: string): number {
+export function showToast(message: string, tone: ToastTone = 'success', icon?: string, action?: ToastAction): number {
   const id = nextId++;
-  messages = [...messages, { id, message, tone, icon: icon ?? DEFAULT_ICON[tone] }].slice(-MAX_VISIBLE);
+  messages = [...messages, { id, message, tone, icon: icon ?? DEFAULT_ICON[tone], action }].slice(-MAX_VISIBLE);
   emit();
   return id;
 }
 
 export const toast = {
-  success: (message: string, icon?: string) => showToast(message, 'success', icon),
+  success: (message: string, icon?: string, action?: ToastAction) => showToast(message, 'success', icon, action),
   info: (message: string, icon?: string) => showToast(message, 'info', icon),
   error: (message: string, icon?: string) => showToast(message, 'error', icon),
 };

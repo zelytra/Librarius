@@ -72,6 +72,7 @@ export function StatusPicker({
   onFormat,
   kind,
   onKind,
+  adding,
 }: {
   status: ReadingStatus | undefined;
   ownership: Ownership | undefined;
@@ -84,24 +85,36 @@ export function StatusPicker({
   /** The kind the title is filed under (#454), shown when `onKind` is given. */
   kind?: BookKind;
   onKind?: (kind: BookKind) => void;
+  /**
+   * The picker chooses how a title is added (#779): « Liste d'envies » then makes a wish,
+   * which has no reading status, so the reading group goes and the status is reset to the
+   * one a wish is sent with.
+   */
+  adding?: boolean;
 }) {
   const { t } = useTranslation();
+  const wishOnly = adding && ownership === 'WISHLIST';
   return (
     <div className={styles.picker}>
-      <ChipGroup
-        label={t('statuses.readingTitle')}
-        options={READING_STATUSES}
-        value={status}
-        labelOf={(id) => t(statusLabelKey(id))}
-        onChange={onStatus}
-        disabled={disabled}
-      />
+      {!wishOnly && (
+        <ChipGroup
+          label={t('statuses.readingTitle')}
+          options={READING_STATUSES}
+          value={status}
+          labelOf={(id) => t(statusLabelKey(id))}
+          onChange={onStatus}
+          disabled={disabled}
+        />
+      )}
       <ChipGroup
         label={t('statuses.ownershipTitle')}
         options={OWNERSHIPS}
         value={ownership}
         labelOf={(id) => t(ownershipLabelKey(id))}
-        onChange={onOwnership}
+        onChange={(next) => {
+          if (adding && next === 'WISHLIST') onStatus('TO_READ');
+          onOwnership(next);
+        }}
         disabled={disabled}
       />
       {ownership && <p className={styles.hint}>{t(`statuses.ownershipHint.${ownership}`)}</p>}

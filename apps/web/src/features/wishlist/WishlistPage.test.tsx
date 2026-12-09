@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes, useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
+import { Toaster } from '../../shared/ui/Toaster';
+import { resetToasts } from '../../shared/ui/toast';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders, TestProviders } from '../../test/utils';
 import { seriesSummary, wishlistItem, wishlistPage } from '../../test/fixtures';
@@ -12,7 +14,11 @@ vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 const { WishlistPage } = await import('./WishlistPage');
 
 describe('WishlistPage', () => {
-  beforeEach(resetAuth);
+  beforeEach(() => {
+    resetAuth();
+    // The toast store lives outside React: what one test announced must not reach the next.
+    resetToasts();
+  });
 
   /** #424: the server filters on the term, and a search with no match keeps the field. */
   test('searches the wishlist on the server', async () => {
@@ -223,7 +229,7 @@ describe('WishlistPage', () => {
     await screen.findByText('Vinland Saga');
     await userEvent.click(screen.getByLabelText('Modifier'));
 
-    const price = screen.getByLabelText('Prix estimé');
+    const price = screen.getByLabelText('Prix estimé (€)');
     await userEvent.clear(price);
     await userEvent.type(price, '18,50');
     await userEvent.click(screen.getByText('Priorité'));
@@ -233,6 +239,30 @@ describe('WishlistPage', () => {
     await waitFor(() =>
       expect(sent).toEqual({ priority: 'PRIORITY', estimatedPrice: 18.5, note: 'Poche' }));
     expect(await screen.findByText('18,50 €')).toBeInTheDocument();
+  });
+
+  /**
+   * #779: the editor hid the title and its two fields carried only a placeholder, lost once
+   * filled; a negative price greyed the save out with nothing saying why.
+   */
+  test('keeps the title, labels its fields and says why a price is refused', async () => {
+    wishlistReturns([wishlistItem()]);
+    renderWithProviders(<WishlistPage />);
+
+    await screen.findByText('Vinland Saga');
+    await userEvent.click(screen.getByLabelText('Modifier'));
+
+    const editor = screen.getByRole('form', { name: 'Modifier Vinland Saga' });
+    expect(within(editor).getByText('Vinland Saga')).toBeInTheDocument();
+    expect(within(editor).getByText('Prix estimé (€)')).toBeVisible();
+    expect(within(editor).getByText('Note')).toBeVisible();
+
+    const price = screen.getByLabelText('Prix estimé (€)');
+    await userEvent.clear(price);
+    await userEvent.type(price, '-4');
+
+    expect(screen.getByText('Un prix positif, en euros.')).toBeInTheDocument();
+    expect(price).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('the total is recomputed once an edited price comes back', async () => {
@@ -248,7 +278,7 @@ describe('WishlistPage', () => {
 
     expect(await screen.findByText(/estimé 12,00 €/)).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Modifier'));
-    const price = screen.getByLabelText('Prix estimé');
+    const price = screen.getByLabelText('Prix estimé (€)');
     await userEvent.clear(price);
     await userEvent.type(price, '30');
     await userEvent.click(screen.getByText('Enregistrer'));
@@ -269,7 +299,7 @@ describe('WishlistPage', () => {
 
     await screen.findByText('Vinland Saga');
     await userEvent.click(screen.getByLabelText('Modifier'));
-    await userEvent.clear(screen.getByLabelText('Prix estimé'));
+    await userEvent.clear(screen.getByLabelText('Prix estimé (€)'));
     await userEvent.click(screen.getByText('Enregistrer'));
 
     await waitFor(() => expect(sent).toEqual({ priority: 'PRIORITY', note: 'Édition collector' }));
@@ -297,8 +327,8 @@ describe('WishlistPage', () => {
 
     await screen.findByText('Vinland Saga');
     await userEvent.click(screen.getByLabelText('Modifier'));
-    await userEvent.clear(screen.getByLabelText('Prix estimé'));
-    await userEvent.type(screen.getByLabelText('Prix estimé'), 'gratuit');
+    await userEvent.clear(screen.getByLabelText('Prix estimé (€)'));
+    await userEvent.type(screen.getByLabelText('Prix estimé (€)'), 'gratuit');
 
     expect(screen.getByText('Enregistrer')).toBeDisabled();
   });
@@ -323,6 +353,35 @@ describe('WishlistPage', () => {
     await waitFor(() => expect(screen.queryByText('Vinland Saga')).not.toBeInTheDocument());
     expect(acquired.id).toBe('wish-1');
     expect(acquired.body).toMatchObject({ status: 'TO_READ' });
+  });
+
+  /**
+   * #779: the wish vanished with no word of where it went. The title is named on its way to
+   * the pile, and « Annuler » puts it back on the wishlist.
+   */
+  test('says where a bought wish went, and takes it back on « Annuler »', async () => {
+    let items = [wishlistItem()];
+    const ownership: { id: string; body: unknown }[] = [];
+    server.use(
+      http.get('*/api/wishlist', () => HttpResponse.json(wishlistPage(items))),
+      http.post('*/api/wishlist/:id/acquire', () => {
+        items = [];
+        return HttpResponse.json({ id: 'item-9' }, { status: 201 });
+      }),
+      http.put('*/api/library/:id/ownership', async ({ params, request }) => {
+        ownership.push({ id: String(params.id), body: await request.json() });
+        return HttpResponse.json({ id: 'item-9', ownership: 'WISHLIST' });
+      }),
+    );
+    renderWithProviders(<><WishlistPage /><Toaster /></>);
+
+    await screen.findByText('Vinland Saga');
+    await userEvent.click(screen.getByText("Je l'ai acheté"));
+
+    expect(await screen.findByText('« Vinland Saga » ajouté à ta pile à lire')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    await waitFor(() => expect(ownership).toEqual([{ id: 'item-9', body: { ownership: 'WISHLIST' } }]));
   });
 
   test('a failed purchase says so and leaves the wish alone', async () => {
