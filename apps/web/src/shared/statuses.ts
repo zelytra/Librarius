@@ -59,8 +59,9 @@ export const ownershipLabelKey = (ownership: string | undefined) => `statuses.ow
 /**
  * Where a new title goes: a plain wish when it is wanted and not read in any way — the
  * wishlist with its priority and price, as before — and the library otherwise, with both
- * statuses (#411).
+ * statuses (#411). The reading status of an add is optional (#804): a wish without one is a
+ * plain wish.
  */
-export function addsToWishlistOnly(status: ReadingStatus, ownership: Ownership): boolean {
-  return ownership === 'WISHLIST' && status === 'TO_READ';
+export function addsToWishlistOnly(status: ReadingStatus | undefined, ownership: Ownership): boolean {
+  return ownership === 'WISHLIST' && (status === undefined || status === 'TO_READ');
 }

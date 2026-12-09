@@ -22,7 +22,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { LoginGate } from '../../shared/LoginGate';
 import { detectIsbn, toIsbn13 } from '../discover/isbn';
 import { catalogPath, toBook } from '../catalog/catalogBook';
-import { DEFAULT_ADD_TARGET, addedKeyOf, type AddTarget } from '../catalog/addTargets';
+import { DEFAULT_ADD_TARGET, addedKeyOf, libraryStatusOf, type AddTarget } from '../catalog/addTargets';
 import { StatusPicker } from '../../shared/ui/StatusPicker';
 import { addsToWishlistOnly } from '../../shared/statuses';
 import { toast } from '../../shared/ui/toast';
@@ -108,7 +108,7 @@ function Scanner() {
       try {
         const created = (addsToWishlistOnly(session.status, session.ownership)
           ? await postApiWishlist({ book, priority: 'SOON' })
-          : await postApiLibrary({ book, status: session.status, ownership: session.ownership, format: session.format ?? undefined })) as
+          : await postApiLibrary({ book, status: libraryStatusOf(session), ownership: session.ownership, format: session.format ?? undefined })) as
           | { id?: string }
           | undefined;
         update(isbn, { added: { target: session, id: created?.id } });
@@ -181,6 +181,7 @@ function Scanner() {
               status={target.status}
               ownership={target.ownership}
               onStatus={(status) => setTarget((current) => ({ ...current, status }))}
+              onClearStatus={() => setTarget((current) => ({ ...current, status: undefined }))}
               onOwnership={(ownership) => setTarget((current) => ({ ...current, ownership }))}
               format={target.format}
               onFormat={(format) => setTarget((current) => ({ ...current, format }))}

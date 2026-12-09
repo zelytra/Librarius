@@ -61,6 +61,9 @@ Every change to a screen meets these before it is called done:
   before anything new. A new pattern is reused across the screens that need it, not one-off.
   A dialog's main action goes in `Modal`'s `footer` prop, outside the scrolling area — never a
   `position: sticky` bar inside the content, which ended up under the navigation on a phone (#747).
+  `Modal` draws itself into `document.body` through a portal (#803): opened from inside a
+  scroller (a chip row), WebKit on iOS laid the full-screen sheet out inside that row. A
+  hand-built sheet opened from such a row needs the same.
 - **Accessibility (WCAG 2.1 AA)**: every control has an accessible name; state is exposed
   (`aria-pressed`, `aria-checked`, `aria-expanded`); everything works with the keyboard, with
   a visible focus; text contrast ≥ 4.5:1; touch targets ≥ 44 × 44 px; motion respects

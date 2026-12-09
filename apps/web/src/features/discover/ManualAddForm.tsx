@@ -7,7 +7,7 @@ import { Kind, usePostApiLibrary, usePostApiWishlist, type ManualBookDto } from 
 import { StatusPicker } from '../../shared/ui/StatusPicker';
 import { addsToWishlistOnly } from '../../shared/statuses';
 import { toast } from '../../shared/ui/toast';
-import { DEFAULT_ADD_TARGET, type AddTarget } from '../catalog/addTargets';
+import { DEFAULT_ADD_TARGET, libraryStatusOf, type AddTarget } from '../catalog/addTargets';
 import { Field, FieldGrid, SelectField } from './fields';
 import { detectIsbn } from './isbn';
 import { ALL_KINDS, KIND_LABEL_KEY } from './medium';
@@ -114,7 +114,7 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
         await addToWishlist({ data: { book, priority: 'SOON' } });
         toast.success(t('toasts.addedWishlist', { title: trimmed }), 'favorite');
       } else {
-        const item = await addToLibrary({ data: { book, status: target.status, ownership: target.ownership, format: target.format ?? undefined } });
+        const item = await addToLibrary({ data: { book, status: libraryStatusOf(target), ownership: target.ownership, format: target.format ?? undefined } });
         toast.success(t('toasts.addedLibrary', { title: trimmed }), 'library_books');
         // Added as read: its screen opens on the rating sheet (#594).
         if (target.status === 'READ' && item.id) {
@@ -176,6 +176,7 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
         status={target.status}
         ownership={target.ownership}
         onStatus={(status) => setTarget((current) => ({ ...current, status }))}
+        onClearStatus={() => setTarget((current) => ({ ...current, status: undefined }))}
         onOwnership={(ownership) => setTarget((current) => ({ ...current, ownership }))}
         format={target.format}
         onFormat={(format) => setTarget((current) => ({ ...current, format }))}

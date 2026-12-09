@@ -25,13 +25,18 @@ interface ChipGroupProps<T extends string> {
   disabled?: boolean;
   /** Tapping the chosen chip again clears the choice — for an optional family. */
   onClear?: () => void;
+  /** Said beside the label, e.g. that the family is optional. */
+  note?: string;
 }
 
 /** One family of statuses as a row of chips; the chosen one pops when it is picked. */
-function ChipGroup<T extends string>({ label, options, value, labelOf, onChange, disabled, onClear }: ChipGroupProps<T>) {
+function ChipGroup<T extends string>({ label, options, value, labelOf, onChange, disabled, onClear, note }: ChipGroupProps<T>) {
   return (
     <div className={styles.group}>
-      <span className={styles.groupLabel}>{label}</span>
+      <span className={styles.groupLabel}>
+        {label}
+        {note && <span className={styles.groupNote}>{note}</span>}
+      </span>
       <div className={styles.chips} role="radiogroup" aria-label={label}>
         {options.map((option) => {
           const on = option.id === value;
@@ -73,6 +78,7 @@ export function StatusPicker({
   kind,
   onKind,
   adding,
+  onClearStatus,
 }: {
   status: ReadingStatus | undefined;
   ownership: Ownership | undefined;
@@ -87,10 +93,14 @@ export function StatusPicker({
   onKind?: (kind: BookKind) => void;
   /**
    * The picker chooses how a title is added (#779): « Liste d'envies » then makes a wish,
-   * which has no reading status, so the reading group goes and the status is reset to the
-   * one a wish is sent with.
+   * which has no reading status, so the reading group goes and the status is cleared (#804).
    */
   adding?: boolean;
+  /**
+   * Makes the reading status optional (#804), as it is for an add: nothing needs choosing, the
+   * chosen one is tapped off again, and choosing « Liste d'envies » clears it.
+   */
+  onClearStatus?: () => void;
 }) {
   const { t } = useTranslation();
   const wishOnly = adding && ownership === 'WISHLIST';
@@ -103,6 +113,8 @@ export function StatusPicker({
           value={status}
           labelOf={(id) => t(statusLabelKey(id))}
           onChange={onStatus}
+          onClear={onClearStatus}
+          note={onClearStatus ? t('statuses.optional') : undefined}
           disabled={disabled}
         />
       )}
@@ -112,7 +124,7 @@ export function StatusPicker({
         value={ownership}
         labelOf={(id) => t(ownershipLabelKey(id))}
         onChange={(next) => {
-          if (adding && next === 'WISHLIST') onStatus('TO_READ');
+          if (adding && next === 'WISHLIST') onClearStatus?.();
           onOwnership(next);
         }}
         disabled={disabled}
