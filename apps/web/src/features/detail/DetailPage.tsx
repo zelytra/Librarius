@@ -360,6 +360,24 @@ function editionLabel(edition: EditionDto, unknown: string): string {
 }
 
 /**
+ * An edition's cover, or the book placeholder when it has none or it fails to load (#768) —
+ * the browser's broken-image icon showed on this row only.
+ */
+function EditionThumb({ url }: { url?: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!url || failed === url) return <Icon name="menu_book" size={18} color="var(--faint)" />;
+  return (
+    <img
+      src={url}
+      // eslint-disable-next-line no-restricted-syntax -- empty alt, not user-facing text
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(url)}
+    />
+  );
+}
+
+/**
  * The reader's own edition in a sentence (#760): « Ton édition : éditeur inconnu, ISBN 978… »
  * rather than « l'édition Éditeur inconnu », which read as the edition's name.
  */
@@ -447,16 +465,7 @@ function EditionsSection({
               {/* The cover tells a printing apart at a glance (#485); the name beside it says
                   the rest, so the picture stays decorative. */}
               <div className={styles.editionCover}>
-                {edition.coverUrl ? (
-                  <img
-                    src={edition.coverUrl}
-                    // eslint-disable-next-line no-restricted-syntax -- empty alt, not user-facing text
-                    alt=""
-                    loading="lazy"
-                  />
-                ) : (
-                  <Icon name="menu_book" size={18} color="var(--faint)" />
-                )}
+                <EditionThumb url={edition.coverUrl} />
               </div>
               <div className={styles.editionBody}>
                 <div className={styles.editionLabel}>{label}</div>

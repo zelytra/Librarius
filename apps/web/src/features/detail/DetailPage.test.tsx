@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Toaster } from '../../shared/ui/Toaster';
 import { resetToasts } from '../../shared/ui/toast';
 import { Route, Routes } from 'react-router';
@@ -622,6 +622,20 @@ describe('DetailPage', () => {
     renderDetail();
 
     expect(await screen.findByText('Ton édition : éditeur inconnu, ISBN 9782723498685.')).toBeInTheDocument();
+  });
+
+  /** #768: a cover that fails to load fell back to the browser's broken-image icon on this row only. */
+  test('falls back to the placeholder when an edition cover fails to load', async () => {
+    libraryItemReturns(MULTI_EDITION);
+    editionsReturn([TWO_EDITIONS[0], { ...TWO_EDITIONS[1], coverUrl: 'https://covers.example/broken.jpg' }]);
+    const { container } = renderDetail();
+
+    await screen.findByText('Robert Laffont · français · Relié');
+    const image = container.querySelector('img[src="https://covers.example/broken.jpg"]');
+    expect(image).not.toBeNull();
+    fireEvent.error(image!);
+
+    expect(container.querySelector('img[src="https://covers.example/broken.jpg"]')).toBeNull();
   });
 
   test('lists the other editions with what tells them apart', async () => {
