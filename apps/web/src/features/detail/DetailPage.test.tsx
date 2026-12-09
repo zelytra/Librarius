@@ -104,6 +104,15 @@ describe('DetailPage', () => {
     expect(await screen.findByRole('button', { name: 'Fiche de lecture' })).toBeInTheDocument();
   });
 
+  /** #760: a bare « — » over « sorti » read as broken; with no year, the cell is left out. */
+  test('leaves the release cell out when the year is unknown', async () => {
+    libraryItemReturns(libraryItem({ book: { ...libraryItem().book, originalYear: undefined } }));
+    renderDetail();
+
+    expect(await screen.findByText('pages')).toBeInTheDocument();
+    expect(screen.queryByText('sorti')).not.toBeInTheDocument();
+  });
+
   test('renders the title details', async () => {
     libraryItemReturns(ITEM);
     renderDetail();
@@ -604,6 +613,15 @@ describe('DetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser cette édition' }));
 
     await waitFor(() => expect(sent).toEqual([{ publisher: 'Bragelonne', pageCount: 662 }]));
+  });
+
+  /** #760: « l'édition Éditeur inconnu » read as if that were the edition's name. */
+  test('names an edition with no known publisher in plain words, with its ISBN', async () => {
+    libraryItemReturns(MULTI_EDITION);
+    editionsReturn([{ id: OWNED_EDITION, isbn13: '9782723498685', owned: true }, TWO_EDITIONS[1]]);
+    renderDetail();
+
+    expect(await screen.findByText('Ton édition : éditeur inconnu, ISBN 9782723498685.')).toBeInTheDocument();
   });
 
   test('lists the other editions with what tells them apart', async () => {

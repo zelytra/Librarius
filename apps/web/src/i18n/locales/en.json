@@ -411,9 +411,12 @@
       "tag": "Series",
       "badge_one": "{{count}} volume",
       "badge_other": "{{count}} volumes",
-      "ofTotal": "{{owned}} / {{total}} volumes · {{read}} read",
-      "owned_one": "{{count}} volume · {{read}} read",
-      "owned_other": "{{count}} volumes · {{read}} read"
+      "ofTotal_one": "{{owned}} / {{count}} volume · {{reads}}",
+      "ofTotal_other": "{{owned}} / {{count}} volumes · {{reads}}",
+      "owned_one": "{{count}} volume · {{reads}}",
+      "owned_other": "{{count}} volumes · {{reads}}",
+      "read_one": "{{count}} read",
+      "read_other": "{{count}} read"
     },
     "tile": {
       "held": "{{ownership}} · {{reading}}",
@@ -631,7 +634,9 @@
     },
     "editions": {
       "title": "Other editions",
-      "yours": "You saved the {{edition}} edition.",
+      "yours": "Your edition: {{edition}}.",
+      "unknownPublisherInline": "unknown publisher",
+      "isbn": "ISBN {{isbn}}",
       "unknownPublisher": "Unknown publisher",
       "pages": "{{pages}} pages",
       "isbn": "ISBN {{isbn}}",

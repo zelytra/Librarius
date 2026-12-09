@@ -483,7 +483,7 @@ describe('CollectionPage', () => {
     await openMangaShelf();
 
     expect(await screen.findByText('Vinland Saga')).toBeInTheDocument();
-    expect(screen.getByText('12 / 27 tomes · 1 lus')).toBeInTheDocument();
+    expect(screen.getByText('12 / 27 tomes · 1 lu')).toBeInTheDocument();
     expect(screen.getByText('12 tomes')).toBeInTheDocument();
     expect(await screen.findByText('Goodnight Punpun Omnibus')).toBeInTheDocument();
     // The volume itself is inside the block, not repeated beside it.
@@ -539,7 +539,7 @@ describe('CollectionPage', () => {
     expect(screen.queryByText('Le Trône de fer')).not.toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Rechercher dans ma bibliothèque…'), 'berserk');
-    await waitFor(() => expect(screen.queryByText('12 / 27 tomes · 1 lus')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('12 / 27 tomes · 1 lu')).not.toBeInTheDocument());
     expect(screen.getByText('Berserk')).toBeInTheDocument();
   });
 
@@ -573,7 +573,7 @@ describe('CollectionPage', () => {
 
     await userEvent.click(await screen.findByText('Réessayer'));
 
-    expect(await screen.findByText('12 / 27 tomes · 1 lus')).toBeInTheDocument();
+    expect(await screen.findByText('12 / 27 tomes · 1 lu')).toBeInTheDocument();
   });
 
   // ── Desktop layout (#173) ────────────────────────────────────────────────────

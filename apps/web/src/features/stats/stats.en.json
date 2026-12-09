@@ -42,7 +42,8 @@
       "byLanguage": "Languages",
       "byRank": "Ranks"
     },
-    "tooltip": "{{month}}: {{books}} books · {{pages}} pages",
+    "tooltip_one": "{{month}}: {{count}} book · {{pages}} pages",
+    "tooltip_other": "{{month}}: {{count}} books · {{pages}} pages",
     "kinds": {
       "BOOK": "Books",
       "MANGA": "Manga",

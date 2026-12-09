@@ -411,9 +411,12 @@
       "tag": "Série",
       "badge_one": "{{count}} tome",
       "badge_other": "{{count}} tomes",
-      "ofTotal": "{{owned}} / {{total}} tomes · {{read}} lus",
-      "owned_one": "{{count}} tome · {{read}} lu",
-      "owned_other": "{{count}} tomes · {{read}} lus"
+      "ofTotal_one": "{{owned}} / {{count}} tome · {{reads}}",
+      "ofTotal_other": "{{owned}} / {{count}} tomes · {{reads}}",
+      "owned_one": "{{count}} tome · {{reads}}",
+      "owned_other": "{{count}} tomes · {{reads}}",
+      "read_one": "{{count}} lu",
+      "read_other": "{{count}} lus"
     },
     "tile": {
       "held": "{{ownership}} · {{reading}}",
@@ -631,7 +634,9 @@
     },
     "editions": {
       "title": "Autres éditions",
-      "yours": "Tu as enregistré l'édition {{edition}}.",
+      "yours": "Ton édition : {{edition}}.",
+      "unknownPublisherInline": "éditeur inconnu",
+      "isbn": "ISBN {{isbn}}",
       "unknownPublisher": "Éditeur inconnu",
       "pages": "{{pages}} pages",
       "isbn": "ISBN {{isbn}}",

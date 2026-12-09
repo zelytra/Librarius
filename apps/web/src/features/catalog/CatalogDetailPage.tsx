@@ -17,7 +17,8 @@ import { toBook } from './catalogBook';
 import { addedKeyOf, type AddTarget } from './addTargets';
 import { AddButton } from './AddButton';
 import { useAddTitle } from './useAddTitle';
-import { HeldNotice, useLibraryMatches } from './libraryMatches';
+import { useLibraryMatches } from './libraryMatches';
+import { HeldNotice } from './HeldNotice';
 import styles from './CatalogDetailPage.module.css';
 
 
@@ -100,7 +101,7 @@ function CatalogDetailContent({ result }: { result: CatalogResult }) {
             )
           }
         />
-        <Fact label={t('detail.released')} value={result.year != null ? String(result.year) : '—'} />
+        {result.year != null && <Fact label={t('detail.released')} value={String(result.year)} />}
       </div>
 
       {meta && <p className={styles.meta}>{meta}</p>}

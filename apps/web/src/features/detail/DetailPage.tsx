@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { LoginGate } from '../../shared/LoginGate';
 import { apiErrorStatus } from '../../shared/apiClient';
@@ -359,6 +360,15 @@ function editionLabel(edition: EditionDto, unknown: string): string {
 }
 
 /**
+ * The reader's own edition in a sentence (#760): « Ton édition : éditeur inconnu, ISBN 978… »
+ * rather than « l'édition Éditeur inconnu », which read as the edition's name.
+ */
+function yourEdition(edition: EditionDto, t: TFunction): string {
+  const label = editionLabel(edition, t('detail.editions.unknownPublisherInline'));
+  return edition.isbn13 ? `${label}, ${t('detail.editions.isbn', { isbn: edition.isbn13 })}` : label;
+}
+
+/**
  * The other editions of the same work, and the way to say which one is on the shelf.
  *
  * <p>The section only exists when the catalog knows more than one edition — most works are
@@ -415,7 +425,7 @@ function EditionsSection({
       </h3>
       {mine && (
         <p className={styles.editionsHint}>
-          {t('detail.editions.yours', { edition: editionLabel(mine, unknown) })}
+          {t('detail.editions.yours', { edition: yourEdition(mine, t) })}
         </p>
       )}
 
@@ -992,8 +1002,10 @@ function DetailContent({ id }: { id: string }) {
             grow
             // Only a series the user has a stake in has a screen to open.
             onClick={seriesId ? () => navigate(`/series/${seriesId}`) : undefined}
+            last={b.originalYear == null}
           />
-          <Stat value={b.originalYear != null ? String(b.originalYear) : '—'} label={t('detail.released')} last />
+          {/* Left out with no year (#760): a bare « — » over « sorti » read as broken. */}
+          {b.originalYear != null && <Stat value={String(b.originalYear)} label={t('detail.released')} last />}
         </div>
 
         {/* The two status families (#411), each one tap away. */}

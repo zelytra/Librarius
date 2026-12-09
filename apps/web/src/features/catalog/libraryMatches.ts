@@ -1,11 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
-import { useTranslation } from 'react-i18next';
 import { postApiLibraryMatches } from '../../api/generated/librarius';
 import type { CatalogRefDto, CatalogResult, LibraryMatchDto } from '../../api/generated/librarius';
-import { Icon } from '../../shared/ui/Icon';
-import styles from './AddButton.module.css';
-
 const toRef = (r: CatalogResult): CatalogRefDto => ({
   kind: (r.kind ?? 'BOOK') as CatalogRefDto['kind'],
   title: r.title,
@@ -26,17 +21,6 @@ export function useLibraryMatches(results: CatalogResult[]): (index: number) => 
     enabled: items.length > 0,
   });
   return (index) => data.find((match) => match.index === index);
-}
-
-/** « Ce tome est dans ta bibliothèque · Lu », leading to the reader's own copy. */
-export function HeldNotice({ match }: { match: LibraryMatchDto }) {
-  const { t } = useTranslation();
-  return (
-    <Link to={`/detail/${match.libraryItemId}`} className={styles.held}>
-      <Icon name="check_circle" size={16} fill color="var(--accent-deep)" />
-      {t(match.match === 'EDITION' ? 'add.held.EDITION' : 'add.held.VOLUME', { status: heldStatus(match, t) })}
-    </Link>
-  );
 }
 
 /** The reading status, and the ownership when the volume is not simply on the shelf. */

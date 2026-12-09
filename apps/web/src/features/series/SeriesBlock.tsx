@@ -21,10 +21,12 @@ export function SeriesBlock({ series }: { series: SeriesSummaryDto }) {
   const read = series.readCount ?? 0;
   const total = series.totalVolumes ?? 0;
   const share = total > 0 ? completion(series) : owned > 0 ? read / owned : 0;
+  // Each count agrees with its own number (#760): « 12 / 27 tomes · 1 lu ».
+  const reads = t('series.block.read', { count: read });
   const caption =
     total > 0
-      ? t('series.block.ofTotal', { owned, total, read })
-      : t('series.block.owned', { count: owned, read });
+      ? t('series.block.ofTotal', { owned, count: total, reads })
+      : t('series.block.owned', { count: owned, reads });
 
   return (
     <div className={styles.block}>
