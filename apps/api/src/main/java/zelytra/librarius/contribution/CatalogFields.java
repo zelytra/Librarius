@@ -47,6 +47,9 @@ public class CatalogFields {
     @Inject
     zelytra.librarius.domain.repository.SeriesRepository seriesRepository;
 
+    /** The pseudo-field of a series that names the series it duplicates (#782). */
+    public static final String DUPLICATE_OF = "duplicateOf";
+
     /** One editable field of a record of type {@code R}. */
     private record Field<R>(Function<R, String> read, UnaryOperator<String> parse, BiConsumer<R, String> write) {
     }
@@ -88,6 +91,10 @@ public class CatalogFields {
                 (s, v) -> s.status = v == null ? null : SeriesStatus.valueOf(v)));
         series.put("synopsis", new Field<>(s -> s.synopsis, text(10_000), (s, v) -> s.synopsis = v));
         series.put("coverUrl", new Field<>(s -> s.coverUrl, CatalogFields::imageUrl, (s, v) -> s.coverUrl = v));
+        // « Cette série est un doublon de… » (#782): the title of the series this one merges into.
+        // It reads as nothing — a series is nobody's duplicate until a proposal says so — and is
+        // checked, proposed alone and never reverted by CatalogEditService.
+        series.put(DUPLICATE_OF, new Field<>(s -> null, text(512), this::mergeSeries));
     }
 
     /** Every editable field's current value, in the canonical form. */
@@ -184,6 +191,18 @@ public class CatalogFields {
         Kind kind = e.work.kind;
         e.work.series = seriesRepository.findOrFound(kind, value);
         e.work.seriesTitle = e.work.series.title;
+    }
+
+    /** Folds the series into the one of its kind with this title; the caller checked it exists. */
+    private void mergeSeries(Series s, String title) {
+        if (title == null) {
+            return;
+        }
+        Series kept = seriesRepository.findByKindAndTitle(s.kind, title)
+                .filter(other -> !other.id.equals(s.id))
+                .orElseThrow(() -> new jakarta.ws.rs.ClientErrorException(
+                        "The series this one duplicates no longer exists", jakarta.ws.rs.core.Response.Status.CONFLICT));
+        seriesRepository.mergeInto(s.id, kept.id);
     }
 
     /** A series changes kind as a whole: every one of its volumes follows, so the run stays one. */

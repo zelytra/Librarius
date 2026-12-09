@@ -205,6 +205,16 @@ public class CatalogEditService {
         if (type == CatalogEditTarget.SERIES && changes.containsKey("kind")) {
             refuseTakenSeriesKind((Series) target, changes.get("kind").after());
         }
+        if (type == CatalogEditTarget.SERIES && changes.containsKey(CatalogFields.DUPLICATE_OF)) {
+            if (changes.size() > 1) {
+                throw new BadRequestException("A duplicate is proposed alone");
+            }
+            Series series = (Series) target;
+            Series kept = otherSeries(series, changes.get(CatalogFields.DUPLICATE_OF).after())
+                    .orElseThrow(() -> new BadRequestException("No other series of this kind has this title"));
+            // Shown as « this series → the one it duplicates », both under their own spelling.
+            changes.put(CatalogFields.DUPLICATE_OF, new Change(series.title, kept.title));
+        }
         String isbn13 = null;
         String isbn10 = null;
         String title = null;
@@ -287,11 +297,15 @@ public class CatalogEditService {
         return close(adminId, decided(editId, CatalogEditStatus.PENDING), CatalogEditStatus.REJECTED, note);
     }
 
-    /** Writes back the values an applied proposal replaced. */
+    /** Writes back the values an applied proposal replaced. A merge (#782) cannot be undone. */
     @Transactional
     public CatalogEditDto revert(String adminId, UUID editId, String note) {
         CatalogEdit edit = decided(editId, CatalogEditStatus.APPLIED);
-        apply(edit, read(edit.changes), false);
+        Map<String, Change> changes = read(edit.changes);
+        if (changes.containsKey(CatalogFields.DUPLICATE_OF)) {
+            throw conflict("A merge of two series cannot be undone");
+        }
+        apply(edit, changes, false);
         return close(adminId, edit, CatalogEditStatus.REVERTED, note);
     }
 
@@ -335,6 +349,12 @@ public class CatalogEditService {
                 fields.write(edit.targetType, target, name, value);
             }
         });
+        // A merged series is gone: the proposal is listed under the one it joined (#782).
+        if (forward && changes.containsKey(CatalogFields.DUPLICATE_OF)) {
+            Series merged = (Series) target;
+            otherSeries(merged, changes.get(CatalogFields.DUPLICATE_OF).after())
+                    .ifPresent(kept -> edit.targetId = kept.id);
+        }
     }
 
     private void replaceLinks(UUID editionId, List<String> urls) {
@@ -357,6 +377,12 @@ public class CatalogEditService {
             throw new NotFoundException();
         }
         return target;
+    }
+
+    /** The other series of {@code series}' kind that {@code title} names. */
+    private java.util.Optional<Series> otherSeries(Series series, String title) {
+        return seriesRepository.findByKindAndTitle(series.kind, title)
+                .filter(other -> !other.id.equals(series.id));
     }
 
     private void refuseTakenSeriesTitle(Series series, String title) {

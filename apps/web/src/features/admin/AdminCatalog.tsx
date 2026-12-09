@@ -136,6 +136,8 @@ function EditCard({ edit }: { edit: CatalogEditDto }) {
   }
 
   const status = edit.status as EditStatus;
+  // A merge of two series (#782) is final: the duplicate is gone, nothing is left to revert.
+  const final = status === 'APPLIED' && (edit.changes ?? []).some((change) => change.field === 'duplicateOf');
   return (
     <article className={styles.card}>
       <header className={styles.cardHead}>
@@ -158,7 +160,7 @@ function EditCard({ edit }: { edit: CatalogEditDto }) {
 
       {edit.reviewNote && <p className={styles.note}>{t('adminCatalog:admin.catalog.reviewNote', { note: edit.reviewNote })}</p>}
 
-      {(status === 'PENDING' || status === 'APPLIED') && (
+      {(status === 'PENDING' || (status === 'APPLIED' && !final)) && (
         <div className={styles.decision}>
           <label htmlFor={noteId} className={styles.label}>
             {t('adminCatalog:admin.catalog.noteLabel')}

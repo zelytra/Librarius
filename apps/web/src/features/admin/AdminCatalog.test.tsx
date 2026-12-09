@@ -150,6 +150,22 @@ describe('AdminPage — catalogue', () => {
     expect(card.getByRole('button', { name: 'Annuler la modification' })).toBeInTheDocument();
   });
 
+  /** #782: a merge of two series is final — the duplicate is gone — so it offers no revert. */
+  test('shows an applied series merge without a revert', async () => {
+    server.use(http.get('*/api/admin/catalog-edits', () => HttpResponse.json({
+      page: 0, size: 50, total: 1,
+      items: [{
+        ...VERIFIED, id: 'ce10', targetType: 'SERIES', targetTitle: 'Berserk', verification: 'NOT_RUN', verificationUrl: null,
+        changes: [{ field: 'duplicateOf', before: 'Berserk Edition Prestige', after: 'Berserk', current: null }],
+      }],
+    })));
+    renderCatalog();
+
+    const card = within((await screen.findByRole('heading', { name: 'Berserk' })).closest('article')!);
+    expect(card.getByText('Cette série est un doublon de…')).toBeInTheDocument();
+    expect(card.queryByRole('button', { name: 'Annuler la modification' })).not.toBeInTheDocument();
+  });
+
   /** #635: each tab, and each section of Catalogue, says how many things wait in it. */
   test('shows how many things wait on each tab and section', async () => {
     server.use(http.get('*/api/admin/pending', () =>
