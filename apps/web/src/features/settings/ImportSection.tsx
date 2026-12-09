@@ -17,9 +17,10 @@ import {
   usePostApiImportSource,
 } from '../../api/generated/librarius';
 import type { ImportJobDto } from '../../api/generated/librarius';
-import { bookmarkletHref, COLLECTOR_VERSION, isCollectedFile } from './collector';
+import { bookmarkletHref, COLLECTOR_VERSION, isCollectedFile, type CollectedFile } from './collector';
 import { isMangacollecCollection } from './mangacollec';
 import { collectInApp } from './inAppImport';
+import { listenForCollected } from './receiveCollected';
 import styles from './ImportSection.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
 
@@ -89,6 +90,23 @@ export function ImportSection() {
   useEffect(() => {
     bookmarklet.current?.setAttribute('href', bookmarkletHref());
   });
+
+  // Opened by the bookmark's « Envoyer à Pagivore » (#799): the source tab hands the library over.
+  const [receiving] = useState(() => new URLSearchParams(window.location.search).get('receive') === '1');
+  const importReceived = useRef<(file: CollectedFile) => Promise<void>>(async () => {});
+  importReceived.current = async (file) => {
+    reset();
+    try {
+      const started = await importCollected({ data: { source: file.source, pages: file.pages } });
+      if (started.id) setJobId(started.id);
+    } catch (e) {
+      setError(failureMessage(t, e, t('settings.import.unavailable')));
+    }
+  };
+  useEffect(() => {
+    if (!receiving || !auth.authed) return;
+    return listenForCollected(window, (file) => importReceived.current(file));
+  }, [receiving, auth.authed]);
 
   async function copyBookmarklet() {
     try {
@@ -209,10 +227,14 @@ export function ImportSection() {
       <p className={styles.intro}>{t('settings.import.description')}</p>
 
       {!auth.authed ? (
-        <Button variant="secondary" onClick={auth.login}>
-          <Icon name="login" size={18} color="var(--ink-soft)" />
-          {t('settings.import.signIn')}
-        </Button>
+        <>
+          {/* Signing in leaves this page: the reader sends the library again once back. */}
+          {receiving && <p className={styles.note}>{t('settings.import.collector.receiveSignIn')}</p>}
+          <Button variant="secondary" onClick={auth.login}>
+            <Icon name="login" size={18} color="var(--ink-soft)" />
+            {t('settings.import.signIn')}
+          </Button>
+        </>
       ) : (
         <div className={styles.form}>
           {/* The path that works whatever the site does to servers: the reader's own browser,
@@ -241,10 +263,16 @@ export function ImportSection() {
                 {/* Booknode says when a book was read only on its history page (#651). */}
                 <li>{t('settings.import.collector.history')}</li>
               </ol>
+              {/* A phone has no bookmarks bar to drag to: the bookmark is made from the copied code. */}
+              <h5 className={styles.collectorTitle}>{t('settings.import.collector.phoneTitle')}</h5>
               <button type="button" onClick={() => void copyBookmarklet()} className={styles.copyButton}>
                 <Icon name="bookmark_added" size={15} color="var(--accent-deep)" />
                 {t(copied ? 'settings.import.collector.copied' : 'settings.import.collector.copy')}
               </button>
+              <ul className={styles.steps}>
+                <li>{t('settings.import.collector.iphone')}</li>
+                <li>{t('settings.import.collector.android')}</li>
+              </ul>
             </div>
           )}
 

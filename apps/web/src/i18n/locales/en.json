@@ -789,16 +789,20 @@
       "file": "Import a file (collected, Mangacollec, CSV or saved pages)",
       "collector": {
         "title": "Collect from your browser — always works",
-        "step1": "Drag this button to your bookmarks bar:",
+        "step1": "On a computer, drag this button to your bookmarks bar:",
         "button": "Pagivore: collect",
-        "step2": "Open your library, signed in — your Booknode profile page, « Mes livres » on Babelio or your collection on mangacollec.com — and click the bookmark: it reads your whole library and downloads a librarius-….json file.",
-        "step3": "Import that file with the button below.",
-        "copy": "On mobile: copy the bookmark's code",
-        "copied": "Code copied: create a bookmark and paste it as its address.",
+        "step2": "Open your library, signed in — your Booknode profile page, « Mes livres » on Babelio or your collection on mangacollec.com — and tap the bookmark: it reads your whole library.",
+        "step3": "Tap « Envoyer à Pagivore » at the bottom of the page: Pagivore opens and the import starts by itself.",
+        "copy": "Copy the bookmark",
+        "copied": "Bookmark copied: paste it as the bookmark's address.",
         "notCollected": "This file was not produced by the Pagivore collector.",
         "oneForAll": "One bookmark for Booknode, Babelio and Mangacollec. If you have an older one, replace it with this one.",
         "outdated": "This file comes from an older bookmark: it is imported all the same, but replace your bookmark with the one above for next time.",
-        "history": "On Booknode, the bookmark reads your reading history too: each book you read gets the month you read it in (Booknode gives no day). If Booknode blocks it, open your history (booknode.com/profil/your-name/historique), click the bookmark again and import that second file."
+        "history": "On Booknode, the bookmark reads your reading history too: each book you read gets the month you read it in (Booknode gives no day). If Booknode blocks it, open your history (booknode.com/profil/your-name/historique), tap the bookmark again and send that history too.",
+        "phoneTitle": "On a phone, once",
+        "iphone": "iPhone (Safari): tap « Copy the bookmark », then Share → « Add Bookmark » and name it « Pagivore ». Then open your bookmarks, tap « Edit », pick « Pagivore » and replace its address with the copied code.",
+        "android": "Android (Chrome): tap « Copy the bookmark », bookmark this page (☆), then edit the bookmark: name it « Pagivore » and paste the code as its URL. To run it on your library, type « Pagivore » in the address bar and pick the bookmark.",
+        "receiveSignIn": "Sign in to Pagivore, then go back to the site and tap « Envoyer à Pagivore » again."
       },
       "inApp": {
         "title": "From the site, inside the app",

@@ -425,7 +425,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
         return;
       }
       e.save({ format: 'librarius-collect', version: 2, source, collectedAt: new Date().toISOString(), pages: [collection] });
-      say('collection récupérée : importe le fichier dans Pagivore (Réglages → Importer).');
+      say('collection récupérée : touche « Envoyer à Pagivore ».');
       return;
     }
     /* Booknode's reading history (#651): the one page that says when a book was read — by the */
@@ -474,7 +474,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
         return;
       }
       e.save({ format: 'librarius-collect', version: 2, source, collectedAt: new Date().toISOString(), pages: [history] });
-      say('historique collecté : importe le fichier dans Pagivore (Réglages → Importer).');
+      say('historique collecté : touche « Envoyer à Pagivore ».');
       return;
     }
     let firstUrl = e.location.href;
@@ -574,7 +574,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     });
     say(
       urls.length +
-        ' pages collectées : importe le fichier dans Pagivore (Réglages → Importer).' +
+        ' pages collectées : touche « Envoyer à Pagivore ».' +
         (source === 'booknode' && !historyRead
           ? ' L’historique de lecture n’a pas pu être lu : pour les dates de lecture, ouvre ton historique Booknode et clique à nouveau sur ce favori.'
           : ''),
@@ -587,11 +587,66 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
   }
 }
 
-/** The bookmarklet: the collector, serialized and run on the page it is clicked on. */
+/**
+ * The bookmarklet: the collector, serialized and run on the page it is clicked on, saving through
+ * {@link pagivoreSaver} aimed at the Pagivore that built it (#799) — the library goes straight
+ * to this site's import screen rather than into a downloaded file.
+ */
 export function bookmarkletHref(): string {
   // One line: some browsers drop or refuse a bookmark whose address holds a line break (#487).
-  const source = collectLibrary.toString().replace(/\s*[\r\n]+\s*/g, ' ');
-  return 'javascript:' + encodeURIComponent('(' + source + ')()');
+  const oneLine = (code: string) => code.replace(/\s*[\r\n]+\s*/g, ' ');
+  const saver = '(' + oneLine(pagivoreSaver.toString()) + ')(' + JSON.stringify(window.location.origin) + ')';
+  return 'javascript:' + encodeURIComponent('(' + oneLine(collectLibrary.toString()) + ')(undefined, ' + saver + ')');
+}
+
+/**
+ * The bookmark's save (#799): a button pinned over the source page, « Envoyer à Pagivore ». The
+ * tap — a gesture, so the browser lets a tab open — opens Pagivore's import screen; once that
+ * screen says it is ready, the file is posted to it, to Pagivore's origin only, and the button
+ * says it arrived. The tab opens on the tap rather than at the start: a tab sent to the
+ * background is throttled on phones, and the collection would crawl. When no tab can open, the
+ * file is downloaded as before. Serialized into {@link bookmarkletHref}, so it reads nothing from
+ * this module.
+ */
+export function pagivoreSaver(origin: string, win: Window = window): (file: CollectedFile) => void {
+  return (file: CollectedFile) => {
+    const doc = win.document;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Envoyer à Pagivore';
+    button.setAttribute(
+      'style',
+      'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);min-height:48px;' +
+        'padding:12px 22px;border:0;border-radius:24px;background:#7d8f73;color:#fff;' +
+        'font:700 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)',
+    );
+    doc.body.appendChild(button);
+    button.addEventListener('click', () => {
+      const target = win.open(origin + '/settings/data?receive=1', 'pagivore-import');
+      if (!target) {
+        const link = doc.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
+        link.download = 'librarius-' + file.source + '.json';
+        doc.body.appendChild(link);
+        link.click();
+        link.remove();
+        button.textContent = 'Fichier téléchargé : importe-le dans Pagivore (Réglages → Importer)';
+        return;
+      }
+      button.textContent = 'Envoi à Pagivore…';
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== origin || event.source !== target) return;
+        const type = (event.data as { type?: unknown } | null)?.type;
+        if (type === 'pagivore-ready') {
+          target.postMessage({ type: 'pagivore-collected', file }, origin);
+        } else if (type === 'pagivore-received') {
+          button.textContent = 'Bibliothèque envoyée : l’import continue dans Pagivore';
+          win.removeEventListener('message', onMessage);
+        }
+      };
+      win.addEventListener('message', onMessage);
+    });
+  };
 }
 
 /**

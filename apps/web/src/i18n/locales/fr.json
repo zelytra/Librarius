@@ -789,16 +789,20 @@
       "file": "Importer un fichier (collecte, Mangacollec, CSV ou pages enregistrées)",
       "collector": {
         "title": "Collecte depuis ton navigateur — fonctionne toujours",
-        "step1": "Glisse ce bouton dans ta barre de favoris :",
+        "step1": "Sur ordinateur, glisse ce bouton dans ta barre de favoris :",
         "button": "Pagivore : collecter",
-        "step2": "Ouvre ta bibliothèque, connecté à ton compte — ta page de profil Booknode, « Mes livres » sur Babelio ou ta collection sur mangacollec.com — et clique sur le favori : il lit toute ta bibliothèque et télécharge un fichier librarius-….json.",
-        "step3": "Importe ce fichier avec le bouton ci-dessous.",
-        "copy": "Sur mobile : copier le code du favori",
-        "copied": "Code copié : crée un favori et colle-le comme adresse.",
+        "step2": "Ouvre ta bibliothèque, connecté à ton compte — ta page de profil Booknode, « Mes livres » sur Babelio ou ta collection sur mangacollec.com — et touche le favori : il lit toute ta bibliothèque.",
+        "step3": "Touche « Envoyer à Pagivore » en bas de la page : Pagivore s’ouvre et l’import démarre tout seul.",
+        "copy": "Copier le favori",
+        "copied": "Favori copié : colle-le comme adresse du favori.",
         "notCollected": "Ce fichier n'a pas été produit par la collecte Pagivore.",
         "oneForAll": "Un seul favori pour Booknode, Babelio et Mangacollec. Si tu en as un plus ancien, remplace-le par celui-ci.",
         "outdated": "Ce fichier vient d'un ancien favori : l'import se fait quand même, mais remplace ton favori par celui ci-dessus pour les prochaines fois.",
-        "history": "Sur Booknode, le favori lit aussi ton historique de lecture : chaque livre lu reçoit le mois où tu l’as lu (Booknode ne donne pas le jour). Si Booknode bloque cette lecture, ouvre ton historique (booknode.com/profil/ton-pseudo/historique), clique à nouveau sur le favori et importe ce second fichier."
+        "history": "Sur Booknode, le favori lit aussi ton historique de lecture : chaque livre lu reçoit le mois où tu l’as lu (Booknode ne donne pas le jour). Si Booknode bloque cette lecture, ouvre ton historique (booknode.com/profil/ton-pseudo/historique), touche à nouveau le favori et envoie aussi cet historique.",
+        "phoneTitle": "Sur téléphone, une seule fois",
+        "iphone": "iPhone (Safari) : touche « Copier le favori », puis Partager → « Ajouter un signet » et nomme-le « Pagivore ». Ouvre ensuite tes signets, touche « Modifier », choisis « Pagivore » et remplace son adresse par le code copié.",
+        "android": "Android (Chrome) : touche « Copier le favori », ajoute cette page aux favoris (☆), puis modifie le favori : nomme-le « Pagivore » et colle le code comme URL. Pour le lancer sur ta bibliothèque, tape « Pagivore » dans la barre d’adresse et choisis le favori.",
+        "receiveSignIn": "Connecte-toi à Pagivore, puis reviens sur le site et touche à nouveau « Envoyer à Pagivore »."
       },
       "inApp": {
         "title": "Depuis le site, dans l’app",
