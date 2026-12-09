@@ -347,6 +347,11 @@ public final class ApiDtos {
      * Discover result is converted into and what an export carries — one shape for the three
      * paths, so the server never has two ways to record a title.
      *
+     * <p>Impossible values are refused (#771): pages and a volume below zero, an ISBN whose
+     * check digit fails, a cover that is neither {@code https:} nor one of our own paths (the
+     * BnF cover proxy). A tome 0 exists in some manga runs, so a volume of 0 passes.
+     *
+     * @param isbn13      an ISBN-13, or an ISBN-10 stored converted to one
      * @param provider    catalog the entry was picked from, {@code null} for a hand-typed one
      * @param providerRef identifier of the record in that catalog. Meaningful only next to
      *                    {@code provider}, and stored only when both are present
@@ -356,12 +361,13 @@ public final class ApiDtos {
             @NotBlank String title,
             String authors,
             String seriesTitle,
-            Integer volumeNumber,
-            String isbn13,
+            @jakarta.validation.constraints.PositiveOrZero Integer volumeNumber,
+            @IsbnCode String isbn13,
             String publisher,
             String language,
-            Integer pageCount,
-            String coverUrl,
+            @jakarta.validation.constraints.Positive Integer pageCount,
+            @jakarta.validation.constraints.Pattern(regexp = "(https://|/(?!/)).*",
+                    message = "must be an https: address") String coverUrl,
             String format,
             LocalDate releaseDate,
             Integer originalYear,

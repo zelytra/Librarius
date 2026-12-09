@@ -534,7 +534,14 @@
       "pageCount": "Pages",
       "coverUrl": "URL de la couverture",
       "submit": "Ajouter à la bibliothèque",
-      "added": "✓ « {{title}} » ajouté à la bibliothèque"
+      "added": "✓ « {{title}} » ajouté à la bibliothèque",
+      "errors": {
+        "title": "Titre requis.",
+        "volume": "Tome 1 ou plus.",
+        "isbn": "ISBN invalide : 10 ou 13 chiffres, clé de contrôle comprise.",
+        "pageCount": "Au moins 1 page.",
+        "coverUrl": "Une adresse en https:// uniquement."
+      }
     },
     "errors": {
       "unavailable": "Recherche indisponible pour le moment.",

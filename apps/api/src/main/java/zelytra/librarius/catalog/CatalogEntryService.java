@@ -82,7 +82,9 @@ public class CatalogEntryService {
 
         Edition edition = new Edition();
         edition.work = work;
-        edition.isbn13 = dto.isbn13();
+        // An ISBN-10 or a hyphenated one is stored as the ISBN-13 every lookup expects (#771).
+        String isbn13 = zelytra.librarius.scan.Isbn.toIsbn13(dto.isbn13());
+        edition.isbn13 = isbn13 != null ? isbn13 : dto.isbn13();
         edition.publisher = dto.publisher();
         edition.language = dto.language();
         edition.pageCount = dto.pageCount();

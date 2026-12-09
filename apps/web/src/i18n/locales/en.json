@@ -534,7 +534,14 @@
       "pageCount": "Pages",
       "coverUrl": "Cover URL",
       "submit": "Add to the library",
-      "added": "✓ “{{title}}” added to the library"
+      "added": "✓ “{{title}}” added to the library",
+      "errors": {
+        "title": "Title required.",
+        "volume": "Volume 1 or more.",
+        "isbn": "Invalid ISBN: 10 or 13 digits, check digit included.",
+        "pageCount": "At least 1 page.",
+        "coverUrl": "An https:// address only."
+      }
     },
     "errors": {
       "unavailable": "Search is unavailable right now.",
