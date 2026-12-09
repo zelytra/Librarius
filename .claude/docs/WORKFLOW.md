@@ -95,8 +95,8 @@ Dependabot pull request left to close itself once the versions are on `main`.
   PATCH. `chore(release)` commits and pre-releases (`-rc.N`) do not count. Every open pull request
   the release should carry is merged first; then tag `main` (an annotated `vX.Y.Z`, see
   [DEPLOYMENT § Versioning](../../docs/DEPLOYMENT.md#versioning-and-releases)), follow `release.yml`
-  and the production deploy to their end, merge the `chore/release-X.Y.Z` pull request it opens,
-  and report the version chosen and why.
+  and the production deploy to their end — the workflow commits the `chore(release)` alignment to
+  `main` itself, there is no pull request to merge ([#797](https://github.com/zelytra/Librarius/issues/797)) — and report the version chosen and why.
 
 ## 5. Delegating to sub-agents
 
