@@ -781,24 +781,25 @@
       "handlePlaceholder": {
         "booknode": "Pseudo Booknode"
       },
-      "babelioNote": "Babelio ne montre ta bibliothèque qu'à toi, connecté : utilise la collecte ci-dessus, qui la lit depuis ton navigateur.",
       "result": "{{imported}} titre(s) importé(s) · {{skipped}} déjà présent(s).",
       "resultWished": "Dont {{wished}} ajouté(s) à ta liste d’envies.",
       "unavailable": "Import indisponible pour le moment.",
       "unreadableFile": "Fichier illisible.",
       "file": "Importer un fichier (collecte, Mangacollec, CSV ou pages enregistrées)",
       "collector": {
-        "title": "Collecte depuis ton navigateur — fonctionne toujours",
-        "step1": "Glisse ce bouton dans ta barre de favoris :",
+        "step1": "Sur ordinateur, glisse-le dans ta barre de favoris :",
         "button": "Pagivore : collecter",
-        "step2": "Ouvre ta bibliothèque, connecté à ton compte — ta page de profil Booknode, « Mes livres » sur Babelio ou ta collection sur mangacollec.com — et clique sur le favori : il lit toute ta bibliothèque et télécharge un fichier librarius-….json.",
-        "step3": "Importe ce fichier avec le bouton ci-dessous.",
-        "copy": "Sur mobile : copier le code du favori",
-        "copied": "Code copié : crée un favori et colle-le comme adresse.",
+        "copy": "Copier le favori",
+        "copied": "Favori copié : colle-le comme adresse du favori.",
         "notCollected": "Ce fichier n'a pas été produit par la collecte Pagivore.",
-        "oneForAll": "Un seul favori pour Booknode, Babelio et Mangacollec. Si tu en as un plus ancien, remplace-le par celui-ci.",
         "outdated": "Ce fichier vient d'un ancien favori : l'import se fait quand même, mais remplace ton favori par celui ci-dessus pour les prochaines fois.",
-        "history": "Sur Booknode, le favori lit aussi ton historique de lecture : chaque livre lu reçoit le mois où tu l’as lu (Booknode ne donne pas le jour). Si Booknode bloque cette lecture, ouvre ton historique (booknode.com/profil/ton-pseudo/historique), clique à nouveau sur le favori et importe ce second fichier."
+        "history": "Booknode : le favori lit aussi ton historique de lecture, pour le mois de chaque lecture.",
+        "iphone": "iPhone : copie le favori, ajoute un signet à cette page, puis remplace son adresse par le code copié.",
+        "android": "Android : copie le favori, ajoute cette page aux favoris, puis colle le code comme URL. Lance-le en tapant « Pagivore » dans la barre d’adresse.",
+        "receiveSignIn": "Connecte-toi à Pagivore, puis reviens sur le site et touche à nouveau « Envoyer à Pagivore ».",
+        "open": "Ouvrir {{site}}",
+        "then": "Puis touche ton favori « Pagivore », et « Envoyer à Pagivore ».",
+        "install": "Installer le favori Pagivore (une fois)"
       },
       "inApp": {
         "title": "Depuis le site, dans l’app",
@@ -811,8 +812,7 @@
       "progressDetail": "{{done}} titres traités sur {{total}} · {{imported}} ajoutés",
       "doneTitle": "Import terminé",
       "partialTitle": "Import incomplet",
-      "failedTitle": "L'import n'a pas abouti",
-      "mangacollecNote": "Mangacollec ne donne ta collection qu'à toi, connecté : utilise le favori ci-dessus sur mangacollec.com, il la lit avec ta propre session."
+      "failedTitle": "L'import n'a pas abouti"
     },
     "export": {
       "title": "Exporter mes données",

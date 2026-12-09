@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { bookmarkletHref, collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
+import { bookmarkletHref, collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, pagivoreSaver, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
 
 /** A Booknode library page: rows, and the pagination naming the last page. */
 function booknodePage(titles: string[], last: number): string {
@@ -618,7 +618,8 @@ describe('bookmarkletHref', () => {
     const code = decodeURIComponent(encoded);
     // It must parse on its own: a reference to this module would break once serialized.
     expect(() => new Function(code)).not.toThrow();
-    expect(code.endsWith(')()')).toBe(true);
+    // Run at once, saving through the send button aimed at this Pagivore (#799).
+    expect(code).toMatch(/\)\(undefined, \(function pagivoreSaver[^]*\)\("https?:\/\/[^"]+"\)\)$/);
   });
 
   test('is a bookmark address with no line break in it', () => {
@@ -701,5 +702,80 @@ describe('the in-app collector', () => {
     const file: CollectedFile = { format: 'librarius-collect', version: COLLECTOR_VERSION, source: 'babelio', collectedAt: '2026-11-21T10:00:00Z', pages: ['<ul></ul>'] };
     postToApp(file);
     expect(postMessage).toHaveBeenCalledWith({ detail: file });
+  });
+});
+
+/** #799: the bookmark sends the library to the Pagivore tab it opens, instead of a download. */
+describe('pagivoreSaver', () => {
+  const origin = 'https://pagivore.fr';
+  const file: CollectedFile = {
+    format: 'librarius-collect',
+    version: COLLECTOR_VERSION,
+    source: 'babelio',
+    collectedAt: '2026-12-09T12:00:00.000Z',
+    pages: ['<li class="lib-book">Dune</li>'],
+  };
+
+  /** The source site's tab: `open` gives the Pagivore tab, whose messages arrive on `win`. */
+  function sourceTab(opened: { postMessage: ReturnType<typeof vi.fn> } | null) {
+    const target = new EventTarget();
+    const open = vi.fn(() => opened);
+    const win = Object.assign(target, { open, document }) as unknown as Window;
+    const answer = (from: string, data: unknown, source: unknown = opened) =>
+      target.dispatchEvent(new MessageEvent('message', { origin: from, data, source: source as Window }));
+    return { win, open, answer };
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('offers a button that opens Pagivore, sends the file once it is ready, then says so', async () => {
+    const pagivore = { postMessage: vi.fn() };
+    const { win, open, answer } = sourceTab(pagivore);
+
+    pagivoreSaver(origin, win)(file);
+    const button = screen.getByRole('button', { name: /Envoyer à Pagivore/ });
+    expect(open).not.toHaveBeenCalled(); // Nothing opens before the reader's tap.
+
+    button.click();
+    expect(open).toHaveBeenCalledWith('https://pagivore.fr/settings/data?receive=1', 'pagivore-import');
+
+    answer(origin, { type: 'pagivore-ready' });
+    expect(pagivore.postMessage).toHaveBeenCalledWith({ type: 'pagivore-collected', file }, origin);
+
+    answer(origin, { type: 'pagivore-received' });
+    await waitFor(() => expect(button.textContent).toMatch(/envoyée/));
+  });
+
+  test('sends nothing to a window that is not the Pagivore tab it opened', () => {
+    const pagivore = { postMessage: vi.fn() };
+    const { win, answer } = sourceTab(pagivore);
+
+    pagivoreSaver(origin, win)(file);
+    screen.getByRole('button', { name: /Envoyer à Pagivore/ }).click();
+    answer('https://evil.example', { type: 'pagivore-ready' });
+    answer(origin, { type: 'pagivore-ready' }, { postMessage: vi.fn() });
+
+    expect(pagivore.postMessage).not.toHaveBeenCalled();
+  });
+
+  test('downloads the file when the browser refuses to open the tab', () => {
+    const { win } = sourceTab(null);
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    URL.createObjectURL = vi.fn(() => 'blob:collected');
+
+    pagivoreSaver(origin, win)(file);
+    screen.getByRole('button', { name: /Envoyer à Pagivore/ }).click();
+
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(clicked.mock.instances[0]).toMatchObject({ download: 'librarius-babelio.json' });
+    clicked.mockRestore();
+  });
+
+  test('is what the bookmark saves with, aimed at the Pagivore that built it', () => {
+    const href = decodeURIComponent(bookmarkletHref());
+    expect(href).toContain('Envoyer à Pagivore');
+    expect(href).toContain(JSON.stringify(window.location.origin));
   });
 });

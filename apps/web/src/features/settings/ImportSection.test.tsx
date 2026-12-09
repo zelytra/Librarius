@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
 import { resetAuth, setAuthenticated } from '../../test/oidcMock';
@@ -122,14 +122,17 @@ describe('ImportSection', () => {
    * Babelio has no handle path at all — its library is shown to its signed-in owner only — so
    * it leads to the collector that reads it from the reader's own browser.
    */
-  test('points Babelio at the collector instead of offering a handle', async () => {
+  test('opens the Babelio library from a button, then says to tap the bookmark', async () => {
     const calls = captureImports();
     renderWithProviders(<ImportSection />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Babelio' }));
 
-    expect(screen.getByText(/utilise la collecte ci-dessus/)).toBeInTheDocument();
-    expect(screen.getByText(/« Mes livres » sur Babelio/)).toBeInTheDocument();
+    // #799: the screen opens the source page itself; the bookmark does the rest there.
+    const open = screen.getByRole('link', { name: 'Ouvrir Babelio' });
+    expect(open).toHaveAttribute('href', 'https://www.babelio.com/mabibliotheque.php');
+    expect(open).toHaveAttribute('target', '_blank');
+    expect(screen.getByText(/touche ton favori « Pagivore »/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Pseudo Babelio')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Importer' })).not.toBeInTheDocument();
     expect(calls).toEqual([]);
@@ -141,11 +144,12 @@ describe('ImportSection', () => {
     expect(screen.getByText(/historique de lecture/)).toBeInTheDocument();
   });
 
-  test('offers the collector as a bookmark to drag', () => {
+  test('offers the collector as a bookmark to drag', async () => {
     renderWithProviders(<ImportSection />);
 
+    // The collector loads with the screen, on demand: the link gets its address once it has.
     const link = screen.getByText('Pagivore : collecter').closest('a');
-    expect(link?.getAttribute('href')?.split(':', 1)[0]).toBe('javascript');
+    await waitFor(() => expect(link?.getAttribute('href')?.split(':', 1)[0]).toBe('javascript'));
   });
 
   /** #507: one bookmark for every site, shown once — never one per source to pick wrongly. */
@@ -156,7 +160,7 @@ describe('ImportSection', () => {
       await userEvent.click(screen.getByRole('button', { name: source }));
       expect(screen.getAllByText('Pagivore : collecter')).toHaveLength(1);
     }
-    expect(screen.getByText(/Booknode, Babelio et Mangacollec/)).toBeInTheDocument();
+    expect(screen.getByText('Installer le favori Pagivore (une fois)')).toBeInTheDocument();
   });
 
   test('imports a file from an older bookmark, and says to replace it', async () => {
@@ -256,8 +260,10 @@ describe('ImportSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
 
     expect(screen.queryByLabelText(/Pseudo/)).not.toBeInTheDocument();
-    expect(screen.getByText(/ta collection sur mangacollec.com/i)).toBeInTheDocument();
-    expect(screen.getByText(/favori ci-dessus sur mangacollec.com/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ouvrir Mangacollec' })).toHaveAttribute(
+      'href',
+      'https://www.mangacollec.com/collection',
+    );
   });
 
   test('sends a Mangacollec collection as the site wrote it, whatever the file is called', async () => {
@@ -279,7 +285,81 @@ describe('ImportSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Booknode' }));
 
     expect(screen.getByLabelText('Pseudo Booknode')).toBeInTheDocument();
-    expect(screen.queryByText(/utilise la collecte ci-dessous/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ouvrir/ })).not.toBeInTheDocument();
+  });
+
+  /** #799: opened by the bookmark's « Envoyer à Pagivore », the screen imports what it is sent. */
+  describe('opened by the collector', () => {
+    const file = {
+      format: 'librarius-collect',
+      version: 2,
+      source: 'babelio',
+      collectedAt: '2026-12-09T12:00:00.000Z',
+      pages: ['<li class="lib-book">Dune</li>'],
+    };
+    let opener: { postMessage: ReturnType<typeof vi.fn> };
+
+    beforeEach(() => {
+      opener = { postMessage: vi.fn() };
+      Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
+      window.history.pushState({}, '', '/settings/data?receive=1');
+    });
+    afterEach(() => {
+      Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+      window.history.pushState({}, '', '/');
+    });
+
+    const send = (origin: string) =>
+      window.dispatchEvent(
+        new MessageEvent('message', { origin, data: { type: 'pagivore-collected', file }, source: opener as unknown as Window }),
+      );
+
+    test('imports the library the source tab sends, then tells it', async () => {
+      const calls = captureImports();
+      renderWithProviders(<ImportSection />);
+
+      await waitFor(() => expect(opener.postMessage).toHaveBeenCalledWith({ type: 'pagivore-ready' }, '*'));
+      send('https://www.babelio.com');
+
+      await waitFor(() => expect(calls).toEqual([{ route: 'collected', body: JSON.stringify({ source: 'babelio', pages: file.pages }) }]));
+      expect(await screen.findByText('3 titre(s) importé(s) · 1 déjà présent(s).')).toBeInTheDocument();
+      expect(opener.postMessage).toHaveBeenCalledWith({ type: 'pagivore-received' }, 'https://www.babelio.com');
+    });
+
+    test('imports nothing another site sends', async () => {
+      const calls = captureImports();
+      renderWithProviders(<ImportSection />);
+
+      await waitFor(() => expect(opener.postMessage).toHaveBeenCalled());
+      send('https://evil.example');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(calls).toEqual([]);
+    });
+
+    test('asks to sign in first, then to send again, when there is no session', () => {
+      setAuthenticated(false);
+      renderWithProviders(<ImportSection />);
+
+      expect(screen.getByText(/touche à nouveau « Envoyer à Pagivore »/)).toBeInTheDocument();
+      expect(opener.postMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  test('waits for no library when it was not opened by the collector', () => {
+    const opener = { postMessage: vi.fn() };
+    Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
+    renderWithProviders(<ImportSection />);
+
+    expect(opener.postMessage).not.toHaveBeenCalled();
+    Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+  });
+
+  test('explains how to add the bookmark on an iPhone and on Android', () => {
+    renderWithProviders(<ImportSection />);
+
+    expect(screen.getByText(/iPhone/)).toBeInTheDocument();
+    expect(screen.getByText(/Android/)).toBeInTheDocument();
   });
 
   test('offers to sign in rather than to import when there is no session', () => {
