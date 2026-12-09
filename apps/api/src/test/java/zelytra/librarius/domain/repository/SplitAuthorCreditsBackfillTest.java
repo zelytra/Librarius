@@ -142,11 +142,12 @@ class SplitAuthorCreditsBackfillTest {
     }
 
     private List<String> authorsOf(UUID work) {
-        return query("SELECT author_id FROM work_author WHERE work_id = ? ORDER BY author_id", work);
+        // Sorted here, as text: PostgreSQL and java.util.UUID order identifiers differently.
+        return query("SELECT author_id FROM work_author WHERE work_id = ?", work).stream().sorted().toList();
     }
 
     private static List<String> sorted(UUID... ids) {
-        return java.util.Arrays.stream(ids).sorted().map(UUID::toString).toList();
+        return java.util.Arrays.stream(ids).map(UUID::toString).sorted().toList();
     }
 
     private long count(String sql, Object... parameters) {
