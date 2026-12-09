@@ -46,3 +46,43 @@ describe('Modal footer (#747)', () => {
     expect(css).toMatch(/\.scroll\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/);
   });
 });
+
+/**
+ * #803: on an iPhone, the « Rang » and « Catégories » sheets of the library opened broken.
+ * Their `Modal` was drawn inside the filter chip row, a horizontal scroller, and WebKit places
+ * a `position: fixed` descendant of a scroller against it. The dialog now leaves the tree it
+ * was opened from, so no ancestor can become the box it is laid out in.
+ */
+describe('Modal placement (#803)', () => {
+  test('is drawn outside the container it is opened from', () => {
+    render(
+      <TestProviders>
+        <div data-testid="scroller" className="scroll-x">
+          <Modal title="Rang" onClose={() => {}}>
+            <p>Contenu</p>
+          </Modal>
+        </div>
+      </TestProviders>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Rang' });
+    expect(screen.getByTestId('scroller')).not.toContainElement(dialog);
+    expect(document.body).toContainElement(dialog);
+  });
+
+  test('a click inside the dialog does not reach the container it was opened from', () => {
+    const onOuterClick = vi.fn();
+    render(
+      <TestProviders>
+        <div onClick={onOuterClick}>
+          <Modal title="Rang" onClose={() => {}}>
+            <button type="button">Or</button>
+          </Modal>
+        </div>
+      </TestProviders>,
+    );
+
+    screen.getByRole('button', { name: 'Or' }).click();
+    expect(onOuterClick).not.toHaveBeenCalled();
+  });
+});

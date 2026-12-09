@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './Icon';
 import styles from './Modal.module.css';
@@ -20,6 +21,10 @@ interface ModalProps {
  * A dialog over the screen it was opened from (#416): full screen on a phone, a centred panel
  * past the tablet width. Escape, the close button and a click on the scrim all close it; the
  * focus moves into it on opening and the page behind it stops scrolling while it is open.
+ *
+ * It is drawn into `document.body` (#803), not where it is opened from: inside a scroller —
+ * the library's filter chip row — WebKit lays a `position: fixed` box out against that
+ * scroller, and the full-screen sheet was squeezed into the row on an iPhone.
  */
 export function Modal({ title, onClose, children, description, footer }: ModalProps) {
   const { t } = useTranslation();
@@ -58,7 +63,7 @@ export function Modal({ title, onClose, children, description, footer }: ModalPr
     </>
   );
 
-  return (
+  return createPortal(
     <div className={styles.scrim} onClick={onClose}>
       <div
         ref={panel}
@@ -78,6 +83,7 @@ export function Modal({ title, onClose, children, description, footer }: ModalPr
           content
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
