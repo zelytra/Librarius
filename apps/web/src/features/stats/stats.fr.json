@@ -82,7 +82,15 @@
     "span_one": "Du {{from}} au {{to}} · {{count}} jour",
     "span_other": "Du {{from}} au {{to}} · {{count}} jours",
     "finishedOn": "Terminé le {{date}}",
-    "empty": "Aucune lecture terminée ce mois-ci.",
-    "inMonth": "En {{month}}"
+    "empty": "Aucune lecture ce mois-ci.",
+    "inMonth": "En {{month}}",
+    "goTo": "Aller au mois",
+    "monthOption_one": "{{month}} · {{count}} lecture",
+    "monthOption_other": "{{month}} · {{count}} lectures",
+    "pickedDay_one": "{{date}} · {{count}} lecture",
+    "pickedDay_other": "{{date}} · {{count}} lectures",
+    "allMonth": "Tout le mois",
+    "undated_one": "{{count}} livre lu sans date de fin n’apparaît pas ici : ajoute sa date depuis sa fiche.",
+    "undated_other": "{{count}} livres lus sans date de fin n’apparaissent pas ici : ajoute leur date depuis leur fiche."
   }
 }

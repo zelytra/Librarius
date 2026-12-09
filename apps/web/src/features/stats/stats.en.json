@@ -82,7 +82,15 @@
     "span_one": "From {{from}} to {{to}} · {{count}} day",
     "span_other": "From {{from}} to {{to}} · {{count}} days",
     "finishedOn": "Finished on {{date}}",
-    "empty": "No reading finished this month.",
-    "inMonth": "In {{month}}"
+    "empty": "No reading this month.",
+    "inMonth": "In {{month}}",
+    "goTo": "Go to month",
+    "monthOption_one": "{{month}} · {{count}} reading",
+    "monthOption_other": "{{month}} · {{count}} readings",
+    "pickedDay_one": "{{date}} · {{count}} reading",
+    "pickedDay_other": "{{date}} · {{count}} readings",
+    "allMonth": "Whole month",
+    "undated_one": "{{count}} book read with no finish date is not shown here: add its date from its page.",
+    "undated_other": "{{count}} books read with no finish date are not shown here: add their date from their page."
   }
 }

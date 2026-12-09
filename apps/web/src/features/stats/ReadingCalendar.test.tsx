@@ -1,9 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
-import { ReadingCalendar } from './ReadingCalendar';
+import { resetAuth, setAuthenticated } from '../../test/oidcMock';
+
+vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
+
+const { ReadingCalendar } = await import('./ReadingCalendar');
 
 /** #479: the readings of a month, start to finish, with how long each took. */
 describe('ReadingCalendar', () => {
@@ -26,7 +30,7 @@ describe('ReadingCalendar', () => {
     expect(screen.queryByLabelText('20 mars : 1 lecture')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Mois suivant' }));
-    expect(await screen.findByText('Aucune lecture terminée ce mois-ci.')).toBeInTheDocument();
+    expect(await screen.findByText('Aucune lecture ce mois-ci.')).toBeInTheDocument();
     await waitFor(() => expect(asked).toContain('2021-04-01..2021-04-30'));
   });
 
@@ -120,5 +124,105 @@ describe('ReadingCalendar', () => {
     expect(screen.queryByText('Livre 4')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Voir les 3 autres lectures' }));
     expect(screen.getByText('Livre 6')).toBeInTheDocument();
+  });
+  /** #786: a reading that runs on into the next month shows in the month it started. */
+  test('tints and lists a reading that ends in the next month', async () => {
+    readingsReturn([{ ...reading('i1', 'Dune', '2021-11-25', '2021-12-03'), days: 9 }]);
+    renderWithProviders(<ReadingCalendar initialMonth="2021-11" />);
+
+    expect(await screen.findByText('Du 25 novembre au 3 décembre · 9 jours')).toBeInTheDocument();
+    expect(screen.getByLabelText('26 novembre : 1 lecture')).toBeInTheDocument();
+    expect(screen.queryByText('Aucune lecture ce mois-ci.')).not.toBeInTheDocument();
+  });
+
+  /** #789: a busy day is listed a few at a time, in order, under a header naming it. */
+  test('lists a busy day a few at a time, sorted, under a header that leads back to the month', async () => {
+    readingsReturn([
+      reading('a', 'Autre', '2021-03-02', '2021-03-02'),
+      ...[10, 2, 1, 7, 3, 100].map((n) => reading(`op${n}`, `One Piece - Tome ${n}`, undefined, '2021-03-16')),
+    ]);
+    renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '16 mars : 6 lectures' }));
+    expect(screen.getByText('16 mars · 6 lectures')).toBeInTheDocument();
+    const titles = () => screen.getAllByRole('link').map((l) => l.textContent);
+    expect(titles()).toEqual([
+      expect.stringContaining('Tome 1'), expect.stringContaining('Tome 2'),
+      expect.stringContaining('Tome 3'), expect.stringContaining('Tome 7'),
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Voir les 2 autres lectures' }));
+    expect(titles()).toHaveLength(6);
+    expect(titles()[5]).toContain('Tome 100');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tout le mois' }));
+    expect(screen.queryByText('16 mars · 6 lectures')).not.toBeInTheDocument();
+    expect(screen.getByText('Autre')).toBeInTheDocument();
+  });
+
+  /** #789: a cover that fails to load gives way to the coloured placeholder. */
+  test('falls back to the placeholder when a cover fails to load', async () => {
+    readingsReturn([reading('i1', 'Dune', '2021-03-05', '2021-03-19', 'https://cover.test/broken.jpg')]);
+    renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
+
+    const row = (await screen.findByText('Dune')).closest('li')!;
+    fireEvent.error(row.querySelector('img')!);
+    expect(row.querySelector('img')).toBeNull();
+    expect(row.querySelector('[data-cover]')).not.toBeNull();
+  });
+
+  describe('getting around (#790)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      resetAuth();
+    });
+
+    function monthsReturn(months: { month: string; readings: number }[], undated = 0) {
+      server.use(http.get('*/api/stats/readings/months', () => HttpResponse.json({ months, undated })));
+    }
+
+    test('opens on the latest month read when this one holds none', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+      monthsReturn([{ month: '2027-03', readings: 1 }, { month: '2022-07', readings: 312 }, { month: '2021-03', readings: 2 }]);
+      readingsReturn([]);
+      renderWithProviders(<ReadingCalendar />);
+
+      expect(await screen.findByRole('heading', { name: /juillet 2022/i })).toBeInTheDocument();
+    });
+
+    test('opens on this month, in the reader’s zone, and marks today', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // Still 31 December in UTC, already 1 January in Paris (#787).
+      vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+      setAuthenticated(true);
+      server.use(http.get('*/api/me', () => HttpResponse.json({ id: 'alice', timeZone: 'Europe/Paris' })));
+      monthsReturn([{ month: '2027-01', readings: 1 }]);
+      readingsReturn([]);
+      renderWithProviders(<ReadingCalendar />);
+
+      expect(await screen.findByRole('heading', { name: /janvier 2027/i })).toBeInTheDocument();
+      expect(screen.getByText('1', { selector: '[aria-current="date"], [aria-current="date"] *' })).toBeInTheDocument();
+      // Nothing to read ahead of today.
+      expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeDisabled();
+    });
+
+    test('jumps to any month read from the picker', async () => {
+      monthsReturn([{ month: '2022-07', readings: 312 }, { month: '2021-03', readings: 2 }]);
+      readingsReturn([]);
+      renderWithProviders(<ReadingCalendar initialMonth="2022-07" />);
+
+      const picker = await screen.findByRole('combobox', { name: 'Aller au mois' });
+      expect(await screen.findByRole('option', { name: 'juillet 2022 · 312 lectures' })).toBeInTheDocument();
+      await userEvent.selectOptions(picker, '2021-03');
+      expect(await screen.findByRole('heading', { name: /mars 2021/i })).toBeInTheDocument();
+    });
+
+    test('says how many read titles have no date to show', async () => {
+      monthsReturn([{ month: '2021-03', readings: 2 }], 2313);
+      readingsReturn([]);
+      renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
+
+      expect(await screen.findByText(/2\u202f?\s?313 livres lus sans date de fin n’apparaissent pas ici/)).toBeInTheDocument();
+    });
   });
 });
