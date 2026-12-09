@@ -24,6 +24,9 @@ import static org.hamcrest.Matchers.nullValue;
 @QuarkusTest
 class ReadingProgressApiTest {
 
+    /** « Today » as the server stamps it for a reader with no zone (#787). */
+    private static final java.time.ZoneId PARIS = zelytra.librarius.library.ReaderClockTest.PARIS;
+
     /** Page count of the fixtures, chosen so the percentages come out whole. */
     private static final int PAGE_COUNT = 300;
 
@@ -123,7 +126,7 @@ class ReadingProgressApiTest {
 
         item(itemId)
                 .body("status", is("READING"))
-                .body("progress.startedAt", is(LocalDate.now().toString()))
+                .body("progress.startedAt", is(LocalDate.now(PARIS).toString()))
                 .body("progress.finishedAt", nullValue());
     }
 
@@ -157,7 +160,7 @@ class ReadingProgressApiTest {
                 .body("status", is("READ"))
                 .body("progress.percent", is(100))
                 .body("progress.currentPage", is(PAGE_COUNT))
-                .body("progress.finishedAt", is(LocalDate.now().toString()));
+                .body("progress.finishedAt", is(LocalDate.now(PARIS).toString()));
     }
 
     /** Marking a book read on a date of one's own must not be overwritten by today. */
@@ -190,8 +193,48 @@ class ReadingProgressApiTest {
 
         item(itemId)
                 .body("status", is("READING"))
-                .body("progress.startedAt", is(LocalDate.now().toString()))
+                .body("progress.startedAt", is(LocalDate.now(PARIS).toString()))
                 .body("progress.finishedAt", nullValue());
+    }
+
+    /**
+     * #788: a reading put back to « En cours » by mistake is restored by the undo the screen
+     * offers — the same status and dates sent back — dates and all.
+     */
+    @Test
+    void puttingAFinishedReadingBackRestoresItsDates() {
+        String itemId = addBook("Progress - undo re-read", "TO_READ");
+        putProgress(itemId, "{ \"status\": \"READ\", \"startedAt\": \"2026-11-25\","
+                + " \"finishedAt\": \"2026-12-03\" }").statusCode(204);
+        putProgress(itemId, "{ \"status\": \"READING\", \"startedAt\": \"2026-11-25\","
+                + " \"finishedAt\": \"2026-12-03\" }").statusCode(204);
+
+        putProgress(itemId, "{ \"status\": \"READ\", \"startedAt\": \"2026-11-25\","
+                + " \"finishedAt\": \"2026-12-03\" }").statusCode(204);
+
+        item(itemId)
+                .body("status", is("READ"))
+                .body("progress.startedAt", is("2026-11-25"))
+                .body("progress.finishedAt", is("2026-12-03"))
+                .body("progress.percent", is(100));
+    }
+
+    /** #788: back on the pile, a title is not started: no date, no page, no percentage. */
+    @Test
+    void puttingATitleBackOnThePileClearsItsReading() {
+        String itemId = addBook("Progress - back to the pile", "TO_READ");
+        putProgress(itemId, "{ \"status\": \"READ\", \"startedAt\": \"2026-11-25\","
+                + " \"finishedAt\": \"2026-12-03\" }").statusCode(204);
+
+        putProgress(itemId, "{ \"status\": \"TO_READ\", \"startedAt\": \"2026-11-25\","
+                + " \"finishedAt\": \"2026-12-03\", \"currentPage\": 300, \"percent\": 100 }").statusCode(204);
+
+        item(itemId)
+                .body("status", is("TO_READ"))
+                .body("progress.startedAt", nullValue())
+                .body("progress.finishedAt", nullValue())
+                .body("progress.currentPage", nullValue())
+                .body("progress.percent", nullValue());
     }
 
     /** Reaching the last page of a book being read finishes it, today. */
@@ -204,7 +247,7 @@ class ReadingProgressApiTest {
         item(itemId)
                 .body("status", is("READ"))
                 .body("progress.percent", is(100))
-                .body("progress.finishedAt", is(LocalDate.now().toString()));
+                .body("progress.finishedAt", is(LocalDate.now(PARIS).toString()));
     }
 
     /** Added straight as being read: the reading starts today. */
@@ -212,7 +255,7 @@ class ReadingProgressApiTest {
     void addingATitleAsBeingReadStartsItToday() {
         String itemId = addBook("Progress - added reading", "READING");
 
-        item(itemId).body("progress.startedAt", is(LocalDate.now().toString()));
+        item(itemId).body("progress.startedAt", is(LocalDate.now(PARIS).toString()));
     }
 
     // ── Abandoning ────────────────────────────────────────────────────────────
@@ -234,7 +277,7 @@ class ReadingProgressApiTest {
                 .body("status", is("ABANDONED"))
                 .body("progress.currentPage", is(120))
                 .body("progress.percent", is(40))
-                .body("progress.finishedAt", is(LocalDate.now().toString()));
+                .body("progress.finishedAt", is(LocalDate.now(PARIS).toString()));
     }
 
     /** A date the user typed wins here as well: the book may have been dropped last year. */

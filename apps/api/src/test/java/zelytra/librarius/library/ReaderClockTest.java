@@ -23,7 +23,10 @@ import static org.hamcrest.Matchers.is;
  * a book finished then counts in the new year.
  */
 @QuarkusTest
-class ReaderClockTest {
+public class ReaderClockTest {
+
+    /** The zone a reader without one is dated in: tests that check a stamped « today » use it. */
+    public static final java.time.ZoneId PARIS = java.time.ZoneId.of("Europe/Paris");
 
     private static final Instant NEW_YEAR_NIGHT = Instant.parse("2026-12-31T23:30:00Z");
 

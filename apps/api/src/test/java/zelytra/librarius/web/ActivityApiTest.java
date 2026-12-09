@@ -21,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @QuarkusTest
 class ActivityApiTest {
 
+    /** « Today » as the server stamps it for a reader with no zone (#787). */
+    private static final java.time.ZoneId PARIS = zelytra.librarius.library.ReaderClockTest.PARIS;
+
     private static final KeycloakTestClient KEYCLOAK = new KeycloakTestClient();
 
     private static String token() {
@@ -45,13 +48,13 @@ class ActivityApiTest {
         JsonPath item = given().auth().oauth2(token()).when().get("/api/library/" + id)
                 .then().statusCode(200).extract().jsonPath();
         assertEquals("READ", item.getString("status"));
-        assertEquals(LocalDate.now().toString(), item.getString("progress.finishedAt"));
+        assertEquals(LocalDate.now(PARIS).toString(), item.getString("progress.finishedAt"));
 
         // And the month's bucket says it was a manga.
-        String month = "%04d-%02d".formatted(LocalDate.now().getYear(), LocalDate.now().getMonthValue());
+        String month = "%04d-%02d".formatted(LocalDate.now(PARIS).getYear(), LocalDate.now(PARIS).getMonthValue());
         JsonPath timeline = given().auth().oauth2(token())
-                .queryParam("from", LocalDate.now().withDayOfYear(1).toString())
-                .queryParam("to", LocalDate.now().toString())
+                .queryParam("from", LocalDate.now(PARIS).withDayOfYear(1).toString())
+                .queryParam("to", LocalDate.now(PARIS).toString())
                 .queryParam("granularity", "month")
                 .when().get("/api/stats/timeline").then().statusCode(200).extract().jsonPath();
         List<String> periods = timeline.getList("points.period");
@@ -65,7 +68,7 @@ class ActivityApiTest {
         String marker = "Recent " + UUID.randomUUID();
         add("BOOK", "Ajouté il y a longtemps", marker, "TO_READ", "2015-06-01");
         add("BOOK", "Lu aujourd'hui", marker, "READ", "2014-01-01");
-        add("BOOK", "Ajouté l'an dernier", marker, "TO_READ", LocalDate.now().minusYears(1).toString());
+        add("BOOK", "Ajouté l'an dernier", marker, "TO_READ", LocalDate.now(PARIS).minusYears(1).toString());
 
         List<String> titles = given().auth().oauth2(token()).queryParam("q", marker)
                 .when().get("/api/library").then().statusCode(200).extract().jsonPath()
