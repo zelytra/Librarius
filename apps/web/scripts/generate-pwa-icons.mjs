@@ -23,6 +23,8 @@ const images = [
 for (const { source, output, size, opaque } of images) {
   let image = sharp(web + source, { density: 768 }).resize(size, size);
   if (opaque) image = image.flatten({ background: '#f3ede3' });
-  await image.png({ compressionLevel: 9 }).toFile(`${web}public/${output}`);
+  // A few flat colours: a palette PNG is a fraction of the size, and the whole build has a
+  // gzip budget (scripts/check-bundle-size.mjs).
+  await image.png({ palette: true, compressionLevel: 9, effort: 10 }).toFile(`${web}public/${output}`);
   console.log(`${output}: ${size} × ${size}`);
 }
