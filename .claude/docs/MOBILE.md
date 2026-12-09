@@ -6,7 +6,7 @@
 > `apps/web` must not break it — so a store release remains possible later. Store-publishing
 > work (accounts, listings, TestFlight, device runs) is not planned: #71, #185 and #617 were
 > closed as not planned.
-
+>
 > Bootstrapped on 2026-07-28 by [#67](https://github.com/zelytra/Librarius/issues/67), made
 > publishable on 2026-11-16 by [#524](https://github.com/zelytra/Librarius/issues/524) to
 > [#531](https://github.com/zelytra/Librarius/issues/531).
