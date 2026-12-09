@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -117,6 +118,34 @@ describe('LandingPage', () => {
   });
 
   /** Being shown a marketing page when you already have a library is a bug, not a page. */
+  // The page is pre-rendered (#742) and only comes alive once hydrated: a click before that
+  // went nowhere, silently (#755). The pre-rendered buttons are busy until React takes over.
+  test('pre-renders its sign-in buttons busy, never clickable before hydration', () => {
+    const html = renderToString(
+      <TestProviders route="/welcome">
+        <LandingPage />
+      </TestProviders>,
+    );
+    const page = document.createElement('div');
+    page.innerHTML = html;
+
+    const buttons = within(page).getAllByRole('button', { name: /Se connecter/ });
+    expect(buttons.length).toBeGreaterThan(1);
+    for (const button of buttons) {
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-busy', 'true');
+    }
+  });
+
+  test('its sign-in buttons are live once rendered in the browser', () => {
+    renderLanding();
+
+    for (const button of screen.getAllByRole('button', { name: /Se connecter/ })) {
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('aria-busy', 'true');
+    }
+  });
+
   test('sends a reader who already has a library to the application', () => {
     setAuthenticated(true);
     renderLanding();
