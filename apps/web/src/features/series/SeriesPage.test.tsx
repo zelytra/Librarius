@@ -80,6 +80,47 @@ describe('SeriesPage', () => {
    * icon, so it is readable without the text — and announced to a screen reader.
    */
   /**
+   * #766: a run filled by volumes read from borrowed copies read « 5 / 5 tomes », complete,
+   * while two of them are not on the shelf. The header says how many are on hand, and the
+   * grid narrows to the volumes the reader does not have.
+   */
+  test('says how many volumes are on hand, and lists the ones that are not', async () => {
+    const volumes = seriesVolumes({ total: 5, owned: [1, 2, 3, 4, 5], read: [1, 2, 3] })
+      .map((v) => (v.volumeNumber === 2 || v.volumeNumber === 3 ? { ...v, owned: false } : v));
+    seriesDetailReturns(seriesDetail({ ownedCount: 5, readCount: 3, heldCount: 3, volumes }));
+    renderSeries();
+
+    expect(await screen.findByText('5 / 5 tomes')).toBeInTheDocument();
+    expect(screen.getByText('3 possédés · 3 lus')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Non possédés (2)', pressed: false }));
+    expect(screen.getByRole('button', { name: 'Non possédés (2)', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tome 2 —/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tome 3 —/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Tome 1 —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Tome 4 —/ })).not.toBeInTheDocument();
+  });
+
+  test('keeps the header as it was when every volume of the run is on hand', async () => {
+    seriesDetailReturns(seriesDetail({ heldCount: 3 }));
+    renderSeries();
+
+    expect(await screen.findByText('1 lu')).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ possédés? ·/)).not.toBeInTheDocument();
+  });
+
+  /** #766: a covered volume printed its number twice, the badge over a ghost of it. */
+  test('prints a covered volume\'s number once', async () => {
+    const volumes = seriesVolumes({ total: 2, owned: [1, 2] })
+      .map((v) => (v.volumeNumber === 1 ? { ...v, coverUrl: 'https://covers.test/1.jpg' } : v));
+    seriesDetailReturns(seriesDetail({ totalVolumes: 2, ownedCount: 2, volumes }));
+    renderSeries();
+
+    await screen.findByRole('button', { name: /^Tome 1 —/ });
+    expect(screen.getAllByText('T.1')).toHaveLength(1);
+  });
+
+  /**
    * #758: once the header scrolled away, « Sélectionner » floated over the middle of the grid,
    * covering volume cards. It rides the top bar with the back button instead, always in reach.
    */

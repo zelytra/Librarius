@@ -7980,6 +7980,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "heldCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "followed" : {
             "type" : "boolean"
           },
@@ -8080,6 +8084,10 @@
             "format" : "int64"
           },
           "readCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "heldCount" : {
             "type" : "integer",
             "format" : "int64"
           },

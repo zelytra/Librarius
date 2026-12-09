@@ -75,7 +75,8 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
      * @param read     those of them marked {@link LibraryStatus#READ}
      */
     /** @param lastActivity the latest activity among the volumes held, see {@code LibraryItemRepository.ACTIVITY} */
-    public record OwnershipCounters(UUID seriesId, long owned, long read, java.time.LocalDate lastActivity,
+    /** @param held volumes on hand ({@code Ownership.HELD}), apart from the ones only read (#766) */
+    public record OwnershipCounters(UUID seriesId, long owned, long read, long held, java.time.LocalDate lastActivity,
             Integer highestVolume) {
     }
 
@@ -95,6 +96,8 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
                                      then coalesce(concat('v', cast(w.volumeNumber as string)), cast(w.id as string)) end),
                                count(distinct case when li.status = :read
                                      then coalesce(concat('v', cast(w.volumeNumber as string)), cast(w.id as string)) end),
+                               count(distinct case when li.ownership in :held
+                                     then coalesce(concat('v', cast(w.volumeNumber as string)), cast(w.id as string)) end),
                                max(%s), max(w.volumeNumber)
                         from LibraryItem li
                           join li.edition e
@@ -110,8 +113,8 @@ public class SeriesRepository implements PanacheRepositoryBase<Series, UUID> {
                 .getResultList()
                 .stream()
                 .map(row -> new OwnershipCounters((UUID) row[0], ((Number) row[1]).longValue(),
-                        ((Number) row[2]).longValue(), (java.time.LocalDate) row[3],
-                        row[4] == null ? null : ((Number) row[4]).intValue()))
+                        ((Number) row[2]).longValue(), ((Number) row[3]).longValue(), (java.time.LocalDate) row[4],
+                        row[5] == null ? null : ((Number) row[5]).intValue()))
                 .toList();
     }
 

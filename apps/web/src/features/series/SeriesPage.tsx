@@ -33,7 +33,7 @@ import {
 import { StarRating } from '../detail/StarRating';
 import { ReportButton } from '../report/ReportButton';
 import { CatalogEditButton } from '../catalogEdit/CatalogEditButton';
-import { missingVolumes, runLength, volumeState, type VolumeState } from './series';
+import { heldPart, missingVolumes, runLength, volumeState, type VolumeState } from './series';
 import { ReadersReviews } from '../reviews/ReadersReviews';
 import { VolumeHeatmap } from './VolumeHeatmap';
 import { SeriesCategory } from './SeriesCategory';
@@ -189,6 +189,8 @@ function SeriesContent({ id }: { id: string }) {
   // The volume the action panel is open on. A missing or upcoming volume is not in the
   // collection yet, so it has nothing to open: it offers the two ways of getting it.
   const [selected, setSelected] = useState<SeriesVolumeDto | null>(null);
+  // #766: the grid narrowed to the volumes not on the shelf — missing, ahead, or only read.
+  const [notHeldOnly, setNotHeldOnly] = useState(false);
   // Volumes sent to the wishlist during this session. `SeriesVolumeDto` carries no
   // "wished" flag, so the server cannot tell us; without this the user would have no
   // feedback that the volume they just asked for is on its way.
@@ -238,6 +240,10 @@ function SeriesContent({ id }: { id: string }) {
   const total = runLength(series.totalVolumes, volumes);
   const percent = total > 0 ? Math.min(100, Math.round((owned / total) * 100)) : 0;
   const missing = missingVolumes(volumes);
+  const notHeld = volumes.filter((v) => !v.owned);
+  // Worth offering only when it narrows the grid: some volumes held, some not.
+  const offerNotHeld = notHeld.length > 0 && notHeld.length < volumes.length;
+  const shown = offerNotHeld && notHeldOnly ? notHeld : volumes;
   const truncated = missing.length > MISSING_PREVIEW;
 
   /**
@@ -320,7 +326,9 @@ function SeriesContent({ id }: { id: string }) {
                   ? t('series.volumesOfTotal', { owned, total })
                   : t('series.volumesOwned', { count: owned })}
               </span>
-              <span className={styles.progressRead}>{t('series.readCount', { count: read })}</span>
+              <span className={styles.progressRead}>
+                {[heldPart(t, series), t('series.readCount', { count: read })].filter(Boolean).join(' · ')}
+              </span>
             </div>
             <div className={styles.track}>
               {/* The width is the progress itself. */}
@@ -351,6 +359,16 @@ function SeriesContent({ id }: { id: string }) {
 
         <div className={styles.volumesHead}>
           <h3 className={styles.sectionTitle}>{t('series.volumesTitle')}</h3>
+          {offerNotHeld && (
+            <Button
+              variant={notHeldOnly ? 'primary' : 'secondary'}
+              size="compact"
+              aria-pressed={notHeldOnly}
+              onClick={() => setNotHeldOnly((on) => !on)}
+            >
+              {t('series.notHeldFilter', { count: notHeld.length })}
+            </Button>
+          )}
         </div>
 
         {/* The readers' rating of each volume, over the grid it maps (#379). */}
@@ -368,7 +386,7 @@ function SeriesContent({ id }: { id: string }) {
           // The library's own cover grid (#472): three covers across on a phone, readable,
           // instead of four or five thumbnails.
           <Grid>
-            {volumes.map((volume, index) => (
+            {shown.map((volume, index) => (
               <div
                 key={volume.volumeNumber ?? `unnumbered-${index}`}
                 // While selecting, a volume not held has nothing to change: it steps back.
@@ -493,7 +511,9 @@ function VolumeCell({
           variant="tile"
           title={volume.title ?? `${seriesTitle} ${number}`}
           imageUrl={volume.coverUrl}
-          tag={number}
+          // With a cover the badge below carries the number; the placeholder's tag would print
+          // it a second time underneath until the image loads (#766).
+          tag={volume.coverUrl ? undefined : number}
           caption={null}
         >
           {volume.coverUrl && <span className={styles.volumeNumber}>{number}</span>}

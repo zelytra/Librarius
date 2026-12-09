@@ -192,12 +192,13 @@ AccountDeletionDto(int libraryItems, int wishlistItems, int goals, int categorie
                    int seriesFollows)
 
 SeriesSummaryDto(UUID id, String kind, String title, String coverUrl, Integer totalVolumes,
-                 String status, long ownedCount, long readCount, boolean followed)
+                 String status, long ownedCount, long readCount, long heldCount, boolean followed)
 SeriesVolumeDto(Integer volumeNumber, String title, UUID workId, UUID libraryItemId,
                 boolean owned, boolean read, boolean missing, boolean upcoming)
 SeriesDetailDto(UUID id, String kind, String title, String originalTitle, String coverUrl,
                 String synopsis, Integer totalVolumes, String status, long ownedCount,
-                long readCount, boolean followed, List<SeriesVolumeDto> volumes)
+                long readCount, long heldCount, boolean followed, List<SeriesVolumeDto> volumes)
+// heldCount (#766): volumes on hand (OWNED, EBOOK, AUDIOBOOK), apart from those only read
 SeriesMissingDto(UUID seriesId, String title, List<Integer> volumes)
 SeriesReviewDto(UUID id, UUID seriesId, double rating, String review,
                 OffsetDateTime createdAt, OffsetDateTime updatedAt)

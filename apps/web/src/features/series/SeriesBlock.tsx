@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Cover } from '../../shared/ui/Cover';
 import type { SeriesSummaryDto } from '../../api/generated/librarius';
-import { completion } from './series';
+import { completion, heldPart } from './series';
 import styles from './SeriesBlock.module.css';
 
 /**
@@ -22,7 +22,7 @@ export function SeriesBlock({ series }: { series: SeriesSummaryDto }) {
   const total = series.totalVolumes ?? 0;
   const share = total > 0 ? completion(series) : owned > 0 ? read / owned : 0;
   // Each count agrees with its own number (#760): « 12 / 27 tomes · 1 lu ».
-  const reads = t('series.block.read', { count: read });
+  const reads = [heldPart(t, series), t('series.block.read', { count: read })].filter(Boolean).join(' · ');
   const caption =
     total > 0
       ? t('series.block.ofTotal', { owned, count: total, reads })

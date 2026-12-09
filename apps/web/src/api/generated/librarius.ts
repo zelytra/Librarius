@@ -1221,6 +1221,7 @@ export interface SeriesDetailDto {
   status?: string;
   ownedCount?: number;
   readCount?: number;
+  heldCount?: number;
   followed?: boolean;
   volumes?: SeriesVolumeDto[];
 }
@@ -1257,6 +1258,7 @@ export interface SeriesSummaryDto {
   status?: string;
   ownedCount?: number;
   readCount?: number;
+  heldCount?: number;
   followed?: boolean;
   lastActivity?: LocalDate;
   authors?: string;

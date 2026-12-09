@@ -888,43 +888,38 @@ public final class ApiDtos {
      * @param followed     whether the user follows the series; private to each user
      */
     public record SeriesSummaryDto(UUID id, String kind, String title, String coverUrl,
-            Integer totalVolumes, String status, long ownedCount, long readCount,
+            Integer totalVolumes, String status, long ownedCount, long readCount, long heldCount,
             boolean followed, LocalDate lastActivity, String authors, String genre, String rankCode) {
-        public static SeriesSummaryDto of(Series s, long ownedCount, long readCount,
-                boolean followed) {
-            return of(s, ownedCount, readCount, followed, null);
-        }
-
         /** The same summary, with what the shelf sorts it on by author or genre (#387). */
         public SeriesSummaryDto withSortKeys(String authors, String genre) {
             return new SeriesSummaryDto(id, kind, title, coverUrl, totalVolumes, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rankCode);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rankCode);
         }
 
         /** The same summary, filed under the category most of the reader's volumes carry (#451). */
         public SeriesSummaryDto withRank(String rank) {
             return new SeriesSummaryDto(id, kind, title, coverUrl, totalVolumes, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rank);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rank);
         }
 
         /** @param lastActivity the latest activity on the volumes held, to order the shelf by */
-        public static SeriesSummaryDto of(Series s, long ownedCount, long readCount,
+        public static SeriesSummaryDto of(Series s, long ownedCount, long readCount, long heldCount,
                 boolean followed, LocalDate lastActivity) {
             return new SeriesSummaryDto(s.id, s.kind.name(), s.title, s.coverUrl, s.totalVolumes,
-                    s.status != null ? s.status.name() : null, ownedCount, readCount, followed, lastActivity,
-                    null, null, null);
+                    s.status != null ? s.status.name() : null, ownedCount, readCount, heldCount, followed,
+                    lastActivity, null, null, null);
         }
 
         /** The same summary with the run's length as shown (#633). */
         public SeriesSummaryDto withTotal(Integer total) {
             return new SeriesSummaryDto(id, kind, title, coverUrl, total, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rankCode);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rankCode);
         }
 
         /** The same summary, drawn with another cover. */
         public SeriesSummaryDto withCover(String cover) {
             return new SeriesSummaryDto(id, kind, title, cover, totalVolumes, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rankCode);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rankCode);
         }
     }
 
@@ -948,28 +943,28 @@ public final class ApiDtos {
             boolean upcoming, String coverUrl) {
     }
 
-    /** A series, its counters and the state of each of its volumes. */
+    /** A series, its counters ({@code heldCount} as on the summary, #766) and each of its volumes. */
     public record SeriesDetailDto(UUID id, String kind, String title, String originalTitle,
             String coverUrl, String synopsis, Integer totalVolumes, String status,
-            long ownedCount, long readCount, boolean followed,
+            long ownedCount, long readCount, long heldCount, boolean followed,
             java.util.List<SeriesVolumeDto> volumes) {
         /** The same detail with the run's length as shown (#633). */
         public SeriesDetailDto withTotal(Integer total) {
             return new SeriesDetailDto(id, kind, title, originalTitle, coverUrl, synopsis, total,
-                    status, ownedCount, readCount, followed, volumes);
+                    status, ownedCount, readCount, heldCount, followed, volumes);
         }
 
         /** The same detail with a cover — the first volume's, for a series with none (#433). */
         public SeriesDetailDto withCover(String cover) {
             return new SeriesDetailDto(id, kind, title, originalTitle, cover, synopsis, totalVolumes,
-                    status, ownedCount, readCount, followed, volumes);
+                    status, ownedCount, readCount, heldCount, followed, volumes);
         }
 
-        public static SeriesDetailDto of(Series s, long ownedCount, long readCount,
+        public static SeriesDetailDto of(Series s, long ownedCount, long readCount, long heldCount,
                 boolean followed, java.util.List<SeriesVolumeDto> volumes) {
             return new SeriesDetailDto(s.id, s.kind.name(), s.title, s.originalTitle, s.coverUrl,
                     s.synopsis, s.totalVolumes, s.status != null ? s.status.name() : null,
-                    ownedCount, readCount, followed, volumes);
+                    ownedCount, readCount, heldCount, followed, volumes);
         }
     }
 

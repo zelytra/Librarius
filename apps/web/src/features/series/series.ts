@@ -91,3 +91,16 @@ export function seriesIdOf(list: SeriesSummaryDto[], book: BookView | undefined)
   if (!title) return undefined;
   return list.find((s) => s.kind === book?.kind && s.title?.trim().toLowerCase() === title)?.id;
 }
+
+/**
+ * « 98 possédés » when part of a run is filled by volumes only read — borrowed, from a
+ * library — so a run that reads complete still says what is missing from the shelf (#766).
+ * Null when every volume that fills it is on hand, or the API does not say.
+ */
+export function heldPart(
+  t: (key: string, options: { count: number }) => string,
+  counts: { ownedCount?: number; heldCount?: number },
+): string | null {
+  const { ownedCount = 0, heldCount } = counts;
+  return heldCount != null && heldCount < ownedCount ? t('series.held', { count: heldCount }) : null;
+}
