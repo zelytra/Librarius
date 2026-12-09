@@ -80,6 +80,54 @@ describe('DetailPage', () => {
     expect(await screen.findByText('Statut de lecture : En cours')).toBeInTheDocument();
   });
 
+  /** #788: a finished reading is replaced only once the reader says so, and can be put back. */
+  describe('reading a finished book again', () => {
+    const FINISHED = {
+      ...ITEM,
+      status: 'READ' as const,
+      progress: { percent: 100, startedAt: '2026-11-25', finishedAt: '2026-12-03' },
+    };
+
+    function readAgain() {
+      const sent: Record<string, unknown>[] = [];
+      server.use(http.put('*/api/library/:id/progress', async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return new HttpResponse(null, { status: 204 });
+      }));
+      libraryItemReturns(FINISHED);
+      renderWithProviders(<><DetailPage /><Toaster /></>, { route: '/detail/item-1', path: '/detail/:id' });
+      return sent;
+    }
+
+    test('asks first, naming the reading it replaces, and writes nothing on cancel', async () => {
+      const sent = readAgain();
+      const reading = await screen.findByRole('radiogroup', { name: 'Lecture' });
+      await userEvent.click(within(reading).getByRole('radio', { name: 'En cours' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Relire ce livre ?' });
+      expect(dialog).toHaveTextContent('Ta lecture du 25 novembre au 3 décembre 2026 sera remplacée');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(sent).toEqual([]);
+    });
+
+    test('starts it again once confirmed, and the toast puts the old reading back', async () => {
+      const sent = readAgain();
+      const reading = await screen.findByRole('radiogroup', { name: 'Lecture' });
+      await userEvent.click(within(reading).getByRole('radio', { name: 'En cours' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Relire ce livre ?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Relire' }));
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]).toMatchObject({ status: 'READING' });
+      await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent[1]).toMatchObject({ status: 'READ', startedAt: '2026-11-25', finishedAt: '2026-12-03', percent: 100 });
+    });
+  });
+
   /**
    * #636: the price is the shared record's, shown as it is; there is no field to enter one —
    * it is corrected for everyone through « Proposer une modification ».

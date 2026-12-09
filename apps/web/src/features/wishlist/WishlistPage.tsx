@@ -31,6 +31,7 @@ import { seriesIdOf } from '../series/series';
 import styles from './WishlistPage.module.css';
 import { toast } from '../../shared/ui/toast';
 import { STATS_QUERIES } from '../../shared/statsQueries';
+import { useToday } from '../../shared/today';
 
 /** Number of wishes fetched per request. */
 const PAGE_SIZE = 50;
@@ -255,11 +256,13 @@ function WishlistContent() {
   });
 
   const { mutate: acquireItem } = usePostApiWishlistIdAcquire();
+  // The reader's today, not UTC's (#787).
+  const today = useToday();
 
   /** Bought today, and owned rather than read: the user said nothing more than that. */
   const acquire = (wish: WishlistItemDto) =>
     acquireItem(
-      { id: wish.id!, data: { status: 'TO_READ', acquiredAt: new Date().toISOString().slice(0, 10) } },
+      { id: wish.id!, data: { status: 'TO_READ', acquiredAt: today } },
       {
         onSuccess: (item) => {
           const itemId = (item as { id?: string } | undefined)?.id;

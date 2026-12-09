@@ -1132,6 +1132,16 @@ export interface RankAssignDto {
   categoryId?: Uuid;
 }
 
+export interface ReadingMonthDto {
+  month?: string;
+  readings?: number;
+}
+
+export interface ReadingMonthsDto {
+  months?: ReadingMonthDto[];
+  undated?: number;
+}
+
 export interface ReadingSpanDto {
   itemId?: Uuid;
   title?: string;
@@ -10922,6 +10932,107 @@ export function useGetApiStatsReadings<TData = Awaited<ReturnType<typeof getApiS
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetApiStatsReadingsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetApiStatsReadingsMonthsUrl = () => {
+
+
+
+
+  return `/api/stats/readings/months`
+}
+
+/**
+ * @summary Reading Months
+ */
+export const getApiStatsReadingsMonths = async ( options?: Parameters<typeof apiClient>[1]): Promise<ReadingMonthsDto> => {
+
+  return apiClient<ReadingMonthsDto>(getGetApiStatsReadingsMonthsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApiStatsReadingsMonthsQueryKey = () => {
+    return [
+    `/api/stats/readings/months`
+    ] as const;
+    }
+
+
+export const getGetApiStatsReadingsMonthsQueryOptions = <TData = Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiStatsReadingsMonthsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>> = () => getApiStatsReadingsMonths(requestOptions);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiStatsReadingsMonthsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>>
+export type GetApiStatsReadingsMonthsQueryError = void
+
+
+/** @summary Reading Months */
+export function useGetApiStatsReadingsMonths<TData = Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiStatsReadingsMonths>>,
+          TError,
+          Awaited<ReturnType<typeof getApiStatsReadingsMonths>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reading Months */
+export function useGetApiStatsReadingsMonths<TData = Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiStatsReadingsMonths>>,
+          TError,
+          Awaited<ReturnType<typeof getApiStatsReadingsMonths>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reading Months */
+export function useGetApiStatsReadingsMonths<TData = Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reading Months */
+export function useGetApiStatsReadingsMonths<TData = Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiStatsReadingsMonths>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiStatsReadingsMonthsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

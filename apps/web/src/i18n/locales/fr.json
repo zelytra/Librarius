@@ -697,6 +697,12 @@
         "save": "Utiliser cette édition"
       }
     },
+    "reread": {
+      "title": "Relire ce livre ?",
+      "span": "Ta lecture du {{from}} au {{to}} sera remplacée par une nouvelle, commencée aujourd'hui.",
+      "finished": "Ta lecture terminée le {{date}} sera remplacée par une nouvelle, commencée aujourd'hui.",
+      "confirm": "Relire"
+    },
     "remove": {
       "start": "Supprimer de ma bibliothèque",
       "warning": "Ce livre, ta progression, ta note et ton avis seront supprimés de ta bibliothèque.",

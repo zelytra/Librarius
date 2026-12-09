@@ -607,3 +607,12 @@
   font-weight: 600;
   color: var(--accent-deep);
 }
+
+/* #788: the re-read question's two answers, side by side. */
+.rereadActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}

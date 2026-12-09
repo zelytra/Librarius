@@ -6,6 +6,7 @@ import type { CategoryDto, LibraryItemDto } from '../../api/generated/librarius'
 import { CategoryChoice } from './CategoryChoice';
 import { StarRating } from './StarRating';
 import styles from './OutcomeSheet.module.css';
+import { useToday } from '../../shared/today';
 
 /** The two ways a reading ends, and the only two this sheet is opened for. */
 export type Outcome = 'READ' | 'ABANDONED';
@@ -21,8 +22,6 @@ export interface OutcomeChoice {
   startedAt?: string;
   finishedAt?: string;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** The shelf a title given up on is filed under, and the one that sheet starts from. */
 const ABANDON_CODE = 'abandon';
@@ -98,7 +97,9 @@ export function OutcomeSheet({
   // The reading's dates (#594), on a finished book: what the title knows, the end today when
   // it knows none. An abandonment asks for none — it keeps the page it stopped on.
   const [startedAt, setStartedAt] = useState(item.progress?.startedAt ?? '');
-  const [finishedAt, setFinishedAt] = useState(item.progress?.finishedAt ?? today());
+  // Today is the reader's, not UTC's (#787).
+  const today = useToday();
+  const [finishedAt, setFinishedAt] = useState(item.progress?.finishedAt ?? today);
   const choice = (): OutcomeChoice =>
     outcome === 'READ'
       ? { rating, categoryId, categoryIds, startedAt: startedAt || undefined, finishedAt: finishedAt || undefined }
