@@ -671,6 +671,9 @@ year 🔜.
   scanning session; Collection filters on it and badges a cover that is not `OWNED`. A title
   wanted and not read is a plain wish; `WISHLIST` on a title of the library keeps a wish on the
   same edition in step, and buying it keeps the reading history.
+  When a title is added, the reading status is optional and nothing is preselected (#804):
+  « Liste d'envies » alone makes a plain wish, never a title on the pile; a held title added
+  without one goes in unread (`TO_READ`).
 - **Reading sheet** (`/detail/:id/fiche`): a printable A4 page or A6 card (#427) of a
   finished title — rating, review (or ruled lines), facts, dates — black on white with
   hairlines, cover on by default. The `@page` margin is zero so the browser has no room to

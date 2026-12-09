@@ -82,7 +82,10 @@ describe('CatalogDetailPage', () => {
     expect(posts[0].status).toBe('TO_READ');
   });
 
-  /** #399: one "Ajouter", and the sheet starts on the to-read pile. */
+  /**
+   * #399: one "Ajouter", confirmed as it opens. #804: no reading status is chosen then — the
+   * title goes in unread, on the to-read pile, without the sheet saying it for the reader.
+   */
   test('adds to the to-read pile when the sheet is confirmed as it opens', async () => {
     const posts: Record<string, unknown>[] = [];
     server.use(http.post('*/api/library', async ({ request }) => {
@@ -93,7 +96,7 @@ describe('CatalogDetailPage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter' }));
     const sheet = within(screen.getByRole('dialog'));
-    expect(sheet.getByRole('radio', { name: 'Pile à lire' })).toHaveAttribute('aria-checked', 'true');
+    expect(sheet.getByRole('radio', { name: 'Pile à lire' })).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(sheet.getByRole('button', { name: 'Ajouter' }));
 
     await waitFor(() => expect(posts[0]?.status).toBe('TO_READ'));
@@ -115,6 +118,32 @@ describe('CatalogDetailPage', () => {
     // sheet over it — that sheet, not a line on the page left behind, confirms the addition.
     expect(await screen.findByText('fiche nouveau · notation')).toBeInTheDocument();
     expect(posts[0].status).toBe('READ');
+  });
+
+  /** #804: « Liste d'envies » alone makes a plain wish — never a title on the to-read pile. */
+  test('adds a plain wish, and nothing to the library, from « Liste d’envies » alone', async () => {
+    const wishes: Record<string, unknown>[] = [];
+    const libraryPosts: unknown[] = [];
+    server.use(
+      http.post('*/api/wishlist', async ({ request }) => {
+        wishes.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: 'souhait' }, { status: 201 });
+      }),
+      http.post('*/api/library', () => {
+        libraryPosts.push(1);
+        return HttpResponse.json({ id: 'nouveau' }, { status: 201 });
+      }),
+    );
+    renderFiche(catalogResult());
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter' }));
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.click(sheet.getByRole('radio', { name: "Liste d'envies" }));
+    await userEvent.click(sheet.getByRole('button', { name: 'Ajouter' }));
+
+    expect(await screen.findByText('Ajouté à tes souhaits.')).toBeInTheDocument();
+    expect(wishes).toHaveLength(1);
+    expect(libraryPosts).toHaveLength(0);
   });
 
   test('adds the shown result to the wishlist', async () => {

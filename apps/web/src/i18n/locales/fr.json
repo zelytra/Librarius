@@ -1086,6 +1086,7 @@
   },
   "statuses": {
     "readingTitle": "Lecture",
+    "optional": "Facultatif",
     "ownershipTitle": "Possession",
     "reading": {
       "TO_READ": "Pile à lire",

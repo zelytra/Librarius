@@ -131,6 +131,7 @@ function AddSheet({ onAdd, onClose, book, held }: {
             status={target.status}
             ownership={target.ownership}
             onStatus={(status) => setTarget((current) => ({ ...current, status }))}
+            onClearStatus={() => setTarget((current) => ({ ...current, status: undefined }))}
             onOwnership={(ownership) => setTarget((current) => ({ ...current, ownership }))}
             format={target.format}
             onFormat={(format) => setTarget((current) => ({ ...current, format }))}

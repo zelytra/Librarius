@@ -1086,6 +1086,7 @@
   },
   "statuses": {
     "readingTitle": "Reading",
+    "optional": "Optional",
     "ownershipTitle": "Ownership",
     "reading": {
       "TO_READ": "To read",

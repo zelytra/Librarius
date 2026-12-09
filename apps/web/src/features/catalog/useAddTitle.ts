@@ -11,7 +11,7 @@ import {
 import { STATS_QUERIES } from '../../shared/statsQueries';
 import { addsToWishlistOnly } from '../../shared/statuses';
 import { toast } from '../../shared/ui/toast';
-import type { AddTarget } from './addTargets';
+import { libraryStatusOf, type AddTarget } from './addTargets';
 
 /**
  * Files a title where the add sheet said (#411), refreshes what shows it, and says so (#413).
@@ -36,7 +36,7 @@ export function useAddTitle() {
         toast.success(t('toasts.addedWishlist', { title }), 'favorite');
       } else {
         const item = await addToLibrary({
-          data: { book, status: target.status, ownership: target.ownership, format: target.format ?? undefined },
+          data: { book, status: libraryStatusOf(target), ownership: target.ownership, format: target.format ?? undefined },
         });
         if (target.status === 'READ') added = item.id;
         toast.success(t('toasts.addedLibrary', { title }), 'library_books');

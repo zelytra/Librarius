@@ -18,6 +18,14 @@
   color: var(--muted);
 }
 
+/* « Facultatif » beside an optional family's label (#804): read, not shouted. */
+.groupNote {
+  margin-left: 6px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

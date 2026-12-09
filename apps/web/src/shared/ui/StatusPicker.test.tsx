@@ -6,16 +6,25 @@ import '../../i18n';
 import type { Ownership, ReadingStatus } from '../statuses';
 import { StatusPicker } from './StatusPicker';
 
-function Picker({ adding }: { adding?: boolean }) {
-  const [status, setStatus] = useState<ReadingStatus>('READ');
+function Picker({ adding, initial = 'READ' }: { adding?: boolean; initial?: ReadingStatus }) {
+  const [status, setStatus] = useState<ReadingStatus | undefined>(initial);
   const [ownership, setOwnership] = useState<Ownership>('OWNED');
   return (
     <>
-      <StatusPicker status={status} ownership={ownership} onStatus={setStatus} onOwnership={setOwnership} adding={adding} />
-      <output>{status}</output>
+      <StatusPicker
+        status={status}
+        ownership={ownership}
+        onStatus={setStatus}
+        onOwnership={setOwnership}
+        adding={adding}
+        onClearStatus={adding ? () => setStatus(undefined) : undefined}
+      />
+      <output>{status ?? 'none'}</output>
     </>
   );
 }
+
+const reading = () => within(screen.getByRole('radiogroup', { name: 'Lecture' }));
 
 describe('StatusPicker', () => {
   /** #779: a wish has no reading status; the add sheet showed « Pile à lire » chosen beside it. */
@@ -25,7 +34,29 @@ describe('StatusPicker', () => {
     await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Possession' })).getByRole('radio', { name: "Liste d'envies" }));
 
     expect(screen.queryByRole('radiogroup', { name: 'Lecture' })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('TO_READ');
+    // #804: no « Pile à lire » left behind the hidden group — a plain wish carries no status.
+    expect(screen.getByRole('status')).toHaveTextContent('none');
+  });
+
+  /** #804: the reading status of an add is optional — said as such, and tapped off again. */
+  test('lets an add clear its reading status by tapping the chosen one again', async () => {
+    render(<Picker adding initial="TO_READ" />);
+
+    expect(screen.getByText('Facultatif')).toBeInTheDocument();
+    await userEvent.click(reading().getByRole('radio', { name: 'Pile à lire' }));
+
+    expect(reading().getAllByRole('radio').every((radio) => radio.getAttribute('aria-checked') === 'false')).toBe(true);
+    expect(screen.getByRole('status')).toHaveTextContent('none');
+  });
+
+  /** Outside an add, a held title always has a reading status: the chosen one stays. */
+  test('keeps the reading status chosen outside an add', async () => {
+    render(<Picker />);
+
+    expect(screen.queryByText('Facultatif')).not.toBeInTheDocument();
+    await userEvent.click(reading().getByRole('radio', { name: 'Lu' }));
+
+    expect(reading().getByRole('radio', { name: 'Lu' })).toHaveAttribute('aria-checked', 'true');
   });
 
   /** On a title already held, « lu, et je le veux » is a real state: the reading stays. */

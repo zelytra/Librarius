@@ -15,8 +15,7 @@ export async function addAs(
   await userEvent.click(buttons[index]);
   const sheet = within(await screen.findByRole('dialog'));
   if (target === 'Souhaits') {
-    // A wish is a title wanted and not read yet: the pile, on the wishlist.
-    await userEvent.click(sheet.getByRole('radio', { name: 'Pile à lire' }));
+    // A wish is a title wanted and not read yet: « Liste d'envies », and nothing else (#804).
     await userEvent.click(sheet.getByRole('radio', { name: "Liste d'envies" }));
   } else {
     await userEvent.click(sheet.getByRole('radio', { name: target }));
