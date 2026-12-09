@@ -5410,6 +5410,17 @@
           }
         }
       },
+      "AuthorRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "AuthorSummaryDto" : {
         "type" : "object",
         "properties" : {
@@ -5534,6 +5545,12 @@
           },
           "releaseDate" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "authorRefs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuthorRef"
+            }
           }
         }
       },

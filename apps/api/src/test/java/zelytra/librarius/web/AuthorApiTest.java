@@ -85,6 +85,41 @@ class AuthorApiTest {
                         notNullValue());
     }
 
+    /**
+     * A list hands its cards the credited authors' identifiers (#756): a card links each name
+     * without asking {@code /api/authors?q=} once per name, forty times per screen.
+     */
+    @Test
+    void theLibraryAndTheWishlistCarryEachCreditedAuthorsIdentifier() {
+        String suffix = UUID.randomUUID().toString();
+        String first = "Author Test - Ref One " + suffix;
+        String second = "Author Test - Ref Two " + suffix;
+        String title = "Author Test - Refs " + suffix;
+        addBook("alice", title, first + ", " + second, "");
+
+        given().auth().oauth2(token("alice")).queryParam("q", title)
+                .when().get("/api/library")
+                .then().statusCode(200)
+                .body("items[0].book.authorRefs.size()", is(2))
+                .body("items[0].book.authorRefs.find { it.name == '" + first + "' }.id",
+                        is(authorId("alice", first)))
+                .body("items[0].book.authorRefs.find { it.name == '" + second + "' }.id",
+                        is(authorId("alice", second)));
+
+        String wished = "Author Test - Wished " + suffix;
+        given().auth().oauth2(token("alice")).contentType("application/json")
+                .body("""
+                        { "book": { "kind": "BOOK", "title": "%s", "authors": "%s" } }
+                        """.formatted(wished, first))
+                .when().post("/api/wishlist")
+                .then().statusCode(201);
+        given().auth().oauth2(token("alice"))
+                .when().get("/api/wishlist")
+                .then().statusCode(200)
+                .body("items.find { it.book.title == '" + wished + "' }.book.authorRefs.id",
+                        hasItem(authorId("alice", first)));
+    }
+
     /** A blank search term returns nothing rather than the whole catalog. */
     @Test
     void aBlankSearchReturnsNothing() {

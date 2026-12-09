@@ -54,7 +54,7 @@ export function ToReadPile() {
             key={it.id}
             title={it.book?.title ?? '—'}
             imageUrl={it.book?.coverUrl}
-            caption={<AuthorNames text={it.book?.authors} />}
+            caption={<AuthorNames text={it.book?.authors} refs={it.book?.authorRefs} />}
             onClick={() => open(it)}
           />
         ))}

@@ -125,7 +125,8 @@ MeDto(String id, String email, String displayName, String locale, String timeZon
 UpdateMeDto(String displayName, String locale, String timeZone, Boolean publicAccount)   // locale in {fr,en}; timeZone an IANA id or blank; publicAccount required
 MemberSummaryDto(String id, String displayName, boolean trusted)   // another member in a follow list — no email nor any reach-them field
 
-BookView(/* read projection of an edition and its work; carries editionId and workId */)
+BookView(/* read projection of an edition and its work; carries editionId and workId */,
+         List<AuthorRef> authorRefs)   // #756: the credit line's resolved authors {id, name}, batch-loaded; a card links them with no /api/authors?q= lookup
 
 EditionDto(UUID id, String isbn13, String publisher, String language, Integer pageCount,
            String format, LocalDate releaseDate, String coverUrl, boolean owned)

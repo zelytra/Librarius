@@ -105,7 +105,7 @@ export function HomeShowcase({
             <span className={styles.nowLabel}>{t('home.showcase.now')}</span>
             <h3 className={styles.nowTitle}>{current.book?.title}</h3>
             <span className={styles.nowAuthor}>
-              <AuthorNames text={current.book?.authors} />
+              <AuthorNames text={current.book?.authors} refs={current.book?.authorRefs} />
             </span>
             <div
               className={styles.nowTrack}

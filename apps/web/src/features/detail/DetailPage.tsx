@@ -974,7 +974,7 @@ function DetailContent({ id }: { id: string }) {
         <div className={styles.heading}>
           <h2 className={styles.title}>{title}</h2>
           <div className={styles.authors}>
-            <AuthorNames text={b.authors} />
+            <AuthorNames text={b.authors} refs={b.authorRefs} />
           </div>
           <div className={styles.genres}>
             {b.genres || t(b.kind === 'MANGA' ? 'detail.kind.manga' : 'detail.kind.book')}

@@ -49,8 +49,9 @@ public class Work {
     /**
      * The people credited on the work — what the bibliography of an author is read from.
      *
-     * <p>Lazy, and deliberately never read by {@code BookView}: touching it while rendering
-     * a page of the collection would cost one query per item, exactly as for {@link #genres}.
+     * <p>Lazy. {@code BookView} reads it for the identifiers of a card's credits (#756): the
+     * default batch fetch size loads a page's worth of these collections per query, rather
+     * than one query per item.
      */
     @ManyToMany
     @JoinTable(name = "work_author",

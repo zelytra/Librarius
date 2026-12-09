@@ -178,7 +178,7 @@ function CoverTile({
         title={b.title ?? '—'}
         imageUrl={b.coverUrl}
         tag={tag}
-        caption={<AuthorNames text={b.authors} />}
+        caption={<AuthorNames text={b.authors} refs={b.authorRefs} />}
         onClick={onOpen}
       >
         {/* How the reader has the book, when it is not a copy on the shelves (#411). */}

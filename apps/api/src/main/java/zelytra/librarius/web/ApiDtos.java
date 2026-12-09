@@ -279,8 +279,13 @@ public final class ApiDtos {
             boolean pageCountEstimated,
             BigDecimal listPrice,
             String listPriceCurrency,
-            LocalDate releaseDate) {
+            LocalDate releaseDate,
+            java.util.List<AuthorRef> authorRefs) {
         /**
+         * {@code authorRefs} are the people the credit line {@code authors} resolved to (#756), so
+         * a card links each name without one {@code /api/authors?q=} lookup per name; a name
+         * the shared catalog does not hold is in {@code authors} and not here. Loaded in batches
+         * (Hibernate's default batch fetch size), not one query per item of a page.
          * {@code releaseDate} is the edition's (#568), filled from the provider's printing of the
          * same ISBN when the title was added without one.
          * {@code pageCount} is the length every figure uses: the real count, else the estimate
@@ -294,8 +299,13 @@ public final class ApiDtos {
             return new BookView(e.id, w.id, w.kind.name(), w.title, w.authorsText, w.seriesTitle,
                     w.volumeNumber, e.coverUrl, e.effectivePageCount(), e.publisher, e.language,
                     e.isbn13, w.originalYear, w.synopsis, w.genresText, e.pageCountEstimated(),
-                    e.listPrice, e.listPriceCurrency, e.releaseDate);
+                    e.listPrice, e.listPriceCurrency, e.releaseDate,
+                    w.authors.stream().map(a -> new AuthorRef(a.id, a.name)).toList());
         }
+    }
+
+    /** A credited author, by identifier and name (#756). */
+    public record AuthorRef(UUID id, String name) {
     }
 
     /**

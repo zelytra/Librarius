@@ -3704,6 +3704,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AuthorWorkDto"
+    AuthorRef:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        name:
+          type: string
     AuthorSummaryDto:
       type: object
       properties:
@@ -3796,6 +3803,10 @@ components:
           type: string
         releaseDate:
           $ref: "#/components/schemas/LocalDate"
+        authorRefs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthorRef"
     BreakdownCountDto:
       type: object
       properties:

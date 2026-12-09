@@ -170,6 +170,11 @@ export interface AuthorDetailDto {
   works?: AuthorWorkDto[];
 }
 
+export interface AuthorRef {
+  id?: Uuid;
+  name?: string;
+}
+
 export interface AuthorSummaryDto {
   id?: Uuid;
   name?: string;
@@ -212,6 +217,7 @@ export interface BookView {
   listPrice?: number;
   listPriceCurrency?: string;
   releaseDate?: LocalDate;
+  authorRefs?: AuthorRef[];
 }
 
 export interface BreakdownCountDto {

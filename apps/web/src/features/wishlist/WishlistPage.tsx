@@ -349,7 +349,7 @@ function WishlistContent() {
                           {t('wishlist.marketPrice', { price: money(w.book.listPrice) })}
                         </div>
                       )}
-                      <div className={styles.authors}><AuthorNames text={w.book?.authors} /></div>
+                      <div className={styles.authors}><AuthorNames text={w.book?.authors} refs={w.book?.authorRefs} /></div>
                       {w.note && <p className={styles.note}>{w.note}</p>}
 
                       <div className={styles.rowActions}>
