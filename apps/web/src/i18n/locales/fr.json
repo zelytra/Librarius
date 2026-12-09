@@ -293,6 +293,12 @@
       "recent": "Récents",
       "manual": "Manuel"
     },
+    "categoryFilter": {
+      "ranks": "Rang",
+      "own": "Catégories",
+      "search": "Chercher une catégorie",
+      "none": "Aucune catégorie ne correspond."
+    },
     "ranks": {
       "all": "Tous",
       "favorites": "Mes coups de cœur",
@@ -580,6 +586,7 @@
   "detail": {
     "summary": "Résumé",
     "ranking": "Classement",
+    "chooseCategories": "Choisir des catégories",
     "myCategories": "Mes catégories",
     "noOwnCategories": "Tu n’as pas encore de catégorie à toi (Polar, Romance…).",
     "createCategory": "Créer une catégorie",

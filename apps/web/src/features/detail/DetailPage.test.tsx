@@ -216,6 +216,40 @@ describe('DetailPage', () => {
     expect(ranks.getByRole('button', { name: 'Or' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  /**
+   * #762: twenty-two categories were twenty-two chips at the bottom of the screen. Past a
+   * handful, the title shows the ones it is filed in, and the rest wait in a sheet.
+   */
+  test('keeps a long list of categories in a sheet, showing only the ones filed in', async () => {
+    const item = servesMutableItem();
+    const custom = Array.from({ length: 22 }, (_, i) => ({
+      id: `cat-${i}`, code: `c${i}`, label: `Catégorie ${i}`, color: '#445566', builtin: false,
+    }));
+    item.set({ ...item.current(), categoryCodes: ['c3'] });
+    server.use(http.get('*/api/categories', () => HttpResponse.json([...BUILTIN_CATEGORIES, ...custom])));
+    const sent: string[][] = [];
+    server.use(http.put('*/api/library/:id/categories', async ({ request }) => {
+      const body = (await request.json()) as { categoryIds: string[] };
+      sent.push(body.categoryIds);
+      item.set({ ...item.current(), categoryCodes: custom.filter((c) => body.categoryIds.includes(c.id)).map((c) => c.code) });
+      return HttpResponse.json(item.current());
+    }));
+    renderDetail();
+
+    const mine = within(await screen.findByRole('group', { name: 'Mes catégories' }));
+    expect(mine.getByRole('button', { name: 'Catégorie 3', pressed: true })).toBeInTheDocument();
+    expect(mine.queryByRole('button', { name: 'Catégorie 4' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Choisir des catégories' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Mes catégories' }));
+    await userEvent.type(sheet.getByRole('textbox', { name: 'Chercher une catégorie' }), '21');
+    expect(sheet.queryByRole('button', { name: 'Catégorie 4' })).not.toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Catégorie 21', pressed: false }));
+
+    await waitFor(() => expect(sent).toEqual([['cat-3', 'cat-21']]));
+    await waitFor(() => expect(mine.getByRole('button', { name: 'Catégorie 21', pressed: true })).toBeInTheDocument());
+  });
+
   test('points to the Categories screen when the reader has no category of their own', async () => {
     libraryItemReturns(ITEM);
     renderDetail();

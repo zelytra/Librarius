@@ -293,6 +293,12 @@
       "recent": "Recent",
       "manual": "Manual"
     },
+    "categoryFilter": {
+      "ranks": "Rank",
+      "own": "Categories",
+      "search": "Search a category",
+      "none": "No category matches."
+    },
     "ranks": {
       "all": "All",
       "favorites": "My favorites",
@@ -580,6 +586,7 @@
   "detail": {
     "summary": "Summary",
     "ranking": "Ranking",
+    "chooseCategories": "Choose categories",
     "myCategories": "My categories",
     "noOwnCategories": "You have no category of your own yet (Crime, Romance…).",
     "createCategory": "Create a category",

@@ -46,6 +46,8 @@ import { ReportButton } from '../report/ReportButton';
 import { CatalogEditButton } from '../catalogEdit/CatalogEditButton';
 import { SaleLinks } from '../catalogEdit/SaleLinks';
 import { CategoryChoice } from './CategoryChoice';
+import { CategorySheet } from './CategorySheet';
+
 import { OutcomeSheet, type Outcome, type OutcomeChoice } from './OutcomeSheet';
 import { StarRating } from './StarRating';
 import { ReadersReviews } from '../reviews/ReadersReviews';
@@ -66,6 +68,9 @@ import {
   type Ownership,
   type ReadingStatus,
 } from '../../shared/statuses';
+
+/** Past this many of the reader's own categories, they move to a sheet (#762). */
+const INLINE_CATEGORIES = 8;
 
 /** Opacity suffixes of the wash drawn behind the top of the screen. */
 const WASH_FROM = 'aa';
@@ -1096,7 +1101,14 @@ function DetailContent({ id }: { id: string }) {
           <Loading size="compact" pending={categoriesSaving} />
         </h3>
         <div className={styles.rankSection}>
-          {ownCategories.length > 0 ? (
+          {ownCategories.length > INLINE_CATEGORIES ? (
+            <CategorySheet
+              categories={ownCategories}
+              label={t('detail.myCategories')}
+              selectedIds={filedIn}
+              onToggle={toggleCategory}
+            />
+          ) : ownCategories.length > 0 ? (
             <CategoryChoice
               categories={ownCategories}
               label={t('detail.myCategories')}

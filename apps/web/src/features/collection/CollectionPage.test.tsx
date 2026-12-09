@@ -30,6 +30,15 @@ const MANY = Array.from({ length: 30 }, (_, i) =>
 const SAGA = seriesSummary({ id: 'series-1', title: 'Vinland Saga', totalVolumes: 27, ownedCount: 12 });
 const COMPLETE = seriesSummary({ id: 'series-2', title: 'Berserk', totalVolumes: 41, ownedCount: 41 });
 
+/**
+ * Picks a category the way the shelf row offers it since #762: the built-in ranks behind
+ * « Rang », the reader's own behind « Catégories », each in a sheet.
+ */
+async function pickCategory(name: string, trigger: 'Rang' | 'Catégories' = 'Rang') {
+  await userEvent.click(await screen.findByRole('button', { name: trigger }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
+}
+
 describe('CollectionPage', () => {
   beforeEach(resetAuth);
 
@@ -283,8 +292,8 @@ describe('CollectionPage', () => {
 
     expect(await screen.findByText('Titre sans rang')).toBeInTheDocument();
 
-    // The chips are the categories the API returns, so the row appears with them.
-    await userEvent.click(await screen.findByText('Or'));
+    // The ranks are the categories the API returns, offered behind « Rang ».
+    await pickCategory('Or');
 
     expect(await screen.findByText('Titre doré')).toBeInTheDocument();
     expect(screen.queryByText('Titre sans rang')).not.toBeInTheDocument();
@@ -303,10 +312,38 @@ describe('CollectionPage', () => {
     ]);
     renderWithProviders(<CollectionPage />);
 
-    await userEvent.click(await screen.findByText('Doré'));
+    await pickCategory('Doré', 'Catégories');
 
     expect(await screen.findByText('Titre classé')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Titre sans rang')).not.toBeInTheDocument());
+  });
+
+  /**
+   * #762: every status, rank and category was a chip — seven rows of them on a tablet before
+   * the first book. The ranks and the reader's categories each sit behind one chip.
+   */
+  test('keeps the ranks and the categories behind one chip each', async () => {
+    const own = Array.from({ length: 22 }, (_, i) => customCategory({ id: `cat-${i}`, code: `c${i}`, label: `Catégorie ${i}` }));
+    server.use(http.get('*/api/categories', () => HttpResponse.json([...BUILTIN_CATEGORIES, ...own])));
+    libraryReturns([ROMAN]);
+    renderWithProviders(<CollectionPage />);
+
+    expect(await screen.findByRole('button', { name: 'Rang' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Catégories' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pile à lire' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Or' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Catégorie 3' })).not.toBeInTheDocument();
+
+    // The sheet searches its list, then the chip names the category in force.
+    await userEvent.click(screen.getByRole('button', { name: 'Catégories' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Catégories' }));
+    await userEvent.type(sheet.getByRole('textbox', { name: 'Chercher une catégorie' }), '21');
+    expect(sheet.queryByRole('button', { name: 'Catégorie 3' })).not.toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Catégorie 21' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Catégorie 21', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rang', pressed: false })).toBeInTheDocument();
   });
 
   test('sends the code of the selected category to the server', async () => {
@@ -321,7 +358,7 @@ describe('CollectionPage', () => {
     );
     renderWithProviders(<CollectionPage />);
 
-    await userEvent.click(await screen.findByText('Doré'));
+    await pickCategory('Doré', 'Catégories');
 
     await waitFor(() => expect(ranks).toContain('dore'));
   });
@@ -513,7 +550,7 @@ describe('CollectionPage', () => {
     await openMangaShelf();
 
     // A rank belongs to a volume, not to its run: the volume is listed, not its series.
-    await userEvent.click(await screen.findByText('Or'));
+    await pickCategory('Or');
 
     expect(await screen.findByText('Vinland Saga T3')).toBeInTheDocument();
     expect(screen.queryByText('Goodnight Punpun Omnibus')).not.toBeInTheDocument();
@@ -588,7 +625,7 @@ describe('CollectionPage', () => {
       libraryReturns([ROMAN]);
       renderWithProviders(<CollectionPage />);
 
-      const chipRow = (await screen.findByText('Or')).closest('[class*="chipRow"]');
+      const chipRow = (await screen.findByText('Pile à lire')).closest('[class*="chipRow"]');
       const sortRow = screen.getByText('Trier').closest('[class*="sortRow"]');
       expect(chipRow?.className).toMatch(/\bscroll-x\b/);
       expect(chipRow?.className).not.toMatch(/rowWide/);
@@ -601,7 +638,7 @@ describe('CollectionPage', () => {
       libraryReturns([ROMAN]);
       renderWithProviders(<CollectionPage />);
 
-      const chipRow = (await screen.findByText('Or')).closest('[class*="chipRow"]');
+      const chipRow = (await screen.findByText('Pile à lire')).closest('[class*="chipRow"]');
       const sortRow = screen.getByText('Trier').closest('[class*="sortRow"]');
       expect(chipRow?.className).toMatch(/rowWide/);
       expect(chipRow?.className).not.toMatch(/\bscroll-x\b/);
