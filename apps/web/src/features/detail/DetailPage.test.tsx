@@ -113,6 +113,15 @@ describe('DetailPage', () => {
     expect(screen.queryByText('sorti')).not.toBeInTheDocument();
   });
 
+  /** #773: « Standalone » was English left in the French locale. */
+  test('names a title outside any series « Tome unique »', async () => {
+    libraryItemReturns(libraryItem({ book: { ...libraryItem().book, seriesTitle: undefined } }));
+    renderDetail();
+
+    expect(await screen.findByText('Tome unique')).toBeInTheDocument();
+    expect(screen.queryByText('Standalone')).not.toBeInTheDocument();
+  });
+
   test('renders the title details', async () => {
     libraryItemReturns(ITEM);
     renderDetail();
