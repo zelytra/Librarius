@@ -15,6 +15,26 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.4] - 2026-12-09
+
+### Fixes
+
+- **web**: draw the book mark in the PWA home-screen icons (#796)
+
+### Documentation
+
+- record that the PWA is the only supported client (#794)
+
+### CI
+
+- **release**: commit the chart and changelog alignment straight to main (#798)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.3 (#792)
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.3...v1.0.4)
+
 ## [1.0.3] - 2026-12-09
 
 ### Fixes
