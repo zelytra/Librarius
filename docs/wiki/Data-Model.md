@@ -9,7 +9,7 @@ the same novel point at the same catalog row; each still has their own, private 
 
 | Entity | What it is |
 |---|---|
-| `series` | An ordered grouping of works — "One Piece", a novel trilogy. `total_volumes` is the count published so far: filled and refreshed off the request path by `SeriesVolumeRefresher` (#429, #602), asked again weekly (`volumes_checked_at`), raised when it grew, never lowered |
+| `series` | An ordered grouping of works — "One Piece", a novel trilogy. `total_volumes` is the count published so far: filled and refreshed off the request path by `SeriesVolumeRefresher` (#429, #602), asked again weekly (`volumes_checked_at`), raised when it grew, never lowered. One series per kind and folded title: the lookup folds accents, case and punctuation (#642, « Toilet Bound » = « Toilet-Bound »), and V58 (#767) merged the spellings founded before it into the oldest — volumes, follows, reviews, views, releases, reports and edits moved, the gaps of the one kept filled from the others |
 | `work` | The intellectual content: a novel, or *one volume* of a manga |
 | `edition` | One materialisation of a work: a specific publisher, ISBN, language, format |
 | `genre` | A normalised genre, decoupled from whatever free-text wording a provider used |
