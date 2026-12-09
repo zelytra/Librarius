@@ -11,8 +11,20 @@ const screens = import.meta.glob('../features/**/*Page.tsx', { query: '?raw', im
 describe('the back button', () => {
   test('sticks to the top of the screen', () => {
     expect(css).toMatch(/\.sticky-header\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;[^}]*background:\s*var\(--bg\)/);
-    expect(css).toMatch(/\.sticky-back\s*\{[^}]*position:\s*sticky;[^}]*top:\s*\d+px;[^}]*pointer-events:\s*none/);
-    expect(css).toMatch(/\.sticky-back > \*\s*\{[^}]*pointer-events:\s*auto/);
+  });
+
+  /**
+   * #758: floating alone, the button covered the first volume titles and the edition cards as
+   * they scrolled under it. It rides a bar of the page's own background, blurred, edge to edge.
+   */
+  test('rides a bar of its own rather than floating over the content', () => {
+    const rule = /\.sticky-back\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/position:\s*sticky/);
+    expect(rule).toMatch(/top:\s*0/);
+    expect(rule).toMatch(/background:\s*color-mix\(in srgb, var\(--bg\)/);
+    expect(rule).toMatch(/backdrop-filter:\s*blur/);
+    expect(rule).toMatch(/margin-inline:\s*calc\(-1 \* var\(--screen-pad-x\)\)/);
+    expect(rule).not.toMatch(/pointer-events:\s*none/);
   });
 
   // The icon button in a screen's header, not the « Retour » of an error state.

@@ -34,6 +34,9 @@ export const NAV_DESTINATIONS: readonly Destination[] = [
  * The side navigation lists it with the others; on a phone it is an icon in Home's header,
  * like Settings, because a seventh tab would cut « Bibliothèque » short in a 360px bar.
  */
+/** The achievements (#759): reached from Home's level chip and Stats, and from the navigation. */
+export const ACHIEVEMENTS_DESTINATION: Destination = { to: '/achievements', icon: 'emoji_events', labelKey: 'nav.achievements' };
+
 export const PEOPLE_DESTINATION: Destination = { to: '/people', icon: 'group', labelKey: 'nav.people' };
 
 /**

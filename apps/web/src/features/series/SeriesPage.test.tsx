@@ -79,6 +79,21 @@ describe('SeriesPage', () => {
    * The acceptance criterion of #45: the state of a volume is carried by its fill and its
    * icon, so it is readable without the text — and announced to a screen reader.
    */
+  /**
+   * #758: once the header scrolled away, « Sélectionner » floated over the middle of the grid,
+   * covering volume cards. It rides the top bar with the back button instead, always in reach.
+   */
+  test('keeps « Sélectionner » in the top bar, beside the back button', async () => {
+    seriesDetailReturns(SERIES);
+    renderSeries();
+
+    const select = await screen.findByRole('button', { name: 'Sélectionner' });
+    const back = screen.getByRole('button', { name: 'Retour' });
+    expect(select.closest('.sticky-back')).not.toBeNull();
+    expect(select.closest('.sticky-back')).toBe(back.closest('.sticky-back'));
+    expect(screen.getAllByRole('button', { name: 'Sélectionner' })).toHaveLength(1);
+  });
+
   test('tells the four volume states apart', async () => {
     seriesDetailReturns(SERIES);
     renderSeries();

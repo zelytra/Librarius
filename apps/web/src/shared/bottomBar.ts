@@ -1,4 +1,4 @@
-import { NAV_DESTINATIONS, NOTIFICATIONS_DESTINATION, PEOPLE_DESTINATION, PHONE_PRIMARY } from '../app/navigation';
+import { ACHIEVEMENTS_DESTINATION, NAV_DESTINATIONS, NOTIFICATIONS_DESTINATION, PEOPLE_DESTINATION, PHONE_PRIMARY } from '../app/navigation';
 
 /**
  * The pages the phone's bottom bar shows (#561): four by default (#504), the reader's pick
@@ -10,6 +10,7 @@ export const BOTTOM_BAR_MAX = 4;
 /** What the bar may hold, in the order it draws them. */
 export const BOTTOM_BAR_CHOICES: readonly string[] = [
   ...NAV_DESTINATIONS.map((d) => d.to),
+  ACHIEVEMENTS_DESTINATION.to,
   PEOPLE_DESTINATION.to,
   NOTIFICATIONS_DESTINATION.to,
 ];

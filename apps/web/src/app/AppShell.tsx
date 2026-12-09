@@ -70,8 +70,9 @@ export function AppShell() {
       <TermsWatcher />
       {/* Announces the achievements a write unlocked (#287). */}
       <AchievementWatcher />
-      {/* Report a problem from any screen (#489), above the phone's bottom bar. */}
-      <FeedbackButton raised={!wide && showBottomNav} />
+      {/* Report a problem from any screen (#489). Floating beside the side navigation only: on a
+          phone it covered buttons and cards (#758), and the « Plus » sheet carries it there. */}
+      {wide && <FeedbackButton />}
     </div>
   );
 }

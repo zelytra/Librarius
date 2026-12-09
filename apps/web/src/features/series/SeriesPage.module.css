@@ -40,7 +40,11 @@
 }
 
 .backRow {
-  padding: 14px 0 18px;
+  padding-block: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .backButton {

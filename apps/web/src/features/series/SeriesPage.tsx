@@ -292,6 +292,8 @@ function SeriesContent({ id }: { id: string }) {
           <button onClick={() => navigate(-1)} aria-label={t('common.back')} className={styles.backButton}>
             <Icon name="arrow_back" size={24} color="var(--overlay-ink)" />
           </button>
+          {/* In the top bar, always in reach: floating, it covered the volume cards (#758). */}
+          {owned > 0 && <SelectButton selection={selection} />}
         </div>
 
         <div className={styles.intro}>
@@ -344,7 +346,6 @@ function SeriesContent({ id }: { id: string }) {
 
         <div className={styles.volumesHead}>
           <h3 className={styles.sectionTitle}>{t('series.volumesTitle')}</h3>
-          {owned > 0 && <SelectButton selection={selection} />}
         </div>
 
         {/* The readers' rating of each volume, over the grid it maps (#379). */}

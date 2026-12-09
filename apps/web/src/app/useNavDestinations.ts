@@ -1,16 +1,17 @@
 import { useGetApiMe, type MeDto } from '../api/generated/librarius';
 import { useApiAuth } from '../shared/api';
-import { ADMIN_DESTINATION, NAV_DESTINATIONS, NOTIFICATIONS_DESTINATION, PEOPLE_DESTINATION, type Destination } from './navigation';
+import { ACHIEVEMENTS_DESTINATION, ADMIN_DESTINATION, NAV_DESTINATIONS, NOTIFICATIONS_DESTINATION, PEOPLE_DESTINATION, type Destination } from './navigation';
 
 /**
- * The destinations both navigations draw: the six of the application — plus the readers,
- * for the side navigation only (`withPeople`), and the notifications once signed in (#516).
+ * The destinations both navigations draw: the six of the application — plus the achievements
+ * and the readers (`withPeople`), and the notifications once signed in (#516).
  */
 export function useNavDestinations(withPeople = false): readonly Destination[] {
   const { authed } = useApiAuth();
   return [
     ...NAV_DESTINATIONS,
-    ...(withPeople ? [PEOPLE_DESTINATION] : []),
+    // Succès had no entry anywhere in the navigation (#759).
+    ...(withPeople ? [ACHIEVEMENTS_DESTINATION, PEOPLE_DESTINATION] : []),
     ...(withPeople && authed ? [NOTIFICATIONS_DESTINATION] : []),
   ];
 }
