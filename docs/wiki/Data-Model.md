@@ -9,7 +9,7 @@ the same novel point at the same catalog row; each still has their own, private 
 
 | Entity | What it is |
 |---|---|
-| `series` | An ordered grouping of works — "One Piece", a novel trilogy. `total_volumes` is the count published so far: filled and refreshed off the request path by `SeriesVolumeRefresher` (#429, #602), asked again weekly (`volumes_checked_at`), raised when it grew, never lowered. One series per kind and folded title: the lookup folds accents, case and punctuation (#642, « Toilet Bound » = « Toilet-Bound »), and V58 (#767) merged the spellings founded before it into the oldest — volumes, follows, reviews, views, releases, reports and edits moved, the gaps of the one kept filled from the others |
+| `series` | An ordered grouping of works — "One Piece", a novel trilogy. `total_volumes` is the count published so far: filled and refreshed off the request path by `SeriesVolumeRefresher` (#429, #602), asked again weekly (`volumes_checked_at`), raised when it grew, never lowered. One series per kind and folded title: the lookup folds accents, case and punctuation (#642, « Toilet Bound » = « Toilet-Bound »), and V58 (#767) merged the spellings founded before it into the oldest — volumes, follows, reviews, views, releases, reports and edits moved, the gaps of the one kept filled from the others. Two titles of one run (« Berserk » / « Berserk Edition Prestige ») are merged through a reviewed `duplicateOf` proposal (#782), the same moves for one pair |
 | `work` | The intellectual content: a novel, or *one volume* of a manga |
 | `edition` | One materialisation of a work: a specific publisher, ISBN, language, format |
 | `genre` | A normalised genre, decoupled from whatever free-text wording a provider used |
@@ -18,7 +18,14 @@ the same novel point at the same catalog row; each still has their own, private 
 
 An `edition` with no known length carries a `page_count_estimate` (V28) — its series' average,
 else a typical length for its kind — that every figure falls back on, and the publisher's
-`list_price` read from the BnF record (V29), from which the library value is computed.
+`list_price` read from the BnF record (V29), from which the library value is computed. The
+price is only ever read for a valid ISBN-13, matched exactly (#772); V59 cleared the ones a
+missing or malformed ISBN had picked up from another book.
+
+A work credits its people through `work_author` → `author` (V13), split from the credit line on
+its separators. A credit with none — « Adam Silvera Becky Albertalli » — credits each author it
+reads as when its words are exactly two or more authors already in the catalog, of at least two
+words each (#783): at runtime in `AuthorService`, and by V61 for the credits already stored.
 
 A `work` can have several `edition`s — a paperback and a hardcover of the same novel, say —
 because entries are matched against the existing catalog before a new one is created. See
@@ -33,14 +40,14 @@ for how that matching happens on the way in.
 | `user_avatar` | The member's profile picture (V39, #500): a 256 px JPEG the API wrote itself from the upload, never the upload. In the database like the cover thumbnails — a few tens of kB each, covered by the backups and the erasure with nothing else to run; one service (`AvatarService`) owns it, should it move to object storage one day |
 | `library_item` | A title of the user's library: its own `price` (V30), `page_count` and `format` (V32), the `language` it was read in (V43, #566), all private to the reader, reading status (`TO_READ`, `READING`, `READ`, `ABANDONED`), ownership (`OWNED`, `BORROWED`, `EBOOK`, `AUDIOBOOK`, `WISHLIST`, `NOT_OWNED` — V27, V33), rating (0.5 to 5 by half stars, a double checked in V34), review (private unless `review_shared`), acquisition date, rank (`rank_category_id`: a built-in shelf, at most one) and the reader's own categories (`library_item_category`, V54, #646: as many as they like — Or + Polar) |
 | `library_view`, `library_view_entry` | A reader's saved library layouts (V33, #451) — kind, shelf, sort, `layout`, `group_by_category` — and the manual order of each: one entry per placed title (`item_id`) or series block (`series_id`), by `position`, cascading away with the view, the title or the series |
-| `reading_progress` | Current page or percentage, start and finish dates — one row per `library_item` |
+| `reading_progress` | Current page or percentage, start and finish dates — one row per `library_item`; a title marked read stands on its last page at 100 % (#777, V60 for the rows already there) |
 | `wishlist_item` | Priority, estimated price, a note |
 | `series_follow` | "Tell me about the next volumes of this series" |
 | `reading_goal` | An annual target for one kind of book (`kind`, unique per user, year and kind — V25), in books, volumes or pages |
 | `cover_cache` | Resized BnF cover thumbnails by ark (`content` NULL = known miss) — V26 |
 | `user_achievement` | One unlocked achievement tier (V31), `seen_at` once announced; the catalogue, XP and levels live in code |
 | `user_activity` | One row per member and day they used the instance (V36, #491), `last_seen_at` moved forward at most once a minute, after the response — the monitoring's active members |
-| `feed_event` | What a member did that the feed shows (V38, #209): `FINISHED_READING`, `WISHLIST_ADDED` or `REVIEW_SHARED` on an `edition`, once per member, type and **work** (#761: another edition of a work already finished posts nothing, and a copy moved to another edition — another printing, a change of kind — carries its events along; V57 merged the duplicates already there). Logged where the action happens — finishing a title, adding a wish, sharing a review — never by an import or a bulk edit |
+| `feed_event` | What a member did that the feed shows (V38, #209): `FINISHED_READING`, `WISHLIST_ADDED` or `REVIEW_SHARED` on an `edition`, once per member, type and **work** (#761: another edition of a work already finished posts nothing, and a copy moved to another edition — another printing, a change of kind — carries its events along; V57 merged the duplicates already there). Logged where the action happens — finishing a title, adding a wish, sharing a review — never by an import or a bulk edit. Removing the title or the wish takes its events with it (#775); achievements already unlocked stay |
 | `notification` | One line of a member's bell (V41, #516): `type` `ACTIVITY`, `REACTION`, `COMMENT`, `FOLLOW` (V42, #544: a new follower — no event; a follow after an unfollow replaces the earlier row) or `RELEASE` (V48, #615: a volume announced for a followed series or author — no actor, an `upcoming_release_id` instead, unique per reader and announcement, cascading with the announcement) or `EDIT` (V50, #618: an admin's decision on the member's `catalog_edit`, which `catalog_edit_id` names; `edit_outcome` (V53, #634) keeps the outcome as sent), the `actor`, the `feed_event` and the `feed_comment` it is about, the `emote`, `read_at` once seen; cascades away with either account, the event or the comment. A new reaction from the same member replaces the previous notification. `user_follow.notify` (default true) and `app_user.notify_comments` (default true) say who wants which |
 | `feed_reaction`, `feed_comment` | A member's reaction to a feed event (one per member and event, `PRIMARY KEY (feed_event_id, user_id)`) and their flat comments (V38, #210); both cascade away with the event or the account |
 | `push_device` | One app install that receives push notifications (V49, #69): its FCM `token` (the key), the `platform` (`android`, `ios`) and the account it belongs to — the last one to register it |
