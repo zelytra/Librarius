@@ -33,6 +33,9 @@ public class WishlistService {
     @Inject
     LibraryItemRepository items;
 
+    @Inject
+    zelytra.librarius.social.FeedService feed;
+
     /**
      * Replaces the editable fields of a wish. A null price or note clears it — the caller
      * sends the state it wants, not a delta.
@@ -54,6 +57,8 @@ public class WishlistService {
         items.findByEdition(userId, wish.edition.id)
                 .filter(item -> item.ownership == Ownership.WISHLIST)
                 .ifPresent(item -> item.ownership = Ownership.NOT_OWNED);
+        // A wish taken back stops being « a ajouté à ses souhaits » (#775).
+        feed.forget(userId, wish.edition.id, zelytra.librarius.social.FeedService.Type.WISHLIST_ADDED);
         return wishes.deleteOwned(userId, id);
     }
 

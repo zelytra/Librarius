@@ -83,6 +83,18 @@ public class FeedService {
     }
 
     /**
+     * Takes a reader's events on an edition off the feed (#775) — the title or the wish they
+     * came from was deleted — with their reactions, comments and notifications (cascades).
+     */
+    public void forget(String userId, UUID editionId, Type... types) {
+        em.createNativeQuery("delete from feed_event where user_id = :user and edition_id = :edition and type in (:types)")
+                .setParameter("user", userId)
+                .setParameter("edition", editionId)
+                .setParameter("types", java.util.Arrays.stream(types).map(Enum::name).toList())
+                .executeUpdate();
+    }
+
+    /**
      * Carries a reader's events over to the edition their copy moved to (#761) — another printing
      * of the work, or the edition a change of kind gives it — so the event keeps its reactions
      * and comments, still finds the copy, and finishing the book again posts nothing new.

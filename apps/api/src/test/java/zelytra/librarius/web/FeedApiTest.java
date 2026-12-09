@@ -67,6 +67,61 @@ class FeedApiTest {
         assertEquals("WISHLIST_ADDED", about("alice", wished).get(0).get("type"));
     }
 
+    /**
+     * #775: a title deleted from the library kept posting « a terminé » to every follower, with
+     * its reactions and comments. Deleting it takes its events with it; another reader's events
+     * on the same book stay.
+     */
+    @Test
+    void deletingATitleTakesItsEventsOffTheFeed() {
+        mutual("alice", "bob");
+        mutual("alice", "carol");
+        String title = "Supprimé " + UUID.randomUUID();
+        String item = add("bob", title, "READ").getString("id");
+        shareReview("bob", item, 4, "Bien");
+        add("carol", title, "READ");
+        String event = feed("alice").getString("items.find { it.book.title == '" + title
+                + "' && it.type == 'FINISHED_READING' && it.actor.id == '" + SocialTestSupport.id("bob") + "' }.id");
+        react("alice", event, "LOVE", 204);
+
+        given().auth().oauth2(token("bob")).when().delete("/api/library/" + item).then().statusCode(204);
+
+        List<Map<String, Object>> left = about("alice", title);
+        assertEquals(1, left.size(), "only carol's event stays: " + left);
+        assertEquals(SocialTestSupport.id("carol"), ((Map<?, ?>) left.get(0).get("actor")).get("id"));
+        given().auth().oauth2(token("alice")).when().get("/api/feed/" + event).then().statusCode(404);
+    }
+
+    /** #775: the same through the selection bar's removal. */
+    @Test
+    void removingTitlesInBulkTakesTheirEventsOffTheFeed() {
+        mutual("alice", "bob");
+        String title = "Supprimé en lot " + UUID.randomUUID();
+        String item = add("bob", title, "READ").getString("id");
+        assertEquals(1, about("alice", title).size());
+
+        given().auth().oauth2(token("bob")).contentType("application/json")
+                .body("{ \"ids\": [\"" + item + "\"], \"remove\": true }")
+                .when().post("/api/library/bulk").then().statusCode(200);
+
+        assertEquals(0, about("alice", title).size());
+    }
+
+    /** #775: a wish deleted from the wishlist stops being « a ajouté à ses souhaits ». */
+    @Test
+    void deletingAWishTakesItsEventOffTheFeed() {
+        mutual("alice", "bob");
+        String wished = "Souhait supprimé " + UUID.randomUUID();
+        String wish = given().auth().oauth2(token("bob")).contentType("application/json")
+                .body("{ \"book\": { \"kind\": \"BOOK\", \"title\": \"" + wished + "\" } }")
+                .when().post("/api/wishlist").then().statusCode(201).extract().path("id");
+        assertEquals(1, about("alice", wished).size());
+
+        given().auth().oauth2(token("bob")).when().delete("/api/wishlist/" + wish).then().statusCode(204);
+
+        assertEquals(0, about("alice", wished).size());
+    }
+
     @Test
     void finishingABookBeingReadMakesAnEvent() {
         mutual("alice", "bob");

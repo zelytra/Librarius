@@ -61,6 +61,9 @@ public class LibraryResource {
     private static final int MAX_RATING = 5;
 
     @Inject
+    zelytra.librarius.library.LibraryRemovalService removal;
+
+    @Inject
     CurrentUser currentUser;
 
     @Inject
@@ -480,7 +483,7 @@ public class LibraryResource {
     @Path("/{id}")
     @Transactional
     public Response delete(@PathParam("id") UUID id) {
-        boolean removed = items.deleteOwned(currentUser.id(), id);
+        boolean removed = removal.remove(currentUser.id(), id);
         return removed ? Response.noContent().build() : Response.status(Response.Status.NOT_FOUND).build();
     }
 
@@ -512,7 +515,7 @@ public class LibraryResource {
         int updated = 0;
         for (UUID id : targets) {
             if (Boolean.TRUE.equals(dto.remove())) {
-                if (items.deleteOwned(userId, id)) {
+                if (removal.remove(userId, id)) {
                     updated++;
                 }
                 continue;
