@@ -58,10 +58,12 @@ export async function apiClient<T>(url: string, init: RequestInit = {}): Promise
   // token is invisible; when that fails the session ends in place and the screen's sign-in
   // prompt shows — never a redirect (#494).
   if (response.status === 401) {
-    const renewed = await tryRenewSession();
-    if (renewed) {
+    // A renewal that could not be made (no network, Keycloak down) keeps the session: the 401
+    // surfaces as an ordinary failure, and the next call tries again (#800).
+    const renewal = await tryRenewSession();
+    if (renewal === 'renewed') {
       response = await send(url, init, getAccessToken());
-    } else {
+    } else if (renewal === 'refused') {
       endExpiredSession();
     }
   }

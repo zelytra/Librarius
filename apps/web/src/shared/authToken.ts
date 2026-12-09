@@ -6,6 +6,8 @@
  * which the client then reads synchronously.
  */
 
+import { isSessionRefused } from './sessionRestore';
+
 let accessToken: string | undefined;
 let renewSession: (() => Promise<void>) | undefined;
 let endSession: (() => void) | undefined;
@@ -32,16 +34,17 @@ export function setSessionHandlers(handlers: {
 }
 
 /**
- * Attempts a silent renewal. Returns true when a fresh token is available, false when
- * the caller should give up and end the session (`endExpiredSession`).
+ * Attempts a silent renewal: `renewed` when a fresh token is available, `refused` when the
+ * caller should give up and end the session (`endExpiredSession`), `unavailable` when the
+ * renewal could not be made — no network, Keycloak down — and the session is kept (#800).
  */
-export async function tryRenewSession(): Promise<boolean> {
-  if (!renewSession) return false;
+export async function tryRenewSession(): Promise<'renewed' | 'refused' | 'unavailable'> {
+  if (!renewSession) return 'refused';
   try {
     await renewSession();
-    return accessToken != null;
-  } catch {
-    return false;
+    return accessToken != null ? 'renewed' : 'refused';
+  } catch (error) {
+    return isSessionRefused(error) ? 'refused' : 'unavailable';
   }
 }
 
