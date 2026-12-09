@@ -1142,12 +1142,16 @@
       "BOOKWORM": {
         "name": "Bookworm",
         "description_one": "Finish {{value}} book.",
-        "description_other": "Finish {{value}} books."
+        "description_other": "Finish {{value}} books.",
+        "done_one": "{{value}} book finished",
+        "done_other": "{{value}} books finished"
       },
       "PAGE_EATER": {
         "name": "Page-eater",
         "description_one": "Read {{value}} page.",
-        "description_other": "Read {{value}} pages."
+        "description_other": "Read {{value}} pages.",
+        "done_one": "{{value}} page read",
+        "done_other": "{{value}} pages read"
       },
       "FINISHER": {
         "name": "Finisher",
@@ -1164,7 +1168,9 @@
       "ON_A_ROLL": {
         "name": "On a roll",
         "description_one": "Finish at least one book every week, {{value}} week in a row.",
-        "description_other": "Finish at least one book every week, {{value}} weeks in a row."
+        "description_other": "Finish at least one book every week, {{value}} weeks in a row.",
+        "done_one": "{{value}} week in a row",
+        "done_other": "{{value}} weeks in a row"
       },
       "GOAL_GETTER": {
         "name": "Goal-getter",
@@ -1177,7 +1183,9 @@
       "CRITIC": {
         "name": "Critic",
         "description_one": "Rate {{value}} book.",
-        "description_other": "Rate {{value}} books."
+        "description_other": "Rate {{value}} books.",
+        "done_one": "{{value}} book rated",
+        "done_other": "{{value}} books rated"
       },
       "WORDSMITH": {
         "name": "Wordsmith",
@@ -1186,22 +1194,30 @@
       "LIBRARIAN": {
         "name": "Librarian",
         "description_one": "Reach {{value}} title in your library.",
-        "description_other": "Reach {{value}} titles in your library."
+        "description_other": "Reach {{value}} titles in your library.",
+        "done_one": "{{value}} title in your library",
+        "done_other": "{{value}} titles in your library"
       },
       "SORTER": {
         "name": "Sorter",
         "description_one": "File your books under {{value}} category.",
-        "description_other": "File your books under {{value}} different categories."
+        "description_other": "File your books under {{value}} different categories.",
+        "done_one": "{{value}} category",
+        "done_other": "{{value}} categories"
       },
       "EXPLORER": {
         "name": "Explorer",
         "description_one": "Own books in {{value}} genre.",
-        "description_other": "Own books in {{value}} different genres."
+        "description_other": "Own books in {{value}} different genres.",
+        "done_one": "{{value}} genre",
+        "done_other": "{{value}} genres"
       },
       "POLYGLOT": {
         "name": "Polyglot",
         "description_one": "Own books in {{value}} language.",
-        "description_other": "Own books in {{value}} languages."
+        "description_other": "Own books in {{value}} languages.",
+        "done_one": "{{value}} language",
+        "done_other": "{{value}} languages"
       },
       "OMNIVORE": {
         "name": "Omnivore",
@@ -1210,7 +1226,9 @@
       "SCOUT": {
         "name": "Scout",
         "description_one": "Add {{value}} title from Discover.",
-        "description_other": "Add {{value}} titles from Discover."
+        "description_other": "Add {{value}} titles from Discover.",
+        "done_one": "{{value}} title added from Discover",
+        "done_other": "{{value}} titles added from Discover"
       },
       "FAN": {
         "name": "Fan",
@@ -1221,6 +1239,7 @@
         "description": "Own an author's whole known bibliography (three works at least)."
       }
     },
+    "maxed": "Top tier reached · {{done}}",
     "progress": "{{value}} / {{target}}",
     "unlockedMany_one": "{{count}} achievement unlocked (+{{xp}} XP) — see it in Achievements",
     "unlockedMany_other": "{{count}} achievements unlocked (+{{xp}} XP) — see them in Achievements"

@@ -49,15 +49,23 @@ export function LevelCard({ data }: { data: AchievementsDto }) {
 }
 
 function AchievementCard({ a }: { a: AchievementDto }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const code = a.code ?? '';
   const tiers = a.tiers ?? 1;
   const tier = a.tier ?? 0;
   const unlocked = tier > 0;
   const complete = a.nextThreshold == null;
   const locale = activeLanguage();
-  // The description names the bar to clear next, or the last one once everything is earned.
+  // The description names the bar to clear next. At the last tier there is none: a counted
+  // achievement then says the top is reached and where the count stands (#763) — the count
+  // used to be printed as a goal, « Termine 2 755 livres. ».
   const target = a.nextThreshold ?? a.value ?? 0;
+  const value = a.value ?? 0;
+  const doneKey = `achievements.items.${code}.done`;
+  const description =
+    complete && i18n.exists(`${doneKey}_other`)
+      ? t('achievements.maxed', { done: t(doneKey, { count: value, value: value.toLocaleString(locale) }) })
+      : t(`achievements.items.${code}.description`, { count: target, value: target.toLocaleString(locale) });
   const currentTier = tierKey(tier, tiers);
   return (
     <li className={`${styles.card} ${unlocked ? styles.cardOn : ''}`}>
@@ -74,9 +82,7 @@ function AchievementCard({ a }: { a: AchievementDto }) {
           <span className={styles.name}>{t(`achievements.items.${code}.name`)}</span>
           {currentTier && <span className={styles.tierName}>{t(`achievements.tiers.${currentTier}`)}</span>}
         </div>
-        <p className={styles.description}>
-          {t(`achievements.items.${code}.description`, { count: target, value: target.toLocaleString(locale) })}
-        </p>
+        <p className={styles.description}>{description}</p>
         {tiers > 1 && (
           <div className={styles.pips} role="img" aria-label={t('achievements.tiersLabel', { tier, tiers })}>
             {Array.from({ length: tiers }, (_, i) => (

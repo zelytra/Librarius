@@ -49,6 +49,25 @@ describe('AchievementsPage (#287)', () => {
     expect(screen.getByText(/À débloquer/)).toBeInTheDocument();
   });
 
+  /**
+   * #763: at its last tier an achievement printed the reader's own count as a goal
+   * (« Termine 2 755 livres. »). It says the top is reached, and what the count stands at.
+   */
+  test('says the last tier is reached rather than turning the count into a goal', async () => {
+    server.use(http.get('*/api/achievements', () => HttpResponse.json({
+      ...PROGRESS,
+      achievements: [
+        { code: 'BOOKWORM', family: 'READING', tiers: 4, tier: 4, unlockedAt: '2026-03-02T10:00:00Z', value: 2755, xpEarned: 400 },
+        { code: 'LIBRARIAN', family: 'CURATION', tiers: 3, tier: 3, unlockedAt: '2026-03-02T10:00:00Z', value: 1, xpEarned: 100 },
+      ],
+    })));
+    renderWithProviders(<AchievementsPage />);
+
+    expect(await screen.findByText('Palier maximal atteint · 2 755 livres terminés')).toBeInTheDocument();
+    expect(screen.getByText('Palier maximal atteint · 1 titre dans ta bibliothèque')).toBeInTheDocument();
+    expect(screen.queryByText(/Termine 2 755 livres/)).not.toBeInTheDocument();
+  });
+
   test('announces a new unlock once, then marks it seen', async () => {
     let unseen = [{ code: 'COMEBACK', tier: 1, tiers: 1, xp: 50 }];
     const seen = vi.fn();
