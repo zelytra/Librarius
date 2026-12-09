@@ -131,8 +131,38 @@ git push origin v0.5.0
    `web.image.tag` / `api.image.tag` in `values.yaml`
    (`.github/scripts/sync-version.sh`), then `helm lint` and `helm package`.
 5. **Creates the GitHub release**, with those notes and the packaged chart attached.
-6. **Opens a pull request** `chore/release-X.Y.Z` into `main` carrying the aligned chart
-   and the new `CHANGELOG.md` section — `main` takes no direct commit, not even from CI.
+6. **Commits the aligned chart and the new `CHANGELOG.md` section straight to `main`**
+   (`.github/scripts/align-main.sh`, [#797](https://github.com/zelytra/Librarius/issues/797)), on top of the current `main` and retried if
+   `main` moves during the push. This is the only commit `main` takes without a pull
+   request: the `main` branch ruleset requires one of everyone and lists **deploy keys**
+   as its single bypass actor. The release pushes with the `RELEASE_DEPLOY_KEY` secret, the
+   private half of the repository's only write-enabled deploy key (setup below).
+
+### Letting the release push to `main` (one-off setup)
+
+Without these, a release still publishes its images, its notes and its chart, and deploys
+production; only the alignment step fails, and says which secret is missing.
+
+1. Create the key, with no passphrase, outside the repository:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "librarius-release" -f librarius-release
+   ```
+
+2. **Settings → Deploy keys → Add deploy key**: title `release`, the content of
+   `librarius-release.pub`, **Allow write access** ticked.
+3. **Settings → Secrets and variables → Actions → New repository secret**:
+   `RELEASE_DEPLOY_KEY`, the content of the private `librarius-release` file. Then delete both
+   files.
+4. **Settings → Rules → Rulesets → New branch ruleset**: name `main`, enforcement
+   *Active*, target *Default branch*, bypass list **Deploy keys** (*Always allow*), and the
+   rules *Restrict deletions*, *Block force pushes* and *Require a pull request before
+   merging* (0 approvals, conversation resolution required, squash and rebase only).
+5. **Settings → Branches**: delete the classic protection rule on `main`. It has no bypass
+   for a deploy key, and would keep refusing the push.
+
+Keep that deploy key the only one with write access: every write-enabled deploy key can
+push to `main` without review.
 
 ### Image tags a tag produces
 

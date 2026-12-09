@@ -76,7 +76,8 @@ cd apps/api && ./mvnw -B package -DskipTests && cd ../web && pnpm gen:api
 
 `main` ← `feature/*`. **There is no `develop` branch.**
 
-- **Never commit directly** on `main`.
+- **Never commit directly** on `main`. Only the release workflow does, for its `chore(release)`
+  alignment commit (#797).
 - One branch per change, cut from an up-to-date `main`.
 - Conventional commits **in English**: `feat(web): …`, `fix(api): …`, `docs: …`, `ci: …`.
 - Commit identity for agent sessions: `Claude` / `noreply@anthropic.com` (what the session hook

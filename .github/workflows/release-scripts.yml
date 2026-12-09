@@ -42,6 +42,9 @@ jobs:
       - name: Attaching the mobile files waits for the release (#541)
         run: bash .github/scripts/attach-release-assets.test.sh
 
+      - name: The alignment lands on main, once, on top of what moved (#797)
+        run: bash .github/scripts/align-main.test.sh
+
       - name: The production deploy runs only 'deploy X.Y.Z' (#709)
         run: bash infra/production/pagivore-deploy.test.sh
 

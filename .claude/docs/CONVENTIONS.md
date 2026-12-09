@@ -142,7 +142,9 @@ main        ────●──●──●──────────●�
 There is **no `develop` branch**. Pull requests target `main` directly: the two branches
 held identical content most of the time, and the extra merge bought nothing.
 
-- **No direct commit** on `main`.
+- **No direct commit** on `main`. The single exception is the release workflow's
+  `chore(release)` alignment commit ([#797](https://github.com/zelytra/Librarius/issues/797)): the `main` ruleset lets deploy keys, and
+  nothing else, bypass its pull-request rule; the release holds the only write-enabled one.
 - Branch from an **up-to-date** `main` (`git fetch && git reset --hard origin/main`).
 - Naming: `feature/<short-topic>`, `fix/<topic>`, `docs/<topic>`, `ci/<topic>`.
 - One branch = one coherent change = one pull request.
@@ -175,9 +177,9 @@ Two consequences worth knowing before reaching for `git tag`:
   tag placed on an old commit runs that commit's `release.yml` — or nothing at all, if the
   workflow did not exist yet. And `main` has moved on: labelling an old point with a
   version whose work came later publishes a release that lies about what it contains.
-- The alignment pull request is cut from the **current `main`**, not from the tag, on
-  purpose — a branch based on the tag would ask to revert everything that landed in
-  between. `release.yml` says so in its own comments; do not "fix" it.
+- The alignment commit is cut from the **current `main`**, not from the tag, on
+  purpose — a commit based on the tag would revert everything that landed in
+  between. `align-main.sh` says so in its own comments; do not "fix" it.
 
 Because the changelog is generated from the commit subjects, a badly typed subject ends up
 verbatim in a published release: `type(scope): summary`, nothing else.

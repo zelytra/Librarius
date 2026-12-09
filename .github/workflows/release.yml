@@ -12,7 +12,7 @@ on:
     tags:
       - 'v*'
 
-# Two releases at once would race on the alignment branch and on GHCR aliases.
+# Two releases at once would race on the alignment commit and on GHCR aliases.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -154,16 +154,19 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       RANGE: ${{ needs.version.outputs.range }}
       COMPARE: ${{ needs.version.outputs.compare }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      # The deploy key is what pushes the alignment commit to `main` (#797): the `main`
+      # ruleset lists deploy keys as its only bypass actor. GITHUB_TOKEN cannot be one on a
+      # personal repository. Checking out with it makes `git push` go over SSH as the key.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Render the release notes
         run: |
@@ -200,53 +203,25 @@ jobs:
             "${flags[@]}" \
             dist/librarius-"$VERSION".tgz
 
-      # The chart version and the changelog belong in the repository, but `main` takes
-      # no direct commit (.claude/docs/CONVENTIONS.md): they come back through a pull
-      # request like anything else.
-      #
-      # The branch is cut from the current `main`, not from the tag: `main` may already
-      # have moved on, and a branch based on the tag would ask to revert whatever landed
-      # in between. The generated files are therefore produced a second time, on top of
-      # `main`. `release-notes.md` and `dist/` are untracked and survive the switch.
-      - name: Open the alignment pull request
+      # The chart version and the changelog belong in the repository: they are committed
+      # straight to `main` (#797). The branch ruleset requires a pull request of everyone
+      # except deploy keys, and `RELEASE_DEPLOY_KEY` is the only one with write access, so
+      # this commit is the only one that skips review.
+      # The script cuts it from the current `main`, not from the tag, and retries when
+      # `main` moves during the push. `release-notes.md` and `dist/` are untracked and
+      # survive the switch.
+      - name: Commit the alignment to main
+        env:
+          HAS_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
         run: |
-          branch="chore/release-${VERSION}"
+          if [ "$HAS_DEPLOY_KEY" != "true" ]; then
+            echo "::error::The RELEASE_DEPLOY_KEY secret is missing, main cannot be aligned — docs/DEPLOYMENT.md § 'Letting the release push to main'."
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git checkout -- .
-          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          git switch -c "$branch" refs/remotes/origin/main
-
-          bash .github/scripts/sync-version.sh "$VERSION"
-          awk '
-            { print }
-            /^<!-- releases:start -->$/ && !inserted {
-              print ""
-              while ((getline line < "release-notes.md") > 0) print line
-              inserted = 1
-            }
-          ' CHANGELOG.md > CHANGELOG.next
-          mv CHANGELOG.next CHANGELOG.md
-
-          if git diff --quiet -- CHANGELOG.md infra/helm/librarius; then
-            echo "Nothing to align, main already matches ${GITHUB_REF_NAME}."
-            exit 0
-          fi
-
-          git add CHANGELOG.md infra/helm/librarius/Chart.yaml infra/helm/librarius/values.yaml
-          git commit -m "chore(release): align the chart and changelog with ${GITHUB_REF_NAME}" \
-            -m "Written by the release workflow: the chart version, the default image tags and the changelog now say what ${GITHUB_REF_NAME} published."
-          git push origin "$branch"
-
-          # Opening pull requests from Actions requires the repository setting
-          # "Allow GitHub Actions to create and approve pull requests". Without it the
-          # branch is still pushed and the release stands: only the merge is manual.
-          if ! gh pr create --base main --head "$branch" \
-            --title "chore(release): align the chart and changelog with ${GITHUB_REF_NAME}" \
-            --body "Chart version, \`appVersion\`, default image tags and \`CHANGELOG.md\` aligned with the \`${GITHUB_REF_NAME}\` release."; then
-            echo "::warning::Could not open the pull request. Branch \`${branch}\` is pushed, open it by hand."
-          fi
+          bash .github/scripts/align-main.sh "$VERSION" release-notes.md "$GITHUB_REF_NAME"
 
   # Production, https://pagivore.fr (#709). Final tags only: a pre-release publishes its
   # images and its release, and production stays where it was.
