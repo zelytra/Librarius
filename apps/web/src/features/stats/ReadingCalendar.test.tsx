@@ -222,7 +222,7 @@ describe('ReadingCalendar', () => {
       readingsReturn([]);
       renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
 
-      expect(await screen.findByText(/2\u202f?\s?313 livres lus sans date de fin n’apparaissent pas ici/)).toBeInTheDocument();
+      expect(await screen.findByText(/2\u202f?\s?313 livres lus sans date de fin n'apparaissent pas ici/)).toBeInTheDocument();
     });
   });
 });

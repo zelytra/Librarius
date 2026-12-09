@@ -90,7 +90,7 @@
     "pickedDay_one": "{{date}} · {{count}} lecture",
     "pickedDay_other": "{{date}} · {{count}} lectures",
     "allMonth": "Tout le mois",
-    "undated_one": "{{count}} livre lu sans date de fin n’apparaît pas ici : ajoute sa date depuis sa fiche.",
-    "undated_other": "{{count}} livres lus sans date de fin n’apparaissent pas ici : ajoute leur date depuis leur fiche."
+    "undated_one": "{{count}} livre lu sans date de fin n'apparaît pas ici : ajoute sa date depuis sa fiche.",
+    "undated_other": "{{count}} livres lus sans date de fin n'apparaissent pas ici : ajoute leur date depuis leur fiche."
   }
 }
