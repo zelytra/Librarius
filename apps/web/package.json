@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:api": "orval --config orval.config.ts",
-    "generate:icon-font": "node scripts/generate-icon-font.mjs"
+    "generate:icon-font": "node scripts/generate-icon-font.mjs",
+    "generate:pwa-icons": "node scripts/generate-pwa-icons.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",
@@ -51,6 +52,7 @@
     "jsdom": "^31.0.1",
     "msw": "^3.0.5",
     "orval": "^8.23.0",
+    "sharp": "0.35.5",
     "subset-font": "^2.5.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.65.0",

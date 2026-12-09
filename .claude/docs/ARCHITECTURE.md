@@ -168,6 +168,11 @@ src/
   generate:icon-font` and commit the regenerated font — same shape as `gen:api`, a
   generated artifact that is never hand-edited. A name missing from that table throws
   under Vitest rather than silently rendering a blank glyph.
+- **Home-screen icons**: the four PNGs the manifest and `apple-touch-icon` point at
+  (`public/pwa-*.png`, `public/apple-touch-icon.png`) are rendered from `public/favicon.svg`
+  and `icons/*.svg` by `pnpm --filter @librarius/web generate:pwa-icons` — never hand-edited.
+  `src/pwa/icons.test.ts` fails on a blank fill, a transparent iOS or maskable icon, or a mark
+  outside the maskable safe zone ([#795](https://github.com/zelytra/Librarius/issues/795)).
 
 ### Decided changes
 
