@@ -92,6 +92,7 @@ public class AuthorService {
         if (names.isEmpty()) {
             return Set.of();
         }
+        names = splitIntoKnownAuthors(names);
 
         Map<String, Author> known = authors.byKeys(names.keySet());
         Set<Author> resolved = new LinkedHashSet<>();
@@ -103,6 +104,96 @@ public class AuthorService {
             return created;
         })));
         return resolved;
+    }
+
+    /** Fewest words a person must carry to be cut out of a credit line with no separator. */
+    private static final int MIN_WORDS_PER_AUTHOR = 2;
+
+    /** Longest run of words tried against the catalog: a handful of people, bounded. */
+    private static final int MAX_SPLIT_WORDS = 16;
+
+    /**
+     * Replaces every name that reads exactly as two or more authors the catalog already holds
+     * — « John Tiffany Jack Thorne Joanne Kathleen Rowling », a provider having dropped the
+     * separators — with those authors, in order (#783). A name only partly made of known
+     * authors is kept whole: the text alone cannot tell where one person ends. Each author cut
+     * out carries at least two words, so « Victor Hugo » is never two people. The same rule as
+     * the backfill of {@code V61__split_concatenated_author_credits.sql}.
+     *
+     * @param names folded key to spelling, in credit order
+     * @return the same map when nothing splits, otherwise a new one in credit order
+     */
+    private Map<String, String> splitIntoKnownAuthors(Map<String, String> names) {
+        Map<String, List<String>> wordsByKey = new LinkedHashMap<>();
+        Set<String> candidates = new LinkedHashSet<>();
+        for (String key : names.keySet()) {
+            if (!key.matches("[a-z0-9]+(-[a-z0-9]+)*")) {
+                continue;
+            }
+            List<String> words = List.of(key.split("-"));
+            if (words.size() < 2 * MIN_WORDS_PER_AUTHOR || words.size() > MAX_SPLIT_WORDS) {
+                continue;
+            }
+            wordsByKey.put(key, words);
+            for (int from = 0; from < words.size(); from++) {
+                for (int to = from + MIN_WORDS_PER_AUTHOR; to <= words.size(); to++) {
+                    if (to - from < words.size()) {
+                        candidates.add(String.join("-", words.subList(from, to)));
+                    }
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
+            return names;
+        }
+        Map<String, Author> known = authors.byKeys(candidates);
+        if (known.isEmpty()) {
+            return names;
+        }
+
+        Map<String, String> split = new LinkedHashMap<>();
+        boolean changed = false;
+        for (Map.Entry<String, String> entry : names.entrySet()) {
+            List<String> words = wordsByKey.get(entry.getKey());
+            List<String> parts = words == null ? null : fewestKnownParts(words, known.keySet());
+            if (parts == null) {
+                split.putIfAbsent(entry.getKey(), entry.getValue());
+                continue;
+            }
+            changed = true;
+            for (String part : parts) {
+                split.putIfAbsent(part, known.get(part).name);
+            }
+        }
+        return changed ? split : names;
+    }
+
+    /**
+     * The fewest known keys whose words, end to end, are exactly these words; null when there
+     * is no such cut into at least two of them. Ties go to the longest first author.
+     */
+    static List<String> fewestKnownParts(List<String> words, Set<String> knownKeys) {
+        int n = words.size();
+        // best[i]: the fewest known keys covering words[i..n), or null when none does.
+        @SuppressWarnings("unchecked")
+        List<String>[] best = new List[n + 1];
+        best[n] = List.of();
+        for (int from = n - 1; from >= 0; from--) {
+            for (int to = n; to >= from + MIN_WORDS_PER_AUTHOR; to--) {
+                String key = String.join("-", words.subList(from, to));
+                if (best[to] == null || !knownKeys.contains(key)
+                        || (from == 0 && to == n)) {
+                    continue;
+                }
+                if (best[from] == null || best[to].size() + 1 < best[from].size()) {
+                    List<String> parts = new ArrayList<>(best[to].size() + 1);
+                    parts.add(key);
+                    parts.addAll(best[to]);
+                    best[from] = parts;
+                }
+            }
+        }
+        return best[0];
     }
 
     /**
