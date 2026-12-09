@@ -195,16 +195,54 @@ public class ReadingProgressRepository implements PanacheRepositoryBase<ReadingP
     }
 
     /**
-     * The readings finished between {@code from} and {@code to}, oldest first (#479): what the
-     * Stats calendar draws. A title given up on is no finished reading and is left out.
+     * The months a finished reading ends in, newest first, each with how many end there
+     * (#790): where the Stats calendar opens and what its month picker offers. A title given up
+     * on is left out, as on the calendar.
+     *
+     * @return {@code [year, month, count]} rows
      */
-    public List<Object[]> finishedBetween(String userId, LocalDate from, LocalDate to) {
+    public List<Object[]> finishedMonths(String userId) {
+        return getEntityManager().createQuery("""
+                        select year(rp.finishedAt), month(rp.finishedAt), count(rp)
+                        from ReadingProgress rp join rp.libraryItem li
+                        where li.userId = :userId
+                          and rp.finishedAt is not null
+                          and li.status <> :abandoned
+                        group by year(rp.finishedAt), month(rp.finishedAt)
+                        order by year(rp.finishedAt) desc, month(rp.finishedAt) desc
+                        """, Object[].class)
+                .setParameter("userId", userId)
+                .setParameter("abandoned", LibraryStatus.ABANDONED)
+                .getResultList();
+    }
+
+    /** The titles marked read that carry no finish date (#790), which no calendar can place. */
+    public long countReadUndated(String userId) {
+        return getEntityManager().createQuery("""
+                        select count(li) from LibraryItem li left join li.progress rp
+                        where li.userId = :userId
+                          and li.status = :read
+                          and rp.finishedAt is null
+                        """, Long.class)
+                .setParameter("userId", userId)
+                .setParameter("read", LibraryStatus.READ)
+                .getSingleResult();
+    }
+
+    /**
+     * The finished readings that overlap {@code from}–{@code to}, oldest finish first (#479):
+     * what the Stats calendar draws. A reading counts from its start (or its finish alone) to
+     * its finish, so one that runs on into the next month shows in both (#786). A title given
+     * up on is no finished reading and is left out.
+     */
+    public List<Object[]> finishedOverlapping(String userId, LocalDate from, LocalDate to) {
         return getEntityManager().createQuery("""
                         select li.id, w.title, e.coverUrl, w.kind, rp.startedAt, rp.finishedAt, rp.finishedMonthOnly,
                                li.rating, e.pageCount
                         from ReadingProgress rp join rp.libraryItem li join li.edition e join e.work w
                         where li.userId = :userId
-                          and rp.finishedAt between :from and :to
+                          and rp.finishedAt >= :from
+                          and coalesce(rp.startedAt, rp.finishedAt) <= :to
                           and li.status <> :abandoned
                         order by rp.finishedAt asc, w.title asc
                         """, Object[].class)

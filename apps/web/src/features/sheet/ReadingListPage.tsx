@@ -261,11 +261,14 @@ const HISTORY_START = '1900-01-01';
 function ReadingListContent({ year, onYear }: { year: number; onYear: (year: number) => void }) {
   const { t } = useTranslation();
   const thisYear = new Date().getFullYear();
-  const { data: readings, isPending, isError, refetch } = useGetApiStatsReadings(
+  const { data: overlapping, isPending, isError, refetch } = useGetApiStatsReadings(
     { from: `${year}-01-01`, to: `${year}-12-31` },
     // The year shown stays on screen while the next one loads.
     { query: { placeholderData: keepPreviousData } },
   );
+  // The endpoint also returns a reading that runs on into the next year (#786): the list is
+  // the year's finished readings alone.
+  const readings = overlapping?.filter((r) => r.finishedAt?.startsWith(`${year}-`));
   // The years offered are the Stats timeline's (#668): those read in, this one and the last.
   const history = useGetApiStatsTimeline({ from: HISTORY_START, to: `${thisYear}-12-31`, granularity: 'year' });
   if (isPending) return <Loading />;

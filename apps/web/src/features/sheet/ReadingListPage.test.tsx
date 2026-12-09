@@ -173,6 +173,18 @@ describe('ReadingListPage (#661)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
+  test('leaves out a reading started this year and finished the next (#786)', async () => {
+    readingsReturn([
+      { itemId: 'a', title: 'Dune', finishedAt: '2025-02-03' },
+      { itemId: 'b', title: 'Ubik', startedAt: '2025-12-28', finishedAt: '2026-01-04' },
+    ]);
+    renderList();
+
+    const table = await screen.findByRole('table', { name: 'Liste de lecture 2025' });
+    expect(within(table).getByText('Dune')).toBeInTheDocument();
+    expect(within(table).queryByText('Ubik')).not.toBeInTheDocument();
+  });
+
   test('offers a retry when the readings cannot be loaded', async () => {
     server.use(http.get('*/api/stats/readings', () => new HttpResponse(null, { status: 500 })));
     renderList();
