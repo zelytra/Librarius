@@ -60,6 +60,13 @@
   margin-top: 3px;
 }
 
+/* The pages figure is still an estimate (#764): said once, under the figures. */
+.estimate {
+  font-size: var(--fs-12);
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+
 .actions {
   display: flex;
   gap: 8px;

@@ -89,7 +89,7 @@ function MonthlyBars({ months, metric, split, caption }: {
   const details = (month: MonthPoint) => {
     const head = t('stats:timeline.tooltip', {
       month: long[month.month - 1],
-      books: month.books,
+      count: month.books,
       pages: month.pages.toLocaleString(locale),
     });
     const kinds = KIND_GROUPS.filter((kind) => month.byKind[kind] > 0)

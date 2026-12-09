@@ -6,7 +6,7 @@ import { Button } from '../../shared/ui/primitives';
 import { AuthorNames } from '../author/AuthorNames';
 import type { LibraryItemDto, StatsDto } from '../../api/generated/librarius';
 import { activeLanguage } from '../../i18n/languages';
-import { pagesRead } from '../../shared/pagesRead';
+import { pagesEstimateNote, pagesRead } from '../../shared/pagesRead';
 import styles from './HomeShowcase.module.css';
 
 /** Covers drawn in the shelf of the showcase: enough to read as a library, few enough to load. */
@@ -40,6 +40,7 @@ export function HomeShowcase({
 
   // An estimate while lengths are still being filled in, left out while there is none.
   const pages = pagesRead(stats);
+  const estimate = pagesEstimateNote(t, pages);
   const figures: { value: number; prefix?: string; label: string }[] = [
     { value: total, label: t('home.showcase.titles', { count: total }) },
     { value: stats?.seriesCount ?? 0, label: t('home.showcase.series', { count: stats?.seriesCount ?? 0 }) },
@@ -64,6 +65,7 @@ export function HomeShowcase({
               </div>
             ))}
           </div>
+          {estimate && <p className={styles.estimate}>{estimate}</p>}
           <div className={styles.actions}>
             <Button variant="primary" size="compact" onClick={() => navigate('/discover')}>
               <Icon name="add" size={18} color="var(--on-accent-fill)" />
@@ -105,7 +107,7 @@ export function HomeShowcase({
             <span className={styles.nowLabel}>{t('home.showcase.now')}</span>
             <h3 className={styles.nowTitle}>{current.book?.title}</h3>
             <span className={styles.nowAuthor}>
-              <AuthorNames text={current.book?.authors} />
+              <AuthorNames text={current.book?.authors} refs={current.book?.authorRefs} />
             </span>
             <div
               className={styles.nowTrack}

@@ -5,7 +5,8 @@ import { Icon } from '../../shared/ui/Icon';
 import { Screen, ScreenTitle } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
 import { activeLanguage } from '../../i18n/languages';
-import { useGetApiAchievements, type AchievementDto, type AchievementsDto } from '../../api/generated/librarius';
+import { useGetApiAchievements, useGetApiStats, type AchievementDto, type AchievementsDto } from '../../api/generated/librarius';
+import { pagesEstimateNote, pagesRead } from '../../shared/pagesRead';
 import { ACHIEVEMENT_ICONS, FAMILIES, levelProgress, progressToNext, tierKey } from './achievements';
 import styles from './AchievementsPage.module.css';
 
@@ -48,16 +49,25 @@ export function LevelCard({ data }: { data: AchievementsDto }) {
   );
 }
 
-function AchievementCard({ a }: { a: AchievementDto }) {
-  const { t } = useTranslation();
+/** `note` qualifies the count, e.g. pages still being estimated (#764). */
+function AchievementCard({ a, note }: { a: AchievementDto; note?: string | null }) {
+  const { t, i18n } = useTranslation();
   const code = a.code ?? '';
   const tiers = a.tiers ?? 1;
   const tier = a.tier ?? 0;
   const unlocked = tier > 0;
   const complete = a.nextThreshold == null;
   const locale = activeLanguage();
-  // The description names the bar to clear next, or the last one once everything is earned.
+  // The description names the bar to clear next. At the last tier there is none: a counted
+  // achievement then says the top is reached and where the count stands (#763) — the count
+  // used to be printed as a goal, « Termine 2 755 livres. ».
   const target = a.nextThreshold ?? a.value ?? 0;
+  const value = a.value ?? 0;
+  const doneKey = `achievements.items.${code}.done`;
+  const description =
+    complete && i18n.exists(`${doneKey}_other`)
+      ? t('achievements.maxed', { done: t(doneKey, { count: value, value: value.toLocaleString(locale) }) })
+      : t(`achievements.items.${code}.description`, { count: target, value: target.toLocaleString(locale) });
   const currentTier = tierKey(tier, tiers);
   return (
     <li className={`${styles.card} ${unlocked ? styles.cardOn : ''}`}>
@@ -74,9 +84,8 @@ function AchievementCard({ a }: { a: AchievementDto }) {
           <span className={styles.name}>{t(`achievements.items.${code}.name`)}</span>
           {currentTier && <span className={styles.tierName}>{t(`achievements.tiers.${currentTier}`)}</span>}
         </div>
-        <p className={styles.description}>
-          {t(`achievements.items.${code}.description`, { count: target, value: target.toLocaleString(locale) })}
-        </p>
+        <p className={styles.description}>{description}</p>
+        {note && <p className={styles.description}>{note}</p>}
         {tiers > 1 && (
           <div className={styles.pips} role="img" aria-label={t('achievements.tiersLabel', { tier, tiers })}>
             {Array.from({ length: tiers }, (_, i) => (
@@ -117,6 +126,9 @@ function AchievementCard({ a }: { a: AchievementDto }) {
 function AchievementsContent() {
   const { t } = useTranslation();
   const { data, isPending, isError, refetch } = useGetApiAchievements();
+  // « Dévoreur de pages » counts the same pages as Home and Stats, estimates included.
+  const { data: stats } = useGetApiStats();
+  const pagesNote = pagesEstimateNote(t, pagesRead(stats));
   if (isPending) return <Loading />;
   if (isError || !data) return <ErrorState message={t('achievements.error')} onRetry={() => void refetch()} />;
   const all = data.achievements ?? [];
@@ -131,7 +143,7 @@ function AchievementsContent() {
             <h2 className={styles.familyTitle}>{t(`achievements.families.${family}`)}</h2>
             <ul className={styles.grid}>
               {items.map((a) => (
-                <AchievementCard key={a.code} a={a} />
+                <AchievementCard key={a.code} a={a} note={a.code === 'PAGE_EATER' ? pagesNote : null} />
               ))}
             </ul>
           </section>

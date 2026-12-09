@@ -137,6 +137,14 @@ describe('StatsPage', () => {
     expect(screen.getByText('En cours').parentElement).toHaveTextContent('2');
   });
 
+  /** #764: the same words as Home and the achievements, with the titles it rests on. */
+  test('says the pages read are still being estimated, out of how many titles', async () => {
+    statsReturns(stats({ read: 2293, pagesRead: 700_000, readWithPageCount: 44 }));
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByText(/^Pages lues · estimation en cours \(44 \/ 2\s?293 titres\)$/)).toBeInTheDocument();
+  });
+
   test('ranks the favorite genres', async () => {
     statsReturns(stats());
     renderWithProviders(<StatsPage />);
@@ -180,6 +188,18 @@ describe('StatsPage', () => {
   });
 
   // ── Reading over time ──────────────────────────────────────────────────────
+
+  /** #760: « mars : 1 livre », not « 1 livres ». */
+  test('names a single book of a month in the singular', async () => {
+    timelineReturns(timeline({
+      points: [{ period: `${YEAR}-03`, books: 1, pages: 175, byKind: { BOOK: 1 } }],
+      books: 1,
+      pages: 175,
+    }));
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByRole('button', { name: /^mars : 1 livre · 175 pages/ })).toBeInTheDocument();
+  });
 
   /** Every month's figure is on screen; hovering one gives its details, split by kind. */
   test('prints each month, details it on hover, and splits it by kind', async () => {

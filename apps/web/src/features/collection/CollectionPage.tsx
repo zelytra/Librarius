@@ -31,6 +31,7 @@ import { filterSeries } from '../series/series';
 import { OWNERSHIPS, ownershipLabelKey, type Ownership } from '../../shared/statuses';
 import { readLibraryKind } from '../../shared/libraryKind';
 import styles from './CollectionPage.module.css';
+import { CategoryFilter } from './CategoryFilter';
 import { interleave, isKeyedSort, mergeByActivity } from './shelfOrder';
 import { ViewsBar, type ViewSettings } from './ViewsBar';
 import { ReorderGrid } from './ReorderGrid';
@@ -178,7 +179,7 @@ function CoverTile({
         title={b.title ?? '—'}
         imageUrl={b.coverUrl}
         tag={tag}
-        caption={<AuthorNames text={b.authors} />}
+        caption={<AuthorNames text={b.authors} refs={b.authorRefs} />}
         onClick={onOpen}
       >
         {/* How the reader has the book, when it is not a copy on the shelves (#411). */}
@@ -452,7 +453,7 @@ function CollectionContent() {
   // is where the French wording of Or / Argent / Bronze lives.
   const { data: categories = [] } = useGetApiCategories();
 
-  const shelves: { key: string; filter: ShelfFilter; name: string; dot?: string; icon?: string }[] = [
+  const shelves: { key: string; filter: ShelfFilter; name: string; icon?: string }[] = [
     { key: 'all', filter: ALL_SHELVES, name: t('collection.ranks.all'), icon: 'collections_bookmark' },
     { key: 'toRead', filter: TO_READ, name: t('collection.ranks.toRead'), icon: 'library_books' },
     { key: 'favorites', filter: FAVORITES, name: t('collection.ranks.favorites'), icon: 'favorite' },
@@ -462,13 +463,13 @@ function CollectionContent() {
       name: t(ownershipLabelKey(ownership)),
       icon: OWNERSHIPS.find((o) => o.id === ownership)?.icon,
     })),
-    ...categories.map((c: CategoryDto) => ({
-      key: c.id!,
-      filter: { kind: 'rank' as const, code: c.code! },
-      name: c.label ?? '',
-      dot: c.color ?? undefined,
-    })),
   ];
+  // The ranks and the reader's own categories each sit behind one chip and a sheet (#762):
+  // a chip per category ran to seven rows on a tablet before the first book.
+  const builtinCategories = categories.filter((c: CategoryDto) => c.builtin);
+  const ownCategories = categories.filter((c: CategoryDto) => !c.builtin);
+  const activeRank = shelfFilter.kind === 'rank' ? shelfFilter.code : undefined;
+  const pickRank = (code: string) => setShelfFilter({ kind: 'rank', code });
 
   /** Colour of each category, by code, to draw the medal on a cover. */
   const rankColors = new Map(categories.map((c: CategoryDto) => [c.code, c.color]));
@@ -616,13 +617,30 @@ function CollectionContent() {
           <Chip
             key={s.key}
             selected={sameShelf(shelfFilter, s.filter)}
-            dotColor={s.dot}
             icon={s.icon}
             onClick={() => setShelfFilter(s.filter)}
           >
             {s.name}
           </Chip>
         ))}
+        {builtinCategories.length > 0 && (
+          <CategoryFilter
+            label={t('collection.categoryFilter.ranks')}
+            icon="military_tech"
+            categories={builtinCategories}
+            activeCode={activeRank}
+            onPick={pickRank}
+          />
+        )}
+        {ownCategories.length > 0 && (
+          <CategoryFilter
+            label={t('collection.categoryFilter.own')}
+            icon="category"
+            categories={ownCategories}
+            activeCode={activeRank}
+            onPick={pickRank}
+          />
+        )}
         {/* The way out of the row: the shelves are editable, and this is where the user
             is standing when they realise they want another one. */}
         <button

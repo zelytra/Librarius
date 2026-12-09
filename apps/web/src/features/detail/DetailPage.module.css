@@ -35,7 +35,7 @@
 }
 
 .backRow {
-  padding: 14px 0 18px;
+  padding-block: 14px 18px;
 }
 
 /* --overlay follows the theme: a fixed white pill would burn a hole in a dark

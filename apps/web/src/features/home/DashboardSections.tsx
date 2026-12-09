@@ -52,7 +52,7 @@ export function DashboardSections({ reading, read, stats, libraryEmpty }: Dashbo
       key={it.id}
       title={it.book?.title ?? '—'}
       imageUrl={it.book?.coverUrl}
-      caption={<AuthorNames text={it.book?.authors} />}
+      caption={<AuthorNames text={it.book?.authors} refs={it.book?.authorRefs} />}
       onClick={() => open(it)}
     />
   );
@@ -68,7 +68,7 @@ export function DashboardSections({ reading, read, stats, libraryEmpty }: Dashbo
         key={it.id}
         title={it.book?.title ?? '—'}
         imageUrl={it.book?.coverUrl}
-        caption={<AuthorNames text={it.book?.authors} />}
+        caption={<AuthorNames text={it.book?.authors} refs={it.book?.authorRefs} />}
         onClick={() => open(it)}
       >
         {percent != null && (

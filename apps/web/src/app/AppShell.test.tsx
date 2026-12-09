@@ -138,7 +138,7 @@ describe('the navigation the shell mounts', () => {
     viewport(1440);
     renderAt('/');
 
-    expect(destinations()).toEqual([...DESTINATIONS, '/people', '/settings']);
+    expect(destinations()).toEqual([...DESTINATIONS, '/achievements', '/people', '/settings']);
     expect(screen.getByRole('link', { name: 'Réglages' })).toBeInTheDocument();
   });
 

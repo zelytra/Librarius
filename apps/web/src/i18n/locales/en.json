@@ -13,6 +13,7 @@
     "stats": "Stats",
     "admin": "Admin",
     "people": "Readers",
+    "achievements": "Achievements",
     "more": "More",
     "notifications": "Notifications",
     "profile": "My profile",
@@ -31,7 +32,9 @@
     "retry": "Try again",
     "errorWithStatus": "Error {{status}}",
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "pagesEstimate_one": "estimate in progress ({{known}} / {{read}} title)",
+    "pagesEstimate_other": "estimate in progress ({{known}} / {{read}} titles)"
   },
   "auth": {
     "signIn": "Sign in",
@@ -290,6 +293,12 @@
       "recent": "Recent",
       "manual": "Manual"
     },
+    "categoryFilter": {
+      "ranks": "Rank",
+      "own": "Categories",
+      "search": "Search a category",
+      "none": "No category matches."
+    },
     "ranks": {
       "all": "All",
       "favorites": "My favorites",
@@ -360,6 +369,10 @@
     "volumesOwned_other": "{{count}} volumes",
     "readCount_one": "{{count}} read",
     "readCount_other": "{{count}} read",
+    "held_one": "{{count}} on hand",
+    "held_other": "{{count}} on hand",
+    "notHeldFilter_one": "Not on hand ({{count}})",
+    "notHeldFilter_other": "Not on hand ({{count}})",
     "volumesTitle": "Volumes",
     "volume": "Volume {{number}}",
     "volumeTitle": "{{series}} — Volume {{number}}",
@@ -410,9 +423,12 @@
       "tag": "Series",
       "badge_one": "{{count}} volume",
       "badge_other": "{{count}} volumes",
-      "ofTotal": "{{owned}} / {{total}} volumes · {{read}} read",
-      "owned_one": "{{count}} volume · {{read}} read",
-      "owned_other": "{{count}} volumes · {{read}} read"
+      "ofTotal_one": "{{owned}} / {{count}} volume · {{reads}}",
+      "ofTotal_other": "{{owned}} / {{count}} volumes · {{reads}}",
+      "owned_one": "{{count}} volume · {{reads}}",
+      "owned_other": "{{count}} volumes · {{reads}}",
+      "read_one": "{{count}} read",
+      "read_other": "{{count}} read"
     },
     "tile": {
       "held": "{{ownership}} · {{reading}}",
@@ -529,8 +545,12 @@
   },
   "wishlist": {
     "title": "Wishlist",
-    "summary": "{{total}} titles · est. {{budget}} €",
-    "groupTotal": "{{titles}} title(s) · {{budget}} €",
+    "titles_one": "{{count}} title",
+    "titles_other": "{{count}} titles",
+    "estimated": "est. {{price}} €",
+    "unpriced": "prices unknown",
+    "priced_one": "{{count}} price known of {{total}}",
+    "priced_other": "{{count}} prices known of {{total}}",
     "price": "{{price}} €",
     "acquire": "I bought it",
     "priority": {
@@ -566,6 +586,7 @@
   "detail": {
     "summary": "Summary",
     "ranking": "Ranking",
+    "chooseCategories": "Choose categories",
     "myCategories": "My categories",
     "noOwnCategories": "You have no category of your own yet (Crime, Romance…).",
     "createCategory": "Create a category",
@@ -630,7 +651,8 @@
     },
     "editions": {
       "title": "Other editions",
-      "yours": "You saved the {{edition}} edition.",
+      "yours": "Your edition: {{edition}}.",
+      "unknownPublisherInline": "unknown publisher",
       "unknownPublisher": "Unknown publisher",
       "pages": "{{pages}} pages",
       "isbn": "ISBN {{isbn}}",
@@ -943,7 +965,13 @@
     "title": "Add to your library",
     "cancel": "Cancel",
     "confirm": "Add",
-    "open": "Add"
+    "open": "Add",
+    "held": {
+      "EDITION": "In your library · {{status}}",
+      "VOLUME": "This volume is in your library · {{status}}"
+    },
+    "warning": "This volume is already in your library ({{status}}): adding it creates a second copy.",
+    "volume": "Volume {{number}}"
   },
   "people": {
     "title": "Readers",
@@ -1130,12 +1158,16 @@
       "BOOKWORM": {
         "name": "Bookworm",
         "description_one": "Finish {{value}} book.",
-        "description_other": "Finish {{value}} books."
+        "description_other": "Finish {{value}} books.",
+        "done_one": "{{value}} book finished",
+        "done_other": "{{value}} books finished"
       },
       "PAGE_EATER": {
         "name": "Page-eater",
         "description_one": "Read {{value}} page.",
-        "description_other": "Read {{value}} pages."
+        "description_other": "Read {{value}} pages.",
+        "done_one": "{{value}} page read",
+        "done_other": "{{value}} pages read"
       },
       "FINISHER": {
         "name": "Finisher",
@@ -1152,7 +1184,9 @@
       "ON_A_ROLL": {
         "name": "On a roll",
         "description_one": "Finish at least one book every week, {{value}} week in a row.",
-        "description_other": "Finish at least one book every week, {{value}} weeks in a row."
+        "description_other": "Finish at least one book every week, {{value}} weeks in a row.",
+        "done_one": "{{value}} week in a row",
+        "done_other": "{{value}} weeks in a row"
       },
       "GOAL_GETTER": {
         "name": "Goal-getter",
@@ -1165,7 +1199,9 @@
       "CRITIC": {
         "name": "Critic",
         "description_one": "Rate {{value}} book.",
-        "description_other": "Rate {{value}} books."
+        "description_other": "Rate {{value}} books.",
+        "done_one": "{{value}} book rated",
+        "done_other": "{{value}} books rated"
       },
       "WORDSMITH": {
         "name": "Wordsmith",
@@ -1174,22 +1210,30 @@
       "LIBRARIAN": {
         "name": "Librarian",
         "description_one": "Reach {{value}} title in your library.",
-        "description_other": "Reach {{value}} titles in your library."
+        "description_other": "Reach {{value}} titles in your library.",
+        "done_one": "{{value}} title in your library",
+        "done_other": "{{value}} titles in your library"
       },
       "SORTER": {
         "name": "Sorter",
         "description_one": "File your books under {{value}} category.",
-        "description_other": "File your books under {{value}} different categories."
+        "description_other": "File your books under {{value}} different categories.",
+        "done_one": "{{value}} category",
+        "done_other": "{{value}} categories"
       },
       "EXPLORER": {
         "name": "Explorer",
         "description_one": "Own books in {{value}} genre.",
-        "description_other": "Own books in {{value}} different genres."
+        "description_other": "Own books in {{value}} different genres.",
+        "done_one": "{{value}} genre",
+        "done_other": "{{value}} genres"
       },
       "POLYGLOT": {
         "name": "Polyglot",
         "description_one": "Own books in {{value}} language.",
-        "description_other": "Own books in {{value}} languages."
+        "description_other": "Own books in {{value}} languages.",
+        "done_one": "{{value}} language",
+        "done_other": "{{value}} languages"
       },
       "OMNIVORE": {
         "name": "Omnivore",
@@ -1198,7 +1242,9 @@
       "SCOUT": {
         "name": "Scout",
         "description_one": "Add {{value}} title from Discover.",
-        "description_other": "Add {{value}} titles from Discover."
+        "description_other": "Add {{value}} titles from Discover.",
+        "done_one": "{{value}} title added from Discover",
+        "done_other": "{{value}} titles added from Discover"
       },
       "FAN": {
         "name": "Fan",
@@ -1209,6 +1255,7 @@
         "description": "Own an author's whole known bibliography (three works at least)."
       }
     },
+    "maxed": "Top tier reached · {{done}}",
     "progress": "{{value}} / {{target}}",
     "unlockedMany_one": "{{count}} achievement unlocked (+{{xp}} XP) — see it in Achievements",
     "unlockedMany_other": "{{count}} achievements unlocked (+{{xp}} XP) — see them in Achievements"

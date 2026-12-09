@@ -125,6 +125,22 @@ describe('CatalogDetailPage', () => {
     expect(await screen.findByText('Ajouté à tes souhaits.')).toBeInTheDocument();
   });
 
+  /** A volume already held is said on the fiche, and the sheet warns before a second copy (#757). */
+  test('warns, on the fiche and in the sheet, that the volume is already held', async () => {
+    server.use(
+      http.post('*/api/library/matches', () =>
+        HttpResponse.json([{ index: 0, libraryItemId: 'item-66', status: 'READ', ownership: 'OWNED', match: 'VOLUME' }])),
+    );
+    renderFiche(catalogResult({ title: 'One Piece 66', seriesTitle: 'One Piece', volumeNumber: 66 }));
+
+    expect(await screen.findByRole('link', { name: /Ce tome est dans ta bibliothèque · Lu/ })).toHaveAttribute('href', '/detail/item-66');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText(/déjà dans ta bibliothèque \(Lu\)/)).toBeInTheDocument();
+    expect(sheet.getByText('Tome 66')).toBeInTheDocument();
+  });
+
   test('sends a fiche reached without its result back to the search', async () => {
     renderFiche();
 

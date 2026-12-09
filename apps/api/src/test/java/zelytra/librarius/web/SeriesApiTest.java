@@ -143,6 +143,33 @@ class SeriesApiTest {
                 .body("volumes", contains(3));
     }
 
+    /**
+     * #766: a run filled by volumes read from borrowed copies read as complete on the shelf.
+     * The summary and the detail say apart how many volumes the reader has on hand.
+     */
+    @Test
+    void theSeriesSaysHowManyVolumesAreOnHandApartFromTheOnesThatFillTheRun() {
+        String title = "Series Test - held apart";
+        addVolume("alice", title, 1, "READ", "OWNED");
+        addVolume("alice", title, 2, "READ", "NOT_OWNED");
+        addVolume("alice", title, 3, "TO_READ", "WISHLIST");
+        addVolume("alice", title, 4, "TO_READ", "EBOOK");
+        addVolume("alice", title, 5, "READ", "BORROWED");
+
+        String id = seriesId("alice", title);
+
+        given().auth().oauth2(token("alice"))
+                .when().get("/api/series")
+                .then().statusCode(200)
+                .body("find { it.id == '" + id + "' }.ownedCount", is(4))
+                .body("find { it.id == '" + id + "' }.heldCount", is(2));
+        given().auth().oauth2(token("alice"))
+                .when().get("/api/series/" + id)
+                .then().statusCode(200)
+                .body("ownedCount", is(4))
+                .body("heldCount", is(2));
+    }
+
     @Test
     void aCompleteRunReportsNothingMissing() {
         String title = "Series Test - complete";
@@ -349,8 +376,9 @@ class SeriesApiTest {
         addVolume("alice", title, 1, "TO_READ");
         String id = seriesId("alice", title);
 
+        // No review yet is not an error (#765): 204, not 404.
         given().auth().oauth2(token("alice")).when().get("/api/series/" + id + "/review")
-                .then().statusCode(404);
+                .then().statusCode(204);
 
         given().auth().oauth2(token("alice")).contentType("application/json")
                 .body("{ \"rating\": 4, \"review\": \"Un bon départ.\" }")
@@ -377,7 +405,7 @@ class SeriesApiTest {
                 .then().statusCode(204);
 
         given().auth().oauth2(token("alice")).when().get("/api/series/" + id + "/review")
-                .then().statusCode(404);
+                .then().statusCode(204);
 
         // Deleting again is idempotent, like every other follow-shaped delete here.
         given().auth().oauth2(token("alice")).when().delete("/api/series/" + id + "/review")

@@ -3,9 +3,9 @@ import { pagesRead } from './pagesRead';
 
 describe('pagesRead', () => {
   test('is the exact sum once every read book has a length', () => {
-    expect(pagesRead({ read: 3, pagesRead: 900, readWithPageCount: 3 })).toEqual({ value: 900, estimated: false, unknown: false });
+    expect(pagesRead({ read: 3, pagesRead: 900, readWithPageCount: 3 })).toEqual({ value: 900, estimated: false, unknown: false, known: 3, read: 3 });
     // An older API, which does not say: taken as complete.
-    expect(pagesRead({ read: 3, pagesRead: 900 })).toEqual({ value: 900, estimated: false, unknown: false });
+    expect(pagesRead({ read: 3, pagesRead: 900 })).toEqual({ value: 900, estimated: false, unknown: false, known: 3, read: 3 });
   });
 
   // #414: the server sums the estimated lengths of the books it knows no length for.
@@ -14,6 +14,8 @@ describe('pagesRead', () => {
       value: 740_000,
       estimated: true,
       unknown: false,
+      known: 44,
+      read: 2293,
     });
   });
 

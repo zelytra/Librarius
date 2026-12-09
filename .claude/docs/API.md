@@ -49,6 +49,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | PUT, DELETE | `/api/me/push/devices`, `/api/me/push/devices/{token}` | Registers / forgets an FCM device token (#69) |
 | GET | `/api/library?page=&size=&sort=&kind=&status=&rank=&genre=&minRating=&q=&ownership=` | One page of the owned titles (`LibraryPageDto`) — see [Pagination](#pagination). `status` is `TO_READ` (`OWNED` still accepted), `READING`, `READ` or `ABANDONED`; `ownership` is `OWNED`, `BORROWED`, `EBOOK`, `AUDIOBOOK` (#455), `WISHLIST` or `NOT_OWNED` (#411); `sort=manual&view=<id>` follows one of the caller's views (#451), 400 without one |
 | GET | `/api/library/{id}` | A single owned title (`LibraryItemDto`), 404 if it is not the caller's |
+| POST | `/api/library/matches` | Which search results the caller already holds (#757): `{items: [CatalogRefDto(kind, title, isbn13, seriesTitle, volumeNumber)]}`, at most 40 → `LibraryMatchDto(index, libraryItemId, status, ownership, match)` for the held ones only. `match` is `EDITION` (same ISBN) or `VOLUME` (same volume of the same series, the series title folded like `genre_code`, read out of the title when not given). Discover and the catalog fiche say « Dans ta bibliothèque » instead of a blind add |
 | POST | `/api/library` | Adds a title (`LibraryCreateDto`: `book`, `status`, `ownership`, `rating`, `acquiredAt`) — creates `work`+`edition` if needed; `ownership: WISHLIST` also creates the wish |
 | PUT | `/api/library/{id}/kind` | Files the title under another kind for this reader (`KindDto`, #454): the copy moves to an edition of a work of that kind (found or created), keeping ISBN, publisher, length, cover and every field of the item; other readers' copies are untouched |
 | GET/POST | `/api/views` | The caller's saved library views (`LibraryViewDto`), or a new one (`LibraryViewInput`: `name`, `kind`, `shelf`, `sort` incl. `manual`, `layout`, `groupByCategory`) — 201, 409 past 20 views (#451) |
@@ -80,7 +81,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | GET | `/api/series/{id}/missing` | Holes in the owned run (`SeriesMissingDto`) |
 | PUT | `/api/series/{id}/follow` | Starts following the series — 204, idempotent |
 | DELETE | `/api/series/{id}/follow` | Stops following the series — 204, idempotent |
-| GET | `/api/series/{id}/review` | The caller's own rating and review of the series (`SeriesReviewDto`) — 404 until they write one, see [Series](#series) |
+| GET | `/api/series/{id}/review` | The caller's own rating and review of the series (`SeriesReviewDto`) — 204 until they write one (#765), 404 for a series out of reach, see [Series](#series) |
 | PUT | `/api/series/{id}/review` | Creates or replaces it (`SeriesReviewUpsertDto`) — returns the stored `SeriesReviewDto` |
 | DELETE | `/api/series/{id}/review` | Removes it — 204, idempotent |
 | GET | `/api/series/{id}/volume-ratings` | Per volume, the average of the shared ratings the caller may see (`VolumeRatingDto[]`: `workId`, `average` to a tenth, `count`) — private ratings and authors behind a block or a private account excluded, unrated volumes absent, an unknown series `[]` (#379) |
@@ -125,7 +126,8 @@ MeDto(String id, String email, String displayName, String locale, String timeZon
 UpdateMeDto(String displayName, String locale, String timeZone, Boolean publicAccount)   // locale in {fr,en}; timeZone an IANA id or blank; publicAccount required
 MemberSummaryDto(String id, String displayName, boolean trusted)   // another member in a follow list — no email nor any reach-them field
 
-BookView(/* read projection of an edition and its work; carries editionId and workId */)
+BookView(/* read projection of an edition and its work; carries editionId and workId */,
+         List<AuthorRef> authorRefs)   // #756: the credit line's resolved authors {id, name}, batch-loaded; a card links them with no /api/authors?q= lookup
 
 EditionDto(UUID id, String isbn13, String publisher, String language, Integer pageCount,
            String format, LocalDate releaseDate, String coverUrl, boolean owned)
@@ -190,12 +192,13 @@ AccountDeletionDto(int libraryItems, int wishlistItems, int goals, int categorie
                    int seriesFollows)
 
 SeriesSummaryDto(UUID id, String kind, String title, String coverUrl, Integer totalVolumes,
-                 String status, long ownedCount, long readCount, boolean followed)
+                 String status, long ownedCount, long readCount, long heldCount, boolean followed)
 SeriesVolumeDto(Integer volumeNumber, String title, UUID workId, UUID libraryItemId,
                 boolean owned, boolean read, boolean missing, boolean upcoming)
 SeriesDetailDto(UUID id, String kind, String title, String originalTitle, String coverUrl,
                 String synopsis, Integer totalVolumes, String status, long ownedCount,
-                long readCount, boolean followed, List<SeriesVolumeDto> volumes)
+                long readCount, long heldCount, boolean followed, List<SeriesVolumeDto> volumes)
+// heldCount (#766): volumes on hand (OWNED, EBOOK, AUDIOBOOK), apart from those only read
 SeriesMissingDto(UUID seriesId, String title, List<Integer> volumes)
 SeriesReviewDto(UUID id, UUID seriesId, double rating, String review,
                 OffsetDateTime createdAt, OffsetDateTime updatedAt)

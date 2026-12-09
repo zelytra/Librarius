@@ -641,10 +641,10 @@ class DataIsolationTest {
                 .when().put("/api/series/" + shared + "/review")
                 .then().statusCode(200);
 
-        // Bob has written nothing on the same series: his own read answers 404, not
-        // Alice's row, and writing or deleting there only ever touches his own.
+        // Bob has written nothing on the same series: his own read answers 204 with no body
+        // (#765), never Alice's row, and writing or deleting there only ever touches his own.
         given().auth().oauth2(token("bob")).when().get("/api/series/" + shared + "/review")
-                .then().statusCode(404);
+                .then().statusCode(204).body(is(""));
 
         given().auth().oauth2(token("bob")).contentType("application/json")
                 .body("{ \"rating\": 1, \"review\": \"Avis de Bob.\" }")
@@ -664,7 +664,7 @@ class DataIsolationTest {
 
         // And Bob's own delete really did remove what he wrote, not Alice's row.
         given().auth().oauth2(token("bob")).when().get("/api/series/" + shared + "/review")
-                .then().statusCode(404);
+                .then().statusCode(204).body(is(""));
     }
 
     // ── Upcoming releases ─────────────────────────────────────────────────────

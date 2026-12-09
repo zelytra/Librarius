@@ -52,6 +52,9 @@ public class EditionService {
     @Inject
     zelytra.librarius.catalog.CatalogEntryService entries;
 
+    @Inject
+    zelytra.librarius.social.FeedService feed;
+
     /** How many provider editions to merge in at most, so a large work cannot flood the list. */
     private static final int PROVIDER_EDITION_LIMIT = 40;
 
@@ -292,6 +295,7 @@ public class EditionService {
             return SwitchOutcome.refused(Refusal.ALREADY_OWNED);
         }
 
+        feed.followEdition(userId, item.edition.id, target.id);
         item.edition = target;
         reanchor(progresses.findByItem(item.id).orElse(null), item.effectivePageCount());
         return SwitchOutcome.done(item);
@@ -361,6 +365,7 @@ public class EditionService {
                 work.title, work.authorsText, work.seriesTitle, work.volumeNumber, old.isbn13,
                 old.publisher, old.language, old.pageCount, old.coverUrl, old.format, old.releaseDate,
                 work.originalYear, work.synopsis, work.genresText, null, null), userId);
+        feed.followEdition(userId, old.id, item.edition.id);
         return java.util.Optional.of(item);
     }
 

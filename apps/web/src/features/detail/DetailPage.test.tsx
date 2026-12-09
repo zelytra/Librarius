@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Toaster } from '../../shared/ui/Toaster';
 import { resetToasts } from '../../shared/ui/toast';
 import { Route, Routes } from 'react-router';
@@ -104,6 +104,15 @@ describe('DetailPage', () => {
     expect(await screen.findByRole('button', { name: 'Fiche de lecture' })).toBeInTheDocument();
   });
 
+  /** #760: a bare « — » over « sorti » read as broken; with no year, the cell is left out. */
+  test('leaves the release cell out when the year is unknown', async () => {
+    libraryItemReturns(libraryItem({ book: { ...libraryItem().book, originalYear: undefined } }));
+    renderDetail();
+
+    expect(await screen.findByText('pages')).toBeInTheDocument();
+    expect(screen.queryByText('sorti')).not.toBeInTheDocument();
+  });
+
   test('renders the title details', async () => {
     libraryItemReturns(ITEM);
     renderDetail();
@@ -205,6 +214,40 @@ describe('DetailPage', () => {
     await userEvent.click(mine.getByRole('button', { name: 'Polar' }));
     await waitFor(() => expect(sent[1]).toEqual(['cat-nordic']));
     expect(ranks.getByRole('button', { name: 'Or' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  /**
+   * #762: twenty-two categories were twenty-two chips at the bottom of the screen. Past a
+   * handful, the title shows the ones it is filed in, and the rest wait in a sheet.
+   */
+  test('keeps a long list of categories in a sheet, showing only the ones filed in', async () => {
+    const item = servesMutableItem();
+    const custom = Array.from({ length: 22 }, (_, i) => ({
+      id: `cat-${i}`, code: `c${i}`, label: `Catégorie ${i}`, color: '#445566', builtin: false,
+    }));
+    item.set({ ...item.current(), categoryCodes: ['c3'] });
+    server.use(http.get('*/api/categories', () => HttpResponse.json([...BUILTIN_CATEGORIES, ...custom])));
+    const sent: string[][] = [];
+    server.use(http.put('*/api/library/:id/categories', async ({ request }) => {
+      const body = (await request.json()) as { categoryIds: string[] };
+      sent.push(body.categoryIds);
+      item.set({ ...item.current(), categoryCodes: custom.filter((c) => body.categoryIds.includes(c.id)).map((c) => c.code) });
+      return HttpResponse.json(item.current());
+    }));
+    renderDetail();
+
+    const mine = within(await screen.findByRole('group', { name: 'Mes catégories' }));
+    expect(mine.getByRole('button', { name: 'Catégorie 3', pressed: true })).toBeInTheDocument();
+    expect(mine.queryByRole('button', { name: 'Catégorie 4' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Choisir des catégories' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Mes catégories' }));
+    await userEvent.type(sheet.getByRole('textbox', { name: 'Chercher une catégorie' }), '21');
+    expect(sheet.queryByRole('button', { name: 'Catégorie 4' })).not.toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Catégorie 21', pressed: false }));
+
+    await waitFor(() => expect(sent).toEqual([['cat-3', 'cat-21']]));
+    await waitFor(() => expect(mine.getByRole('button', { name: 'Catégorie 21', pressed: true })).toBeInTheDocument());
   });
 
   test('points to the Categories screen when the reader has no category of their own', async () => {
@@ -604,6 +647,29 @@ describe('DetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser cette édition' }));
 
     await waitFor(() => expect(sent).toEqual([{ publisher: 'Bragelonne', pageCount: 662 }]));
+  });
+
+  /** #760: « l'édition Éditeur inconnu » read as if that were the edition's name. */
+  test('names an edition with no known publisher in plain words, with its ISBN', async () => {
+    libraryItemReturns(MULTI_EDITION);
+    editionsReturn([{ id: OWNED_EDITION, isbn13: '9782723498685', owned: true }, TWO_EDITIONS[1]]);
+    renderDetail();
+
+    expect(await screen.findByText('Ton édition : éditeur inconnu, ISBN 9782723498685.')).toBeInTheDocument();
+  });
+
+  /** #768: a cover that fails to load fell back to the browser's broken-image icon on this row only. */
+  test('falls back to the placeholder when an edition cover fails to load', async () => {
+    libraryItemReturns(MULTI_EDITION);
+    editionsReturn([TWO_EDITIONS[0], { ...TWO_EDITIONS[1], coverUrl: 'https://covers.example/broken.jpg' }]);
+    const { container } = renderDetail();
+
+    await screen.findByText('Robert Laffont · français · Relié');
+    const image = container.querySelector('img[src="https://covers.example/broken.jpg"]');
+    expect(image).not.toBeNull();
+    fireEvent.error(image!);
+
+    expect(container.querySelector('img[src="https://covers.example/broken.jpg"]')).toBeNull();
   });
 
   test('lists the other editions with what tells them apart', async () => {

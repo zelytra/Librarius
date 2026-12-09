@@ -45,3 +45,53 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* The book the sheet is about (#757): on a phone the sheet covers the result tapped. */
+.book {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.bookTitle {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bookVolume {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: var(--fs-13);
+}
+
+/* A volume already held, said before a second copy is added (#757). */
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: var(--fs-13);
+}
+
+/* « Dans ta bibliothèque · Lu », in place of the add button of a result already held. */
+.held {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent-deep);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.held:hover,
+.held:focus-visible {
+  text-decoration: underline;
+}

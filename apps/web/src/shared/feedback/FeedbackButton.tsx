@@ -13,9 +13,10 @@ const FeedbackDialog = lazy(() => import('./FeedbackDialog').then((m) => ({ defa
  * the app version, the browser and the recent log go with it unless the member unticks them —
  * what the admins need to reproduce a bug without asking.
  *
- * <p>`raised` lifts it above the bottom navigation bar on a phone.
+ * <p>Beside the side navigation only: on a phone it covered buttons, counters and cards on most
+ * screens (#758), and the « Plus » sheet carries `FeedbackEntry` instead.
  */
-export function FeedbackButton({ raised = false }: { raised?: boolean }) {
+export function FeedbackButton() {
   const { t } = useTranslation();
   const { authed } = useApiAuth();
   const [open, setOpen] = useState(false);
@@ -25,7 +26,7 @@ export function FeedbackButton({ raised = false }: { raised?: boolean }) {
     <>
       <button
         type="button"
-        className={`${styles.trigger} ${raised ? styles.raised : ''}`}
+        className={styles.trigger}
         aria-label={t('feedback.open')}
         title={t('feedback.open')}
         onClick={() => setOpen(true)}
@@ -38,5 +39,17 @@ export function FeedbackButton({ raised = false }: { raised?: boolean }) {
         </Suspense>
       )}
     </>
+  );
+}
+
+/**
+ * The report dialog on its own, loaded on demand, for the phone's « Plus » sheet (#758): the sheet
+ * closes as the dialog opens, so the dialog cannot live inside it.
+ */
+export function LazyFeedbackDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Suspense fallback={null}>
+      <FeedbackDialog onClose={onClose} />
+    </Suspense>
   );
 }

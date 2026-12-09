@@ -323,6 +323,11 @@ something as read — an existing collection carries no reading dates.
 - ✅ **Bottom bar** (#561): up to four pages picked among the navigation's, in its order,
   kept in `localStorage` (`librarius.bottomBar`); the rest — and the profile (#555), the
   administration (#556, with its unread-reports count, #565) and Settings — sit in « Plus ».
+  Succès has an entry of its own (#759). On a phone the report form (#489) is an entry of
+  « Plus » rather than a button floating over the page, which covered buttons and cards
+  (#758); it floats in its corner only beside the side navigation. The back button of Detail,
+  Series, Author, Categories and the catalog fiche rides a blurred bar of the page's background
+  (`.sticky-back`), and the series screen's « Sélectionner » rides it too.
 - ✅ **Library opening shelf** (#545): automatic (the kind owned most) or a kind picked,
   kept in `localStorage` (`librarius.libraryKind`); a kind in the URL still wins.
 - ✅ **Replay the first-login tour** ([#76](https://github.com/zelytra/Librarius/issues/76)):

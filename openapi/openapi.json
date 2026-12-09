@@ -2362,6 +2362,49 @@
         } ]
       }
     },
+    "/api/library/matches" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LibraryMatchQueryDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LibraryMatchDto"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Matches",
+        "tags" : [ "Library Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
     "/api/library/{id}" : {
       "get" : {
         "parameters" : [ {
@@ -3896,6 +3939,9 @@
               }
             }
           },
+          "204" : {
+            "description" : "The caller has not reviewed the series yet"
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -5410,6 +5456,17 @@
           }
         }
       },
+      "AuthorRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "AuthorSummaryDto" : {
         "type" : "object",
         "properties" : {
@@ -5534,6 +5591,12 @@
           },
           "releaseDate" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "authorRefs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuthorRef"
+            }
           }
         }
       },
@@ -5786,6 +5849,31 @@
       "CatalogEditTarget" : {
         "type" : "string",
         "enum" : [ "EDITION", "SERIES" ]
+      },
+      "CatalogRefDto" : {
+        "type" : "object",
+        "required" : [ "kind" ],
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/Kind"
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 512
+          },
+          "isbn13" : {
+            "type" : "string",
+            "maxLength" : 32
+          },
+          "seriesTitle" : {
+            "type" : "string",
+            "maxLength" : 512
+          },
+          "volumeNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "CatalogResult" : {
         "type" : "object",
@@ -6926,6 +7014,40 @@
           }
         }
       },
+      "LibraryMatchDto" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "libraryItemId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "ownership" : {
+            "type" : "string"
+          },
+          "match" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LibraryMatchQueryDto" : {
+        "type" : "object",
+        "required" : [ "items" ],
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogRefDto"
+            },
+            "maxItems" : 40
+          }
+        }
+      },
       "LibraryPageDto" : {
         "type" : "object",
         "properties" : {
@@ -7858,6 +7980,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "heldCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "followed" : {
             "type" : "boolean"
           },
@@ -7958,6 +8084,10 @@
             "format" : "int64"
           },
           "readCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "heldCount" : {
             "type" : "integer",
             "format" : "int64"
           },

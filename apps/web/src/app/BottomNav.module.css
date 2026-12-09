@@ -129,6 +129,16 @@
   transition: background var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
+/* The report entry (#758) is a button among links: it looks like them. */
+button.sheetEntry {
+  width: 100%;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .sheetEntry:hover,
 .sheetEntry:focus-visible,
 .sheetEntry[aria-current='page'] {

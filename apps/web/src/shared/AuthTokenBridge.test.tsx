@@ -12,14 +12,14 @@ interface StoredUser {
   refresh_token?: string;
 }
 
-const state: { user: StoredUser | undefined } = { user: undefined };
+const state: { user: StoredUser | undefined; isLoading: boolean } = { user: undefined, isLoading: false };
 const signinSilent = vi.fn();
 const removeUser = vi.fn();
 
 vi.mock('react-oidc-context', () => ({
   useAuth: () => ({
     user: state.user,
-    isLoading: false,
+    isLoading: state.isLoading,
     isAuthenticated: Boolean(state.user && !state.user.expired),
     signinSilent,
     removeUser,
@@ -49,6 +49,7 @@ describe('session restore at startup', () => {
   beforeEach(() => {
     signinSilent.mockReset();
     removeUser.mockReset();
+    state.isLoading = false;
   });
 
   test('renews an expired session that holds a refresh token, and waits meanwhile', async () => {
@@ -69,6 +70,37 @@ describe('session restore at startup', () => {
     renderApp();
 
     await waitFor(() => expect(removeUser).toHaveBeenCalledTimes(1));
+  });
+
+  // react-oidc-context never rejects: a refused grant (`invalid_grant`) resolves to `null`, and
+  // its loading flag flips on and off around the call. Read as "still restorable", that used to
+  // loop on the token endpoint forever with the loader on screen (#754).
+  test('a renewal answered with no user drops the session once, without retrying', async () => {
+    state.user = { access_token: 'old', expired: true, refresh_token: 'revoked' };
+    signinSilent.mockResolvedValue(null);
+
+    const view = renderApp();
+    await waitFor(() => expect(removeUser).toHaveBeenCalledTimes(1));
+
+    // The provider's loading flag goes on and off around the call, re-rendering the bridge
+    // while the stored user is still there.
+    state.isLoading = true;
+    view.rerender(
+      <>
+        <AuthTokenBridge />
+        <Probe />
+      </>,
+    );
+    state.isLoading = false;
+    view.rerender(
+      <>
+        <AuthTokenBridge />
+        <Probe />
+      </>,
+    );
+
+    await waitFor(() => expect(removeUser).toHaveBeenCalledTimes(1));
+    expect(signinSilent).toHaveBeenCalledTimes(1);
   });
 
   test('does not try to renew a session without a refresh token', () => {

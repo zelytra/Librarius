@@ -279,8 +279,13 @@ public final class ApiDtos {
             boolean pageCountEstimated,
             BigDecimal listPrice,
             String listPriceCurrency,
-            LocalDate releaseDate) {
+            LocalDate releaseDate,
+            java.util.List<AuthorRef> authorRefs) {
         /**
+         * {@code authorRefs} are the people the credit line {@code authors} resolved to (#756), so
+         * a card links each name without one {@code /api/authors?q=} lookup per name; a name
+         * the shared catalog does not hold is in {@code authors} and not here. Loaded in batches
+         * (Hibernate's default batch fetch size), not one query per item of a page.
          * {@code releaseDate} is the edition's (#568), filled from the provider's printing of the
          * same ISBN when the title was added without one.
          * {@code pageCount} is the length every figure uses: the real count, else the estimate
@@ -294,8 +299,13 @@ public final class ApiDtos {
             return new BookView(e.id, w.id, w.kind.name(), w.title, w.authorsText, w.seriesTitle,
                     w.volumeNumber, e.coverUrl, e.effectivePageCount(), e.publisher, e.language,
                     e.isbn13, w.originalYear, w.synopsis, w.genresText, e.pageCountEstimated(),
-                    e.listPrice, e.listPriceCurrency, e.releaseDate);
+                    e.listPrice, e.listPriceCurrency, e.releaseDate,
+                    w.authors.stream().map(a -> new AuthorRef(a.id, a.name)).toList());
         }
+    }
+
+    /** A credited author, by identifier and name (#756). */
+    public record AuthorRef(UUID id, String name) {
     }
 
     /**
@@ -777,6 +787,30 @@ public final class ApiDtos {
             zelytra.librarius.catalog.CatalogResult catalog) {
     }
 
+    /**
+     * What a search result is, as far as matching it against the caller's library goes (#757).
+     *
+     * @param seriesTitle  optional: when absent, the series and volume are read out of the title
+     */
+    public record CatalogRefDto(@NotNull Kind kind, @Size(max = 512) String title,
+            @Size(max = 32) String isbn13, @Size(max = 512) String seriesTitle, Integer volumeNumber) {
+    }
+
+    /** At most one page of search results: the catalog search answers forty at most. */
+    public record LibraryMatchQueryDto(@NotNull @Size(max = 40) java.util.List<@NotNull @Valid CatalogRefDto> items) {
+    }
+
+    /**
+     * One result the caller already holds (#757).
+     *
+     * @param index         the result's position in the query
+     * @param match         {@code EDITION} for the same ISBN, {@code VOLUME} for the same volume
+     *                      of the same series in another printing
+     */
+    public record LibraryMatchDto(int index, UUID libraryItemId, String status, String ownership,
+            String match) {
+    }
+
     public record WishlistItemDto(UUID id, String priority, BigDecimal estimatedPrice, String note,
             BookView book) {
         public static WishlistItemDto of(WishlistItem it) {
@@ -854,43 +888,38 @@ public final class ApiDtos {
      * @param followed     whether the user follows the series; private to each user
      */
     public record SeriesSummaryDto(UUID id, String kind, String title, String coverUrl,
-            Integer totalVolumes, String status, long ownedCount, long readCount,
+            Integer totalVolumes, String status, long ownedCount, long readCount, long heldCount,
             boolean followed, LocalDate lastActivity, String authors, String genre, String rankCode) {
-        public static SeriesSummaryDto of(Series s, long ownedCount, long readCount,
-                boolean followed) {
-            return of(s, ownedCount, readCount, followed, null);
-        }
-
         /** The same summary, with what the shelf sorts it on by author or genre (#387). */
         public SeriesSummaryDto withSortKeys(String authors, String genre) {
             return new SeriesSummaryDto(id, kind, title, coverUrl, totalVolumes, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rankCode);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rankCode);
         }
 
         /** The same summary, filed under the category most of the reader's volumes carry (#451). */
         public SeriesSummaryDto withRank(String rank) {
             return new SeriesSummaryDto(id, kind, title, coverUrl, totalVolumes, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rank);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rank);
         }
 
         /** @param lastActivity the latest activity on the volumes held, to order the shelf by */
-        public static SeriesSummaryDto of(Series s, long ownedCount, long readCount,
+        public static SeriesSummaryDto of(Series s, long ownedCount, long readCount, long heldCount,
                 boolean followed, LocalDate lastActivity) {
             return new SeriesSummaryDto(s.id, s.kind.name(), s.title, s.coverUrl, s.totalVolumes,
-                    s.status != null ? s.status.name() : null, ownedCount, readCount, followed, lastActivity,
-                    null, null, null);
+                    s.status != null ? s.status.name() : null, ownedCount, readCount, heldCount, followed,
+                    lastActivity, null, null, null);
         }
 
         /** The same summary with the run's length as shown (#633). */
         public SeriesSummaryDto withTotal(Integer total) {
             return new SeriesSummaryDto(id, kind, title, coverUrl, total, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rankCode);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rankCode);
         }
 
         /** The same summary, drawn with another cover. */
         public SeriesSummaryDto withCover(String cover) {
             return new SeriesSummaryDto(id, kind, title, cover, totalVolumes, status, ownedCount,
-                    readCount, followed, lastActivity, authors, genre, rankCode);
+                    readCount, heldCount, followed, lastActivity, authors, genre, rankCode);
         }
     }
 
@@ -914,28 +943,28 @@ public final class ApiDtos {
             boolean upcoming, String coverUrl) {
     }
 
-    /** A series, its counters and the state of each of its volumes. */
+    /** A series, its counters ({@code heldCount} as on the summary, #766) and each of its volumes. */
     public record SeriesDetailDto(UUID id, String kind, String title, String originalTitle,
             String coverUrl, String synopsis, Integer totalVolumes, String status,
-            long ownedCount, long readCount, boolean followed,
+            long ownedCount, long readCount, long heldCount, boolean followed,
             java.util.List<SeriesVolumeDto> volumes) {
         /** The same detail with the run's length as shown (#633). */
         public SeriesDetailDto withTotal(Integer total) {
             return new SeriesDetailDto(id, kind, title, originalTitle, coverUrl, synopsis, total,
-                    status, ownedCount, readCount, followed, volumes);
+                    status, ownedCount, readCount, heldCount, followed, volumes);
         }
 
         /** The same detail with a cover — the first volume's, for a series with none (#433). */
         public SeriesDetailDto withCover(String cover) {
             return new SeriesDetailDto(id, kind, title, originalTitle, cover, synopsis, totalVolumes,
-                    status, ownedCount, readCount, followed, volumes);
+                    status, ownedCount, readCount, heldCount, followed, volumes);
         }
 
-        public static SeriesDetailDto of(Series s, long ownedCount, long readCount,
+        public static SeriesDetailDto of(Series s, long ownedCount, long readCount, long heldCount,
                 boolean followed, java.util.List<SeriesVolumeDto> volumes) {
             return new SeriesDetailDto(s.id, s.kind.name(), s.title, s.originalTitle, s.coverUrl,
                     s.synopsis, s.totalVolumes, s.status != null ? s.status.name() : null,
-                    ownedCount, readCount, followed, volumes);
+                    ownedCount, readCount, heldCount, followed, volumes);
         }
     }
 

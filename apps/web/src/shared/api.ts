@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { canRestore } from './sessionRestore';
 import { forgetSession } from './authToken';
@@ -41,10 +41,22 @@ export function useApiAuth() {
  * When the provider does not answer — Keycloak down, `/auth` answering 503 — the promise
  * rejects and nothing else happens: the button used to do exactly nothing, with no word to
  * the reader. `failed` lets the screen say the sign-in service is unavailable, `pending`
- * that something is under way while the configuration is fetched.
+ * that something is under way while the configuration is fetched — or while a pre-rendered
+ * page has not been hydrated yet, when the button cannot act at all (#755).
  */
+const noSubscription = () => () => {};
+
+/**
+ * False while the markup on screen is pre-rendered (#742) and not yet hydrated, true once React
+ * runs the page. A click on pre-rendered markup reaches no handler: it is simply lost (#755).
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(noSubscription, () => true, () => false);
+}
+
 export function useSignIn() {
   const auth = useAuth();
+  const hydrated = useHydrated();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const signIn = () => {
@@ -55,5 +67,6 @@ export function useSignIn() {
       .catch(() => setFailed(true))
       .finally(() => setPending(false));
   };
-  return { signIn, pending, failed };
+  // Not yet hydrated counts as pending: the button shows busy rather than looking clickable.
+  return { signIn, pending: pending || !hydrated, failed };
 }

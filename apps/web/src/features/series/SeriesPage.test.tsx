@@ -36,7 +36,7 @@ function servesMutableSeries() {
 }
 
 /**
- * Serves the caller's own review of `SERIES` from a single mutable payload — absent (404)
+ * Serves the caller's own review of `SERIES` from a single mutable payload — absent (204, #765)
  * until the first write, then read back on every subsequent `GET`, exactly like the real
  * `PUT` / `GET` pair (#190).
  */
@@ -46,7 +46,7 @@ function servesMutableReview() {
     http.get('*/api/series/:id/review', ({ params }) =>
       params.id === SERIES.id && review
         ? HttpResponse.json(review)
-        : new HttpResponse(null, { status: 404 })),
+        : new HttpResponse(null, { status: 204 })),
     http.put('*/api/series/:id/review', async ({ request }) => {
       const body = (await request.json()) as { rating: number; review?: string };
       review = { id: 'review-1', seriesId: SERIES.id, rating: body.rating, review: body.review };
@@ -79,6 +79,74 @@ describe('SeriesPage', () => {
    * The acceptance criterion of #45: the state of a volume is carried by its fill and its
    * icon, so it is readable without the text — and announced to a screen reader.
    */
+  /**
+   * #766: a run filled by volumes read from borrowed copies read « 5 / 5 tomes », complete,
+   * while two of them are not on the shelf. The header says how many are on hand, and the
+   * grid narrows to the volumes the reader does not have.
+   */
+  test('says how many volumes are on hand, and lists the ones that are not', async () => {
+    const volumes = seriesVolumes({ total: 5, owned: [1, 2, 3, 4, 5], read: [1, 2, 3] })
+      .map((v) => (v.volumeNumber === 2 || v.volumeNumber === 3 ? { ...v, owned: false } : v));
+    seriesDetailReturns(seriesDetail({ ownedCount: 5, readCount: 3, heldCount: 3, volumes }));
+    renderSeries();
+
+    expect(await screen.findByText('5 / 5 tomes')).toBeInTheDocument();
+    expect(screen.getByText('3 possédés · 3 lus')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Non possédés (2)', pressed: false }));
+    expect(screen.getByRole('button', { name: 'Non possédés (2)', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tome 2 —/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tome 3 —/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Tome 1 —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Tome 4 —/ })).not.toBeInTheDocument();
+  });
+
+  test('keeps the header as it was when every volume of the run is on hand', async () => {
+    seriesDetailReturns(seriesDetail({ heldCount: 3 }));
+    renderSeries();
+
+    expect(await screen.findByText('1 lu')).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ possédés? ·/)).not.toBeInTheDocument();
+  });
+
+  /** #766: a covered volume printed its number twice, the badge over a ghost of it. */
+  test('prints a covered volume\'s number once', async () => {
+    const volumes = seriesVolumes({ total: 2, owned: [1, 2] })
+      .map((v) => (v.volumeNumber === 1 ? { ...v, coverUrl: 'https://covers.test/1.jpg' } : v));
+    seriesDetailReturns(seriesDetail({ totalVolumes: 2, ownedCount: 2, volumes }));
+    renderSeries();
+
+    await screen.findByRole('button', { name: /^Tome 1 —/ });
+    expect(screen.getAllByText('T.1')).toHaveLength(1);
+  });
+
+  /**
+   * #758: once the header scrolled away, « Sélectionner » floated over the middle of the grid,
+   * covering volume cards. It rides the top bar with the back button instead, always in reach.
+   */
+  test('keeps « Sélectionner » in the top bar, beside the back button', async () => {
+    seriesDetailReturns(SERIES);
+    renderSeries();
+
+    const select = await screen.findByRole('button', { name: 'Sélectionner' });
+    const back = screen.getByRole('button', { name: 'Retour' });
+    expect(select.closest('.sticky-back')).not.toBeNull();
+    expect(select.closest('.sticky-back')).toBe(back.closest('.sticky-back'));
+    expect(screen.getAllByRole('button', { name: 'Sélectionner' })).toHaveLength(1);
+  });
+
+  /** #765: « no review yet » answers 204 — an empty answer the screen reads as no review, not as a failure. */
+  test('reads an empty review answer as no review, without a query failure', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    seriesDetailReturns(SERIES);
+    renderSeries();
+
+    expect((await screen.findAllByText('Vinland Saga')).length).toBeGreaterThan(0);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/undefined/);
+    errors.mockRestore();
+  });
+
   test('tells the four volume states apart', async () => {
     seriesDetailReturns(SERIES);
     renderSeries();

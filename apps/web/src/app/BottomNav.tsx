@@ -7,14 +7,16 @@ import { readBottomBar } from '../shared/bottomBar';
 import { useUnreadCount } from '../features/notifications/useUnread';
 import { useAccountEntries, useNavDestinations } from './useNavDestinations';
 import { ProfileEntry } from './ProfileEntry';
+import { LazyFeedbackDialog } from '../shared/feedback/FeedbackButton';
 import { useUnreadReports } from '../features/admin/useUnreadReports';
 import styles from './BottomNav.module.css';
 
 /**
  * The navigation of a phone, and only of a phone: `AppShell` mounts `SideNav` instead from
  * `--bp-tablet` up. Four main pages and « Plus » (#504): the sheet behind it holds every other
- * destination — the to-read pile, the stats, the readers, the administration for an admin, the
- * settings — so the bar stays compact and no page is out of reach.
+ * destination — the to-read pile, the stats, the achievements, the readers, the notifications,
+ * the administration for an admin, the report form (#758), the settings — so the bar stays
+ * compact and no page is out of reach.
  */
 export function BottomNav() {
   const { t } = useTranslation();
@@ -40,6 +42,8 @@ export function BottomNav() {
       : t('nav.adminUnread', { count, label: t(destination.labelKey) });
   };
   const [open, setOpen] = useState(false);
+  // The report form (#758): on a phone it is an entry of the sheet, not a button over the page.
+  const [reporting, setReporting] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const current = more.some((d) => pathname === d.to || pathname.startsWith(`${d.to}/`)) || pathname === profilePath;
@@ -100,6 +104,21 @@ export function BottomNav() {
                 <ProfileEntry me={me} className={styles.sheetEntry} onClick={() => close(false)} />
               </li>
             )}
+            {me && (
+              <li>
+                <button
+                  type="button"
+                  className={styles.sheetEntry}
+                  onClick={() => {
+                    close(false);
+                    setReporting(true);
+                  }}
+                >
+                  <Icon name="bug_report" size={22} />
+                  <span>{t('feedback.open')}</span>
+                </button>
+              </li>
+            )}
             <li>
               <NavLink to={SETTINGS_DESTINATION.to} className={styles.sheetEntry} onClick={() => close(false)}>
                 {({ isActive }) => (
@@ -113,6 +132,7 @@ export function BottomNav() {
           </ul>
         </div>
       )}
+      {reporting && <LazyFeedbackDialog onClose={() => setReporting(false)} />}
       <nav className={styles.nav}>
         {primary.map((tab) => (
           <Tab key={tab.to} destination={tab} />

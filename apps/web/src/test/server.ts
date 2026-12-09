@@ -38,13 +38,15 @@ export const defaultHandlers = [
   // The bell asks on every signed-in screen (#516): nothing unread unless a test says otherwise.
   http.get(`${BASE}/notifications/unread`, () => HttpResponse.json({ count: 0 })),
   http.get(`${BASE}/library/:id`, () => new HttpResponse(null, { status: 404 })),
+  // None of the search results is in the library by default (#757).
+  http.post(`${BASE}/library/matches`, () => HttpResponse.json([])),
   http.get(`${BASE}/wishlist`, () => HttpResponse.json(wishlistPage([]))),
   http.get(`${BASE}/series`, () => HttpResponse.json([])),
   http.get(`${BASE}/series/:id`, () => new HttpResponse(null, { status: 404 })),
   http.put(`${BASE}/series/:id/follow`, () => new HttpResponse(null, { status: 204 })),
   http.delete(`${BASE}/series/:id/follow`, () => new HttpResponse(null, { status: 204 })),
-  // No review by default — the same absence a series never rated answers (#190).
-  http.get(`${BASE}/series/:id/review`, () => new HttpResponse(null, { status: 404 })),
+  // No review by default: 204, what a series never rated answers (#190, #765).
+  http.get(`${BASE}/series/:id/review`, () => new HttpResponse(null, { status: 204 })),
   http.put(`${BASE}/series/:id/review`, () => HttpResponse.json({ id: 'review-1', rating: 0 })),
   http.delete(`${BASE}/series/:id/review`, () => new HttpResponse(null, { status: 204 })),
   // Nobody rated any volume by default (#379).
@@ -207,7 +209,7 @@ export function seriesReviewReturns(seriesId: string, review: SeriesReviewDto | 
   server.use(http.get(`${BASE}/series/:id/review`, ({ params }) =>
     params.id === seriesId && review
       ? HttpResponse.json(review)
-      : new HttpResponse(null, { status: 404 })));
+      : new HttpResponse(null, { status: 204 })));
 }
 
 /**

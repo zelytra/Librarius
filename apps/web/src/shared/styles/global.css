@@ -160,12 +160,14 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .sticky-back {
+  /* A bar of the page's own background, blurred, edge to edge (#758): the button alone
+     floated over the volume titles and edition cards scrolling under it. */
   position: sticky;
-  top: 8px;
+  top: 0;
   z-index: 15;
-  pointer-events: none;
-}
-
-.sticky-back > * {
-  pointer-events: auto;
+  margin-inline: calc(-1 * var(--screen-pad-x));
+  padding-inline: var(--screen-pad-x);
+  padding-block: 8px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(10px);
 }

@@ -116,7 +116,7 @@ function CallToAction({ onClick, disabled, size = 'lg' }: {
 }) {
   const { t } = useTranslation();
   return (
-    <Button variant="primary" size={size} onClick={onClick} disabled={disabled} className={styles.cta}>
+    <Button variant="primary" size={size} onClick={onClick} disabled={disabled} aria-busy={disabled} className={styles.cta}>
       <Icon name="login" size={20} fill color="var(--on-accent-fill)" />
       {t('landing:cta.label')}
     </Button>
@@ -204,7 +204,7 @@ export function LandingPage() {
           <Icon name="auto_stories" size={22} color="var(--accent-deep)" />
           {t('app.name')}
         </p>
-        <button type="button" onClick={signIn} disabled={pending} className={styles.navSignIn}>
+        <button type="button" onClick={signIn} disabled={pending} aria-busy={pending} className={styles.navSignIn}>
           {t('landing:nav.signIn')}
         </button>
       </nav>

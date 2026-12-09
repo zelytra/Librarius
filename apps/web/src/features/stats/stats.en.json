@@ -5,7 +5,7 @@
     "pages": "Pages read",
     "series": "Series followed",
     "reading": "In progress",
-    "pagesEstimated": "Pages read · estimate so far"
+    "pagesEstimated": "Pages read · {{note}}"
   },
   "favoriteGenres": "Favorite genres",
   "noGenres": "No data yet — add titles to your library.",
@@ -42,7 +42,8 @@
       "byLanguage": "Languages",
       "byRank": "Ranks"
     },
-    "tooltip": "{{month}}: {{books}} books · {{pages}} pages",
+    "tooltip_one": "{{month}}: {{count}} book · {{pages}} pages",
+    "tooltip_other": "{{month}}: {{count}} books · {{pages}} pages",
     "kinds": {
       "BOOK": "Books",
       "MANGA": "Manga",

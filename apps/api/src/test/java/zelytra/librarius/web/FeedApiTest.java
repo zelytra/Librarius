@@ -79,6 +79,52 @@ class FeedApiTest {
         assertEquals(1, about("alice", title).size());
     }
 
+    private static void status(String user, String item, String status) {
+        given().auth().oauth2(token(user)).contentType("application/json").body("{ \"status\": \"" + status + "\" }")
+                .when().put("/api/library/" + item + "/progress").then().statusCode(204);
+    }
+
+    /**
+     * #761: friends saw the same book finished three times. Read, unread, read again: one event,
+     * whatever the reader did to the title in between — moving it to another kind gives it a new
+     * edition, and the event follows it rather than a second one being posted.
+     */
+    @Test
+    void finishingABookAgainNeverPostsASecondEvent() {
+        mutual("alice", "bob");
+        String title = "Relu " + UUID.randomUUID();
+        String item = add("bob", title, "READ").getString("id");
+
+        status("bob", item, "TO_READ");
+        status("bob", item, "READ");
+        assertEquals(1, about("alice", title).size());
+
+        given().auth().oauth2(token("bob")).contentType("application/json").body("{ \"kind\": \"MANGA\" }")
+                .when().put("/api/library/" + item + "/kind").then().statusCode(200);
+        status("bob", item, "TO_READ");
+        status("bob", item, "READ");
+
+        List<Map<String, Object>> events = about("alice", title);
+        assertEquals(1, events.size(), "one FINISHED_READING: " + events);
+        assertEquals("MANGA", feed("alice").getString("items.find { it.book.title == '" + title + "' }.book.kind"));
+    }
+
+    /** The same work finished from another printing — removed and added again — is not news twice. */
+    @Test
+    void anotherEditionOfAWorkAlreadyFinishedPostsNothing() {
+        mutual("alice", "bob");
+        String title = "Autre édition " + UUID.randomUUID();
+        String first = add("bob", title, "READ").getString("id");
+        given().auth().oauth2(token("bob")).when().delete("/api/library/" + first).then().statusCode(204);
+        given().auth().oauth2(token("bob")).contentType("application/json")
+                .body("""
+                        { "book": { "kind": "BOOK", "title": "%s", "authors": "Social Author", "publisher": "Autre maison", "isbn13": "9782070612758" }, "status": "READ" }
+                        """.formatted(title))
+                .when().post("/api/library").then().statusCode(201);
+
+        assertEquals(1, about("alice", title).size());
+    }
+
     /** #569: a finished book says how long it was read, when the reading has a start date. */
     @Test
     void aFinishedBookCarriesItsReadingTime() {

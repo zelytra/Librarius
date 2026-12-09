@@ -88,6 +88,9 @@ public class LibraryResource {
     OwnershipService ownershipService;
 
     @Inject
+    zelytra.librarius.library.LibraryMatchService matches;
+
+    @Inject
     zelytra.librarius.series.SeriesVolumeRefresher seriesVolumes;
 
     @Inject
@@ -171,6 +174,17 @@ public class LibraryResource {
         return items.findOwned(currentUser.id(), id)
                 .map(LibraryItemDto::of)
                 .orElseThrow(NotFoundException::new);
+    }
+
+    /**
+     * Which of these search results the caller already holds (#757): the same ISBN, or the same
+     * volume of the same series. Only the results held are answered, each with its index.
+     */
+    @POST
+    @Path("/matches")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public List<ApiDtos.LibraryMatchDto> matches(@Valid @jakarta.validation.constraints.NotNull ApiDtos.LibraryMatchQueryDto query) {
+        return matches.match(currentUser.id(), query.items());
     }
 
     /** Adds a title; the 201 carries the created item, which the web app opens next (#594). */

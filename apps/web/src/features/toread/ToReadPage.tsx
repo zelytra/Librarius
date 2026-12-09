@@ -99,7 +99,7 @@ function ToReadContent() {
               title={it.book?.title ?? '—'}
               imageUrl={it.book?.coverUrl}
               tag={it.book?.volumeNumber ? t('collection.volumeShort', { number: it.book.volumeNumber }) : undefined}
-              caption={<AuthorNames text={it.book?.authors} />}
+              caption={<AuthorNames text={it.book?.authors} refs={it.book?.authorRefs} />}
               onClick={() => open(it)}
             />
           </div>

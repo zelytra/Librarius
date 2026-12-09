@@ -546,6 +546,15 @@ describe('HomePage', () => {
     expect(details.getByText(/de papier empilé/)).toBeInTheDocument();
   });
 
+  /** #764: the headline figure says it is still an estimate, in the words every screen uses. */
+  test('says the pages read are still being estimated, out of how many titles', async () => {
+    server.use(http.get('*/api/stats', () =>
+      HttpResponse.json(stats({ read: 2293, pagesRead: 700_000, readWithPageCount: 44 }))));
+    renderWithProviders(<HomePage />);
+
+    expect(await screen.findByText(/^estimation en cours \(44 \/ 2\s?293 titres\)$/)).toBeInTheDocument();
+  });
+
   /** #415: the sky behind the pile climbs with the pages read — here past Neptune. */
   test('places the pile in the sky the pages read reach', async () => {
     server.use(http.get('*/api/stats', () =>

@@ -79,9 +79,25 @@ describe('the bottom bar on a phone', () => {
     // The reader's own profile (#555) sits just above Settings.
     await within(sheet).findByRole('link', { name: 'Mon profil · Bob' });
     expect(within(sheet).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/to-read', '/stats', '/people', '/notifications', '/people/bob', '/settings',
+      '/to-read', '/stats', '/achievements', '/people', '/notifications', '/people/bob', '/settings',
     ]);
     expect(screen.getByRole('button', { name: 'Plus' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  /**
+   * #759: Succès had no entry anywhere in the navigation. #758: on a phone the floating report
+   * button covered buttons and cards; it lives in « Plus » instead, and opens the same dialog.
+   */
+  test('lists the achievements and the report form in « Plus »', async () => {
+    renderWithProviders(<BottomNav />);
+    await userEvent.click(screen.getByRole('button', { name: 'Plus' }));
+
+    const sheet = screen.getByRole('dialog', { name: 'Plus' });
+    expect(within(sheet).getByRole('link', { name: 'Succès' })).toHaveAttribute('href', '/achievements');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Signaler un problème' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Signaler un problème' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Plus' })).not.toBeInTheDocument();
   });
 
   test('closes on Escape and gives the focus back', async () => {

@@ -86,7 +86,8 @@ public class SeriesService {
                     OwnershipCounters row = counters.get(s.id);
                     long owned = row != null ? row.owned() : 0;
                     long read = row != null ? row.read() : 0;
-                    SeriesSummaryDto dto = SeriesSummaryDto.of(s, owned, read, followed.contains(s.id),
+                    long held = row != null ? row.held() : 0;
+                    SeriesSummaryDto dto = SeriesSummaryDto.of(s, owned, read, held, followed.contains(s.id),
                             row != null ? row.lastActivity() : null)
                             .withTotal(runTotal(s.totalVolumes, row != null ? row.highestVolume() : null));
                     String[] keys = sortKeys.get(s.id);
@@ -121,7 +122,7 @@ public class SeriesService {
         }
 
         Run run = Run.of(found, owned, series.worksOfSeries(seriesId), series.volumeCovers(seriesId));
-        SeriesDetailDto dto = SeriesDetailDto.of(found, run.ownedCount(), run.readCount(), followed,
+        SeriesDetailDto dto = SeriesDetailDto.of(found, run.ownedCount(), run.readCount(), run.heldCount(), followed,
                 run.volumes()).withTotal(runTotal(found.totalVolumes, run.highestOwned()));
         if (dto.coverUrl() == null) {
             // The first volume's cover (#433), else the first volume the reader owns.
@@ -182,7 +183,7 @@ public class SeriesService {
         return true;
     }
 
-    private boolean isVisible(String userId, UUID seriesId) {
+    public boolean isVisible(String userId, UUID seriesId) {
         return series.findById(seriesId) != null
                 && (!items.listBySeries(userId, seriesId).isEmpty()
                         || follows.isFollowing(userId, seriesId));
@@ -270,8 +271,10 @@ public class SeriesService {
      * @param volumes    one entry per volume, in order
      * @param ownedCount distinct volumes of the series that fill the run: held or read (#751)
      * @param readCount  the ones marked {@code READ}
+     * @param heldCount  the ones the reader has on hand, apart from those only read (#766)
      */
-    private record Run(List<SeriesVolumeDto> volumes, long ownedCount, long readCount, Integer highestOwned) {
+    private record Run(List<SeriesVolumeDto> volumes, long ownedCount, long readCount, long heldCount,
+            Integer highestOwned) {
 
         /** Whether a volume fills the run: the reader has it, or has read it (#751). */
         private static boolean fills(LibraryItem item) {
@@ -301,6 +304,7 @@ public class SeriesService {
             // from a borrowed copy counts, one only wished for is still a hole.
             Set<String> ownedVolumes = new LinkedHashSet<>();
             Set<String> readVolumes = new LinkedHashSet<>();
+            Set<String> heldVolumes = new LinkedHashSet<>();
             Set<Integer> filled = new LinkedHashSet<>();
             for (LibraryItem item : owned) {
                 Work work = item.edition.work;
@@ -313,6 +317,9 @@ public class SeriesService {
                 }
                 if (item.status == LibraryStatus.READ) {
                     readVolumes.add(volumeKey);
+                }
+                if (item.ownership.isHeld()) {
+                    heldVolumes.add(volumeKey);
                 }
                 if (work.volumeNumber == null) {
                     unnumbered.add(item);
@@ -390,7 +397,7 @@ public class SeriesService {
                         item.status == LibraryStatus.READ, false, false, item.edition.coverUrl));
             }
 
-            return new Run(List.copyOf(volumes), ownedVolumes.size(), readVolumes.size(),
+            return new Run(List.copyOf(volumes), ownedVolumes.size(), readVolumes.size(), heldVolumes.size(),
                     highestOwned > 0 ? highestOwned : null);
         }
     }
