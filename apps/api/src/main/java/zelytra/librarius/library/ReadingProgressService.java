@@ -32,6 +32,9 @@ public class ReadingProgressService {
     @Inject
     ReadingProgressRepository progresses;
 
+    @Inject
+    ReaderClock clock;
+
     /**
      * Applies a progress update to an owned title, creating its progress row on first use.
      *
@@ -90,7 +93,7 @@ public class ReadingProgressService {
             item.status = LibraryStatus.READ;
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = clock.today(item.userId);
         // A move into reading, or into read, happens today (#392) — unless the reader typed
         // another date in this very request. The screens hand the stored dates back with a
         // status change, so a date equal to the stored one is a carried-over value, not a
