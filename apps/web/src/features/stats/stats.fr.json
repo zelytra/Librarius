@@ -5,7 +5,7 @@
     "pages": "Pages lues",
     "series": "Séries suivies",
     "reading": "En cours",
-    "pagesEstimated": "Pages lues · estimation en cours"
+    "pagesEstimated": "Pages lues · {{note}}"
   },
   "favoriteGenres": "Genres favoris",
   "noGenres": "Pas encore de données — ajoute des titres à ta bibliothèque.",

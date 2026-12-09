@@ -12,7 +12,7 @@ import { TimelineSection } from './TimelineSection';
 import { ValuePanel } from './ValuePanel';
 import { ReadingCalendar } from './ReadingCalendar';
 import { AchievementsPanel } from './AchievementsPanel';
-import { pagesRead } from '../../shared/pagesRead';
+import { pagesEstimateNote, pagesRead } from '../../shared/pagesRead';
 import styles from './StatsPage.module.css';
 import './statsLocale';
 
@@ -42,7 +42,7 @@ function StatsContent() {
     { value: String(read), label: t('stats:cards.read'), icon: 'menu_book', ic: 'var(--success-ink)', tone: styles.tileSage },
     {
       value: pages.unknown ? '—' : (pages.estimated ? '≈ ' : '') + pages.value.toLocaleString(activeLanguage()),
-      label: t(pages.estimated || pages.unknown ? 'stats:cards.pagesEstimated' : 'stats:cards.pages'), icon: 'auto_stories', ic: 'var(--danger-ink)', tone: styles.tileRose },
+      label: pages.estimated ? t('stats:cards.pagesEstimated', { note: pagesEstimateNote(t, pages) }) : t('stats:cards.pages'), icon: 'auto_stories', ic: 'var(--danger-ink)', tone: styles.tileRose },
     { value: String(seriesCount), label: t('stats:cards.series'), icon: 'collections_bookmark', ic: 'var(--tint-violet-ink)', tone: styles.tileViolet },
     { value: String(reading), label: t('stats:cards.reading'), icon: 'local_fire_department', ic: 'var(--warning-ink)', tone: styles.tileClay },
   ];

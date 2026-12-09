@@ -5,7 +5,7 @@
     "pages": "Pages read",
     "series": "Series followed",
     "reading": "In progress",
-    "pagesEstimated": "Pages read · estimate so far"
+    "pagesEstimated": "Pages read · {{note}}"
   },
   "favoriteGenres": "Favorite genres",
   "noGenres": "No data yet — add titles to your library.",

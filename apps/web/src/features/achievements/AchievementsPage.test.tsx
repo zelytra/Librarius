@@ -7,6 +7,7 @@ import { AchievementWatcher } from '../../shared/AchievementWatcher';
 import { Toaster } from '../../shared/ui/Toaster';
 import { resetToasts } from '../../shared/ui/toast';
 import type { AchievementsDto } from '../../api/generated/librarius';
+import { stats } from '../../test/fixtures';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -66,6 +67,22 @@ describe('AchievementsPage (#287)', () => {
     expect(await screen.findByText('Palier maximal atteint · 2 755 livres terminés')).toBeInTheDocument();
     expect(screen.getByText('Palier maximal atteint · 1 titre dans ta bibliothèque')).toBeInTheDocument();
     expect(screen.queryByText(/Termine 2 755 livres/)).not.toBeInTheDocument();
+  });
+
+  /** #764: « Dévoreur de pages » unlocks on the same moving estimate, and says so. */
+  test('marks the pages achievement as resting on an estimate', async () => {
+    server.use(http.get('*/api/achievements', () => HttpResponse.json({
+      ...PROGRESS,
+      achievements: [
+        { code: 'PAGE_EATER', family: 'READING', tiers: 4, tier: 2, value: 700_000, nextThreshold: 1_000_000, xpEarned: 100 },
+        { code: 'BOOKWORM', family: 'READING', tiers: 4, tier: 1, value: 12, nextThreshold: 50, xpEarned: 25 },
+      ],
+    })));
+    server.use(http.get('*/api/stats', () => HttpResponse.json(stats({ read: 2293, pagesRead: 700_000, readWithPageCount: 44 }))));
+    renderWithProviders(<AchievementsPage />);
+
+    expect(await screen.findByText(/^estimation en cours \(44 \/ 2\s?293 titres\)$/)).toBeInTheDocument();
+    expect(screen.getAllByText(/estimation en cours/)).toHaveLength(1);
   });
 
   test('announces a new unlock once, then marks it seen', async () => {

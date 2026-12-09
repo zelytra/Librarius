@@ -137,6 +137,14 @@ describe('StatsPage', () => {
     expect(screen.getByText('En cours').parentElement).toHaveTextContent('2');
   });
 
+  /** #764: the same words as Home and the achievements, with the titles it rests on. */
+  test('says the pages read are still being estimated, out of how many titles', async () => {
+    statsReturns(stats({ read: 2293, pagesRead: 700_000, readWithPageCount: 44 }));
+    renderWithProviders(<StatsPage />);
+
+    expect(await screen.findByText(/^Pages lues · estimation en cours \(44 \/ 2\s?293 titres\)$/)).toBeInTheDocument();
+  });
+
   test('ranks the favorite genres', async () => {
     statsReturns(stats());
     renderWithProviders(<StatsPage />);

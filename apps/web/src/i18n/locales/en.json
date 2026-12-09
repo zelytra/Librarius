@@ -32,7 +32,9 @@
     "retry": "Try again",
     "errorWithStatus": "Error {{status}}",
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "pagesEstimate_one": "estimate in progress ({{known}} / {{read}} title)",
+    "pagesEstimate_other": "estimate in progress ({{known}} / {{read}} titles)"
   },
   "auth": {
     "signIn": "Sign in",
@@ -533,8 +535,12 @@
   },
   "wishlist": {
     "title": "Wishlist",
-    "summary": "{{total}} titles · est. {{budget}} €",
-    "groupTotal": "{{titles}} title(s) · {{budget}} €",
+    "titles_one": "{{count}} title",
+    "titles_other": "{{count}} titles",
+    "estimated": "est. {{price}} €",
+    "unpriced": "prices unknown",
+    "priced_one": "{{count}} price known of {{total}}",
+    "priced_other": "{{count}} prices known of {{total}}",
     "price": "{{price}} €",
     "acquire": "I bought it",
     "priority": {

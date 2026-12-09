@@ -7,6 +7,7 @@ import { SearchField } from '../../shared/ui/SearchField';
 import { useUrlSearch } from '../../shared/useUrlSearch';
 import { catalogPath, fromBook } from '../catalog/catalogBook';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../../shared/ui/Icon';
 import { colorFor } from '../../shared/ui/coverPalette';
@@ -53,6 +54,26 @@ function priorityOf(wish: WishlistItemDto): Priority {
 /** French money: the API carries a decimal, the interface shows a comma. */
 function money(amount: number): string {
   return amount.toFixed(2).replace('.', ',');
+}
+
+/**
+ * « 3 titres · estimé 25,50 € » — but never a budget of zero for titles that simply have
+ * no price yet (#764): no known price reads « prix inconnus », a partial one says how many
+ * prices it rests on. A missing `priced` (older payload) counts every title as priced.
+ */
+function budgetLine(
+  t: TFunction,
+  count: number,
+  priced: number | undefined,
+  total: number | undefined,
+  amountKey: 'wishlist.estimated' | 'wishlist.price',
+): string {
+  const known = priced ?? count;
+  const parts = [t('wishlist.titles', { count })];
+  if (count > 0 && known === 0) parts.push(t('wishlist.unpriced'));
+  else parts.push(t(amountKey, { price: money(total ?? 0) }));
+  if (known > 0 && known < count) parts.push(t('wishlist.priced', { count: known, total: count }));
+  return parts.join(' · ');
 }
 
 interface EditorProps {
@@ -280,7 +301,7 @@ function WishlistContent() {
     <>
       {searchBar}
       <p className={styles.summary}>
-        {t('wishlist.summary', { total: count, budget: money(budget?.total ?? 0) })}
+        {budgetLine(t, count, budget?.pricedCount, budget?.total, 'wishlist.estimated')}
       </p>
 
       {actionError && <ErrorState message={actionError} />}
@@ -298,10 +319,13 @@ function WishlistContent() {
                 {t(`wishlist.priority.${group.priority}`)}
               </span>
               <span className={styles.groupTotal}>
-                {t('wishlist.groupTotal', {
-                  titles: group.line?.count ?? group.wishes.length,
-                  budget: money(group.line?.total ?? 0),
-                })}
+                {budgetLine(
+                  t,
+                  group.line?.count ?? group.wishes.length,
+                  group.line?.pricedCount,
+                  group.line?.total,
+                  'wishlist.price',
+                )}
               </span>
             </div>
 

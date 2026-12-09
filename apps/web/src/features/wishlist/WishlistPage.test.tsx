@@ -61,6 +61,28 @@ describe('WishlistPage', () => {
     expect(await screen.findByText(/2 titres · estimé 25,50 €/)).toBeInTheDocument();
   });
 
+  /** #764: « estimé 0,00 € » read as « everything is free » when no price was known yet. */
+  test('says prices are unknown rather than a budget of zero', async () => {
+    wishlistReturns([
+      wishlistItem({ id: 'w1', estimatedPrice: undefined }),
+      wishlistItem({ id: 'w2', estimatedPrice: undefined }),
+    ]);
+    renderWithProviders(<WishlistPage />);
+
+    expect(await screen.findAllByText('2 titres · prix inconnus')).not.toHaveLength(0);
+    expect(screen.queryByText(/0,00 €/)).not.toBeInTheDocument();
+  });
+
+  test('says how many prices a partial budget rests on', async () => {
+    wishlistReturns([
+      wishlistItem({ id: 'w1', estimatedPrice: 10 }),
+      wishlistItem({ id: 'w2', estimatedPrice: undefined }),
+    ]);
+    renderWithProviders(<WishlistPage />);
+
+    expect(await screen.findByText('2 titres · estimé 10,00 € · 1 prix connu sur 2')).toBeInTheDocument();
+  });
+
   test('points to Discover when the list is empty', async () => {
     wishlistReturns([]);
     renderWithProviders(<WishlistPage />);
@@ -178,9 +200,9 @@ describe('WishlistPage', () => {
     renderWithProviders(<WishlistPage />);
 
     expect(await screen.findByText('Priorité')).toBeInTheDocument();
-    expect(screen.getByText('1 titre(s) · 20,00 €')).toBeInTheDocument();
+    expect(screen.getByText('1 titre · 20,00 €')).toBeInTheDocument();
     expect(screen.getByText('Un jour')).toBeInTheDocument();
-    expect(screen.getByText('2 titre(s) · 12,50 €')).toBeInTheDocument();
+    expect(screen.getByText('2 titres · 12,50 €')).toBeInTheDocument();
     // A bucket nobody wants anything in is absent, not shown as an empty zero.
     expect(screen.queryByText('Bientôt')).not.toBeInTheDocument();
   });
@@ -327,7 +349,7 @@ describe('WishlistPage', () => {
     wishlistReturns(MANY);
     renderWithProviders(<WishlistPage />);
 
-    expect(await screen.findByText(/60 titres/)).toBeInTheDocument();
+    expect(await screen.findByText(/60 titres · estimé/)).toBeInTheDocument();
     expect(screen.queryByText('Souhait 59')).not.toBeInTheDocument();
   });
 
@@ -338,7 +360,7 @@ describe('WishlistPage', () => {
     renderWithProviders(<WishlistPage />);
 
     expect(await screen.findByText(/60 titres · estimé 60,00 €/)).toBeInTheDocument();
-    expect(screen.getByText('60 titre(s) · 60,00 €')).toBeInTheDocument();
+    expect(screen.getByText('60 titres · 60,00 €')).toBeInTheDocument();
   });
 
   test('the load-more button appends the next page', async () => {

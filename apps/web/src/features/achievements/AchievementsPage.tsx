@@ -5,7 +5,8 @@ import { Icon } from '../../shared/ui/Icon';
 import { Screen, ScreenTitle } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
 import { activeLanguage } from '../../i18n/languages';
-import { useGetApiAchievements, type AchievementDto, type AchievementsDto } from '../../api/generated/librarius';
+import { useGetApiAchievements, useGetApiStats, type AchievementDto, type AchievementsDto } from '../../api/generated/librarius';
+import { pagesEstimateNote, pagesRead } from '../../shared/pagesRead';
 import { ACHIEVEMENT_ICONS, FAMILIES, levelProgress, progressToNext, tierKey } from './achievements';
 import styles from './AchievementsPage.module.css';
 
@@ -48,7 +49,8 @@ export function LevelCard({ data }: { data: AchievementsDto }) {
   );
 }
 
-function AchievementCard({ a }: { a: AchievementDto }) {
+/** `note` qualifies the count, e.g. pages still being estimated (#764). */
+function AchievementCard({ a, note }: { a: AchievementDto; note?: string | null }) {
   const { t, i18n } = useTranslation();
   const code = a.code ?? '';
   const tiers = a.tiers ?? 1;
@@ -83,6 +85,7 @@ function AchievementCard({ a }: { a: AchievementDto }) {
           {currentTier && <span className={styles.tierName}>{t(`achievements.tiers.${currentTier}`)}</span>}
         </div>
         <p className={styles.description}>{description}</p>
+        {note && <p className={styles.description}>{note}</p>}
         {tiers > 1 && (
           <div className={styles.pips} role="img" aria-label={t('achievements.tiersLabel', { tier, tiers })}>
             {Array.from({ length: tiers }, (_, i) => (
@@ -123,6 +126,9 @@ function AchievementCard({ a }: { a: AchievementDto }) {
 function AchievementsContent() {
   const { t } = useTranslation();
   const { data, isPending, isError, refetch } = useGetApiAchievements();
+  // « Dévoreur de pages » counts the same pages as Home and Stats, estimates included.
+  const { data: stats } = useGetApiStats();
+  const pagesNote = pagesEstimateNote(t, pagesRead(stats));
   if (isPending) return <Loading />;
   if (isError || !data) return <ErrorState message={t('achievements.error')} onRetry={() => void refetch()} />;
   const all = data.achievements ?? [];
@@ -137,7 +143,7 @@ function AchievementsContent() {
             <h2 className={styles.familyTitle}>{t(`achievements.families.${family}`)}</h2>
             <ul className={styles.grid}>
               {items.map((a) => (
-                <AchievementCard key={a.code} a={a} />
+                <AchievementCard key={a.code} a={a} note={a.code === 'PAGE_EATER' ? pagesNote : null} />
               ))}
             </ul>
           </section>
