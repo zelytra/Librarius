@@ -566,7 +566,7 @@ describe('DetailPage', () => {
     ['a finish before the start', { startedAt: '2026-06-10', finishedAt: '2026-03-01' },
       'La date de fin ne peut pas précéder la date de début.'],
     ['a date in the future', { finishedAt: '2999-01-01' }, 'Une date de lecture ne peut pas être dans le futur.'],
-  ])('refuses %s before sending it', async (_, typed, message) => {
+  ] as [string, { page?: string; startedAt?: string; finishedAt?: string }, string][])('refuses %s before sending it', async (_, typed, message) => {
     const bodies: unknown[] = [];
     libraryItemReturns(READING);
     server.use(http.put('*/api/library/:id/progress', async ({ request }) => {
