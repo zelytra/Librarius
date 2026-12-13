@@ -942,7 +942,7 @@
     "push": {
       "title": "Notifications push",
       "description": "Reçois sur ton téléphone ce qui compte, rien de plus. Tout est désactivé tant que tu ne l’actives pas.",
-      "webOnly": "Les notifications push sont disponibles dans l’application mobile Pagivore.",
+      "webOnly": "Les notifications push ne sont pas disponibles dans la version web pour l’instant : tout ce qui te concerne arrive dans la cloche des notifications.",
       "releases": "Sorties : un tome des séries que tu suis ou possèdes, 7 jours avant et le jour J",
       "wishlist": "Souhaits : un souhait prioritaire qui sort aujourd’hui",
       "goal": "Objectif : un rappel de ton objectif annuel, chaque mois",

@@ -79,12 +79,15 @@ describe('PushSection', () => {
     expect(enablePushOnDevice).not.toHaveBeenCalled();
   });
 
-  test('on the web, says push lives in the mobile app', () => {
+  /** #811: no mobile app is published (#793) — the PWA must not send the reader looking for one. */
+  test('on the web, says push is not available here and points at the bell', () => {
     native.value = false;
     servesPrefs();
     renderWithProviders(<PushSection />);
 
-    expect(screen.getByText(/application mobile/)).toBeInTheDocument();
+    expect(screen.getByText(/pas disponibles dans la version web/)).toBeInTheDocument();
+    expect(screen.getByText(/cloche/)).toBeInTheDocument();
+    expect(screen.queryByText(/application mobile/)).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 });
