@@ -182,7 +182,8 @@ sans quitter la liste.
 
 L'écran d'une série montre tous ses tomes d'un coup, et distingue quatre états sans qu'on
 ait à lire quoi que ce soit — par la couleur, par une icône et, pour les tomes manquants,
-par un contour en pointillés : **lu**, **possédé**, **manquant**, **à paraître**.
+par un contour en pointillés : **lu**, **possédé**, **manquant** (un trou avant ton dernier tome), **pas encore possédé**
+(au-delà de ton dernier tome).
 
 Un tome que tu as ouvre sa fiche. Un tome qui te manque propose les deux façons de
 l'obtenir : l'ajouter à tes souhaits, ou l'ajouter directement à ta collection. Les trous

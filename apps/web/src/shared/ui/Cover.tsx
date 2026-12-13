@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { colorFor } from './coverPalette';
 import styles from './Cover.module.css';
 
@@ -29,6 +29,25 @@ interface CoverProps {
   onClick?: () => void;
   /** Overlays drawn on the cover itself (rank badge, remove button). */
   children?: ReactNode;
+}
+
+/**
+ * What makes a cover that opens its title a control (#807): reachable with Tab, named by the
+ * title — the image has an empty alt and the caption holds only the authors — and opened with
+ * Enter or Space like the button it stands for. A cover without an action stays inert.
+ */
+function controlProps(title: string, onClick?: () => void) {
+  if (!onClick) return {};
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': title,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      onClick();
+    },
+  };
 }
 
 /**
@@ -106,6 +125,7 @@ export function Cover({
         className={`${styles.art} ${styles.heroArt} ${withImage}`}
         style={{ background }}
         onClick={onClick}
+        {...controlProps(title, onClick)}
       >
         {placeholder && <div className={styles.heroTitle}>{title}</div>}
         {media}
@@ -123,6 +143,7 @@ export function Cover({
           className={`${styles.art} ${styles.tileArt} ${width ? '' : styles.tileArtFluid} ${withImage}`}
           style={artStyle}
           onClick={onClick}
+          {...controlProps(title, onClick)}
         >
           {placeholder && (
             <>
@@ -141,9 +162,11 @@ export function Cover({
   const shelfWidth = width ?? SHELF_WIDTH;
   return (
     <div className={styles.shelfRoot} style={{ width: shelfWidth }} onClick={onClick}>
+      {/* The pointer click is the root's, caption included; the control is the cover itself. */}
       <div
         className={`${styles.art} ${styles.shelfArt} ${withImage}`}
         style={{ background, width: shelfWidth, height: shelfWidth * SHELF_RATIO }}
+        {...controlProps(title, onClick)}
       >
         {placeholder && <div className={styles.shelfTitle}>{title}</div>}
         {media}

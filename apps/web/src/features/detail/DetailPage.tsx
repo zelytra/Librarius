@@ -54,6 +54,7 @@ import { ReadersReviews } from '../reviews/ReadersReviews';
 import { FriendsOnWork } from '../reviews/FriendsOnWork';
 import { ExternalRatings } from '../reviews/ExternalOpinions';
 import { ReadingLanguage } from './ReadingLanguage';
+import { useToday } from '../../shared/today';
 import styles from './DetailPage.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
 import { StatusPicker } from '../../shared/ui/StatusPicker';
@@ -108,6 +109,20 @@ function payloadOf(draft: ProgressDraft): ProgressDto {
   };
 }
 
+/**
+ * Why a draft cannot be stored, as an i18n key, or null when it can (#808, #809): the API
+ * refuses a negative position, a date after today and a finish before the start, and a
+ * refusal read « try again in a moment », which never helps.
+ */
+function draftError(draft: ProgressDraft, today: string): string | null {
+  if (Number(draft.page) < 0 || Number(draft.percent) < 0) return 'detail.progress.negative';
+  if ((draft.startedAt && draft.startedAt > today) || (draft.finishedAt && draft.finishedAt > today)) {
+    return 'detail.progress.future';
+  }
+  if (draft.startedAt && draft.finishedAt && draft.finishedAt < draft.startedAt) return 'detail.progress.finishBeforeStart';
+  return null;
+}
+
 function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
@@ -144,7 +159,15 @@ function ProgressSection({
   onSave: (data: ProgressDto) => void;
 }) {
   const { t } = useTranslation();
+  const today = useToday();
   const total = item.book?.pageCount ?? null;
+  const [error, setError] = useState<string | null>(null);
+
+  const save = () => {
+    const refused = draftError(draft, today);
+    setError(refused);
+    if (!refused) onSave(payloadOf(draft));
+  };
 
   const signature = JSON.stringify(item.progress ?? null);
   const [draft, setDraft] = useState(() => draftOf(item));
@@ -225,6 +248,7 @@ function ProgressSection({
           <input
             type="date"
             value={draft.startedAt}
+            max={draft.finishedAt && draft.finishedAt < today ? draft.finishedAt : today}
             aria-label={t('detail.progress.startedAt')}
             className={styles.fieldInput}
             onChange={(e) => setDraft((d) => ({ ...d, startedAt: e.target.value }))}
@@ -235,6 +259,8 @@ function ProgressSection({
           <input
             type="date"
             value={draft.finishedAt}
+            min={draft.startedAt || undefined}
+            max={today}
             aria-label={t('detail.progress.finishedAt')}
             className={styles.fieldInput}
             onChange={(e) => setDraft((d) => ({ ...d, finishedAt: e.target.value }))}
@@ -255,7 +281,12 @@ function ProgressSection({
       {/* This section has a single control, so the indicator belongs on it. The status
           buttons at the foot of the screen write through the same endpoint, and light it
           up too: marking a title read *is* saving a position. */}
-      <Button variant="secondary" size="block" onClick={() => onSave(payloadOf(draft))}>
+      {error && (
+        <p className={styles.progressError} role="alert">
+          {t(error)}
+        </p>
+      )}
+      <Button variant="secondary" size="block" onClick={save}>
         {t('detail.progress.save')}
         <Loading size="compact" pending={saving} />
       </Button>

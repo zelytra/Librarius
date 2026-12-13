@@ -154,7 +154,8 @@ describe('SeriesPage', () => {
     const read = await screen.findByLabelText('Tome 1 — lu');
     const owned = screen.getByLabelText('Tome 2 — possédé');
     const missing = screen.getByLabelText('Tome 3 — manquant');
-    const upcoming = screen.getByLabelText('Tome 5 — à paraître');
+    // #810: past the reader's last volume is not « à paraître » — those volumes are mostly out.
+    const upcoming = screen.getByLabelText('Tome 5 — pas encore possédé');
 
     // Each volume says where the reader stands in words, under its cover or its ghost:
     // four distinct words and four distinct styles — no channel carries the state alone.
@@ -163,7 +164,8 @@ describe('SeriesPage', () => {
     expect(within(read).getByText('Possédé · Lu')).toBeInTheDocument();
     expect(within(owned).getByText('Possédé · À lire')).toBeInTheDocument();
     expect(within(missing).getByText('Manquant')).toBeInTheDocument();
-    expect(within(upcoming).getByText('À paraître')).toBeInTheDocument();
+    expect(within(upcoming).getByText('Pas encore possédé')).toBeInTheDocument();
+    expect(screen.queryByText('À paraître')).not.toBeInTheDocument();
     const chips = [read, owned, missing, upcoming].map(
       (cell) => cell.querySelector('[class*="stateChip"]')?.className,
     );

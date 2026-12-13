@@ -201,7 +201,7 @@
     "steps": {
       "import": {
         "title": "Tu as déjà une bibliothèque ?",
-        "description": "Importe-la depuis Booknode ou un fichier CSV : tes titres arrivent en un clic, sans rien retaper.",
+        "description": "Importe-la depuis Booknode, Babelio, Mangacollec ou un fichier CSV : tes titres arrivent en un clic, sans rien retaper.",
         "action": "Importer ma bibliothèque"
       },
       "discover": {
@@ -322,6 +322,11 @@
       "description": "Ajoute des livres depuis l'onglet Ajouter un livre.",
       "action": "Ajouter un livre"
     },
+    "onPile": {
+      "title": "Tes titres t’attendent dans ta pile à lire.",
+      "description": "Un livre que tu n’as pas encore commencé reste dans la pile à lire ; il rejoint ta bibliothèque dès que tu l’ouvres.",
+      "action": "Voir ma pile à lire"
+    },
     "error": "Impossible de charger ta bibliothèque.",
     "grouped": "Par série",
     "flat": "Tous les titres",
@@ -402,7 +407,7 @@
       "read": "lu",
       "owned": "possédé",
       "missing": "manquant",
-      "upcoming": "à paraître"
+      "upcoming": "pas encore possédé"
     },
     "missingList": "Il te manque les tomes {{volumes}}",
     "missingListTruncated": "Il te manque les tomes {{volumes}}…",
@@ -449,7 +454,7 @@
       "read": "Lu",
       "toRead": "À lire",
       "missing": "Manquant",
-      "upcoming": "À paraître"
+      "upcoming": "Pas encore possédé"
     },
     "categoryTitle": "Catégorie de la série",
     "categoryHint": "Range tous tes tomes de la série dans la même catégorie.",
@@ -591,7 +596,7 @@
       },
     "empty": {
       "title": "Ta liste de souhaits est vide.",
-      "description": "Ajoute des titres depuis l'onglet Découvrir.",
+      "description": "Ajoute des titres depuis l'onglet Ajouter un livre.",
       "action": "Ajouter un livre"
     },
     "error": "Impossible de charger tes souhaits.",
@@ -658,7 +663,10 @@
       "startedAt": "Commencée le",
       "finishedAt": "Terminée le",
       "save": "Enregistrer ma progression",
-      "monthOnly": "Lu en {{month}} — le jour n’est pas connu."
+      "monthOnly": "Lu en {{month}} — le jour n’est pas connu.",
+      "negative": "La page ne peut pas être négative.",
+      "future": "Une date de lecture ne peut pas être dans le futur.",
+      "finishBeforeStart": "La date de fin ne peut pas précéder la date de début."
     },
     "review": {
       "title": "Ma note",
@@ -731,7 +739,6 @@
     "logout": "Se déconnecter",
     "language": "Langue",
     "languageDescription": "L'application suit ton navigateur à la première visite. Choisis une langue ici et elle est conservée sur cet appareil.",
-    "notifications": "Notifications",
     "version": "Pagivore · version {{version}}",
     "blocked": {
       "title": "Membres bloqués",
@@ -935,7 +942,7 @@
     "push": {
       "title": "Notifications push",
       "description": "Reçois sur ton téléphone ce qui compte, rien de plus. Tout est désactivé tant que tu ne l’actives pas.",
-      "webOnly": "Les notifications push sont disponibles dans l’application mobile Pagivore.",
+      "webOnly": "Les notifications push ne sont pas disponibles dans la version web pour l’instant : tout ce qui te concerne arrive dans la cloche des notifications.",
       "releases": "Sorties : un tome des séries que tu suis ou possèdes, 7 jours avant et le jour J",
       "wishlist": "Souhaits : un souhait prioritaire qui sort aujourd’hui",
       "goal": "Objectif : un rappel de ton objectif annuel, chaque mois",

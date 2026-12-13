@@ -8,6 +8,7 @@ import { TestProviders, renderWithProviders } from '../../test/utils';
 import { BUILTIN_CATEGORIES, libraryItem, seriesSummary } from '../../test/fixtures';
 import { http, HttpResponse, libraryItemReturns, seriesReturns, server } from '../../test/server';
 import { resetAuth, setAuthenticated } from '../../test/oidcMock';
+import { todayIn } from '../../shared/today';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -557,6 +558,47 @@ describe('DetailPage', () => {
     await userEvent.click(screen.getByText('Enregistrer ma progression'));
 
     await waitFor(() => expect(bodies[0]).toMatchObject({ currentPage: 120, percent: 40 }));
+  });
+
+  /** #809, #808: what cannot be stored is said in the form, and nothing is sent. */
+  test.each([
+    ['a negative page', { page: '-3' }, 'La page ne peut pas être négative.'],
+    ['a finish before the start', { startedAt: '2026-06-10', finishedAt: '2026-03-01' },
+      'La date de fin ne peut pas précéder la date de début.'],
+    ['a date in the future', { finishedAt: '2999-01-01' }, 'Une date de lecture ne peut pas être dans le futur.'],
+  ] as [string, { page?: string; startedAt?: string; finishedAt?: string }, string][])('refuses %s before sending it', async (_, typed, message) => {
+    const bodies: unknown[] = [];
+    libraryItemReturns(READING);
+    server.use(http.put('*/api/library/:id/progress', async ({ request }) => {
+      bodies.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }));
+    renderDetail();
+
+    const page = await screen.findByLabelText('Page');
+    if (typed.page) {
+      await userEvent.clear(page);
+      await userEvent.type(page, typed.page);
+    }
+    if (typed.startedAt) fireEvent.change(screen.getByLabelText('Commencée le'), { target: { value: typed.startedAt } });
+    if (typed.finishedAt) fireEvent.change(screen.getByLabelText('Terminée le'), { target: { value: typed.finishedAt } });
+    await userEvent.click(screen.getByText('Enregistrer ma progression'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(bodies).toEqual([]);
+  });
+
+  /** #808: the date pickers offer no day after today, and no finish before the start. */
+  test('bounds the reading dates by today and by each other', async () => {
+    libraryItemReturns({ ...READING, progress: { ...READING.progress, startedAt: '2026-01-05' } });
+    renderDetail();
+
+    const started = await screen.findByLabelText('Commencée le');
+    const finished = screen.getByLabelText('Terminée le');
+
+    expect(started).toHaveAttribute('max', todayIn());
+    expect(finished).toHaveAttribute('max', todayIn());
+    expect(finished).toHaveAttribute('min', '2026-01-05');
   });
 
   /** Nothing to show about a book nobody has opened: the buttons below start it. */

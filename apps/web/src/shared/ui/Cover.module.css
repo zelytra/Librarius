@@ -163,3 +163,9 @@
     background-image: none;
   }
 }
+
+/* A cover that opens its title is a control (#807): its focus shows. */
+.art[role='button']:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}

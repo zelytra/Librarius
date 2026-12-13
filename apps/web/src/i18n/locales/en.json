@@ -201,7 +201,7 @@
     "steps": {
       "import": {
         "title": "Already have a library?",
-        "description": "Import it from Booknode or a CSV file: your titles arrive in one click, nothing to retype.",
+        "description": "Import it from Booknode, Babelio, Mangacollec or a CSV file: your titles arrive in one click, nothing to retype.",
         "action": "Import my library"
       },
       "discover": {
@@ -322,6 +322,11 @@
       "description": "Add books from the Add a book tab.",
       "action": "Add a book"
     },
+    "onPile": {
+      "title": "Your titles are waiting on your to-read pile.",
+      "description": "A book you have not started yet stays on the to-read pile; it joins your library as soon as you open it.",
+      "action": "See my to-read pile"
+    },
     "error": "Your library could not be loaded.",
     "grouped": "By series",
     "flat": "All titles",
@@ -402,7 +407,7 @@
       "read": "read",
       "owned": "owned",
       "missing": "missing",
-      "upcoming": "upcoming"
+      "upcoming": "not owned yet"
     },
     "missingList": "You are missing volumes {{volumes}}",
     "missingListTruncated": "You are missing volumes {{volumes}}…",
@@ -449,7 +454,7 @@
       "read": "Read",
       "toRead": "To read",
       "missing": "Missing",
-      "upcoming": "Upcoming"
+      "upcoming": "Not owned yet"
     },
     "categoryTitle": "Series category",
     "categoryHint": "Files every volume you hold of the series under the same category.",
@@ -591,7 +596,7 @@
       },
     "empty": {
       "title": "Your wishlist is empty.",
-      "description": "Add titles from the Discover tab.",
+      "description": "Add titles from the Add a book tab.",
       "action": "Add a book"
     },
     "error": "Your wishlist could not be loaded.",
@@ -658,7 +663,10 @@
       "startedAt": "Started on",
       "finishedAt": "Finished on",
       "save": "Save my progress",
-      "monthOnly": "Read in {{month}} — the day is unknown."
+      "monthOnly": "Read in {{month}} — the day is unknown.",
+      "negative": "The page cannot be negative.",
+      "future": "A reading date cannot be in the future.",
+      "finishBeforeStart": "The finish date cannot be before the start date."
     },
     "review": {
       "title": "My rating",
@@ -731,7 +739,6 @@
     "logout": "Sign out",
     "language": "Language",
     "languageDescription": "The application follows your browser on a first visit. Pick a language here and it sticks on this device.",
-    "notifications": "Notifications",
     "version": "Pagivore · version {{version}}",
     "blocked": {
       "title": "Blocked members",
@@ -935,7 +942,7 @@
     "push": {
       "title": "Push notifications",
       "description": "Get what matters on your phone, nothing more. Everything stays off until you switch it on.",
-      "webOnly": "Push notifications are available in the Pagivore mobile app.",
+      "webOnly": "Push notifications are not available in the web version for now: everything that concerns you arrives in the notifications bell.",
       "releases": "Releases: a volume of the series you follow or own, 7 days ahead and on the day",
       "wishlist": "Wishlist: a top-priority wish released today",
       "goal": "Goal: a monthly reminder of your yearly goal",

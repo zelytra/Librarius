@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi } from 'vitest';
 import { Cover } from './Cover';
 
 /**
@@ -111,5 +112,30 @@ describe('Cover', () => {
     fireEvent.load(container.querySelector('img')!);
 
     expect(screen.queryByText('Dune')).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * #807: a cover that opens its title is a control — reachable with Tab, named by the title
+ * (the image has an empty alt and the caption holds only the authors), opened from the keys.
+ */
+describe.each(['tile', 'shelf', 'hero'] as const)('Cover %s with an action', (variant) => {
+  test('is a button named by its title, opened with Enter and Space', async () => {
+    const opened = vi.fn();
+    render(<Cover variant={variant} title="Berserk" imageUrl="https://covers.test/berserk.jpg" onClick={opened} />);
+
+    const cover = screen.getByRole('button', { name: 'Berserk' });
+    await userEvent.tab();
+    expect(cover).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
+  test('is not a control without an action', () => {
+    render(<Cover variant={variant} title="Berserk" />);
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

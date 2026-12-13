@@ -16,6 +16,7 @@ import {
   getGetApiLibraryQueryKey,
   useDeleteApiLibraryId,
   useGetApiCategories,
+  useGetApiLibrary,
   useGetApiSeries,
   useGetApiViews,
   usePutApiViewsIdOrder,
@@ -447,6 +448,13 @@ function CollectionContent() {
   const showLoading = loading || (grouped && seriesLoading);
   const showError = isError || (grouped && seriesFailed);
   const isEmpty = !showLoading && !showError && shelf.length === 0 && items.length === 0;
+  // A shelf emptied only by #552's rule — every title still on the pile, as a new member's
+  // first additions are — says where they went (#806) rather than asking for more books.
+  const { data: pile } = useGetApiLibrary(
+    { kind: collType, status: 'TO_READ', size: 1 },
+    { query: { enabled: isEmpty && criteria.hideToRead === true } },
+  );
+  const onPile = isEmpty && criteria.hideToRead === true && (pile?.total ?? 0) > 0;
 
   // The shelves are the categories the user actually has, not the three built-ins the
   // screen used to name itself: a category created on /categories has to become a filter
@@ -699,7 +707,21 @@ function CollectionContent() {
         />
       )}
 
-      {isEmpty && (
+      {onPile && (
+        <EmptyState
+          icon="library_books"
+          className={styles.empty}
+          title={t('collection.onPile.title')}
+          description={t('collection.onPile.description')}
+          action={
+            <Button variant="secondary" onClick={() => setShelfFilter(TO_READ)}>
+              {t('collection.onPile.action')}
+            </Button>
+          }
+        />
+      )}
+
+      {isEmpty && !onPile && (
         <EmptyState
           icon="bookmark_add"
           className={styles.empty}
