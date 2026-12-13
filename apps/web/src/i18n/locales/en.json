@@ -407,7 +407,7 @@
       "read": "read",
       "owned": "owned",
       "missing": "missing",
-      "upcoming": "upcoming"
+      "upcoming": "not owned yet"
     },
     "missingList": "You are missing volumes {{volumes}}",
     "missingListTruncated": "You are missing volumes {{volumes}}…",
@@ -454,7 +454,7 @@
       "read": "Read",
       "toRead": "To read",
       "missing": "Missing",
-      "upcoming": "Upcoming"
+      "upcoming": "Not owned yet"
     },
     "categoryTitle": "Series category",
     "categoryHint": "Files every volume you hold of the series under the same category.",

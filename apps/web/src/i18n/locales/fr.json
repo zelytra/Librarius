@@ -407,7 +407,7 @@
       "read": "lu",
       "owned": "possédé",
       "missing": "manquant",
-      "upcoming": "à paraître"
+      "upcoming": "pas encore possédé"
     },
     "missingList": "Il te manque les tomes {{volumes}}",
     "missingListTruncated": "Il te manque les tomes {{volumes}}…",
@@ -454,7 +454,7 @@
       "read": "Lu",
       "toRead": "À lire",
       "missing": "Manquant",
-      "upcoming": "À paraître"
+      "upcoming": "Pas encore possédé"
     },
     "categoryTitle": "Catégorie de la série",
     "categoryHint": "Range tous tes tomes de la série dans la même catégorie.",
