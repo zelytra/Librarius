@@ -201,7 +201,7 @@
     "steps": {
       "import": {
         "title": "Tu as déjà une bibliothèque ?",
-        "description": "Importe-la depuis Booknode ou un fichier CSV : tes titres arrivent en un clic, sans rien retaper.",
+        "description": "Importe-la depuis Booknode, Babelio, Mangacollec ou un fichier CSV : tes titres arrivent en un clic, sans rien retaper.",
         "action": "Importer ma bibliothèque"
       },
       "discover": {
@@ -596,7 +596,7 @@
       },
     "empty": {
       "title": "Ta liste de souhaits est vide.",
-      "description": "Ajoute des titres depuis l'onglet Découvrir.",
+      "description": "Ajoute des titres depuis l'onglet Ajouter un livre.",
       "action": "Ajouter un livre"
     },
     "error": "Impossible de charger tes souhaits.",

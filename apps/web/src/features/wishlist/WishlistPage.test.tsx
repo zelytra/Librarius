@@ -48,6 +48,14 @@ describe('WishlistPage', () => {
     expect(await screen.findByText('Aucun souhait ne correspond à « zzz ».')).toBeInTheDocument();
   });
 
+  /** #812: the tab is « Ajouter un livre » since #474. */
+  test('sends an empty wishlist to the tab that adds a book, by its name', async () => {
+    wishlistReturns([]);
+    renderWithProviders(<WishlistPage />);
+
+    expect(await screen.findByText("Ajoute des titres depuis l'onglet Ajouter un livre.")).toBeInTheDocument();
+  });
+
   test('renders the wishes with their priority and price', async () => {
     wishlistReturns([wishlistItem()]);
     renderWithProviders(<WishlistPage />);

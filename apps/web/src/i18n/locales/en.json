@@ -201,7 +201,7 @@
     "steps": {
       "import": {
         "title": "Already have a library?",
-        "description": "Import it from Booknode or a CSV file: your titles arrive in one click, nothing to retype.",
+        "description": "Import it from Booknode, Babelio, Mangacollec or a CSV file: your titles arrive in one click, nothing to retype.",
         "action": "Import my library"
       },
       "discover": {
@@ -596,7 +596,7 @@
       },
     "empty": {
       "title": "Your wishlist is empty.",
-      "description": "Add titles from the Discover tab.",
+      "description": "Add titles from the Add a book tab.",
       "action": "Add a book"
     },
     "error": "Your wishlist could not be loaded.",

@@ -33,6 +33,13 @@ describe('OnboardingFlow', () => {
     expect(sheet().getByText('Tu as déjà une bibliothèque ?')).toBeInTheDocument();
   });
 
+  /** #812: every source the import reads by pseudo is named, not Booknode alone. */
+  test('names every source the import reads', () => {
+    renderFlow();
+
+    expect(sheet().getByText(/Booknode, Babelio, Mangacollec ou un fichier CSV/)).toBeInTheDocument();
+  });
+
   test('moves through the three steps in order', async () => {
     renderFlow();
 
