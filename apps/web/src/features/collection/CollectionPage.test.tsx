@@ -179,6 +179,33 @@ describe('CollectionPage', () => {
     expect(screen.queryByText('Pas encore ouvert')).not.toBeInTheDocument();
   });
 
+  /**
+   * #806: a new member's first titles are all on the pile, so the shelf is empty — the empty
+   * state says where they are instead of inviting the reader to add what they just added.
+   */
+  test('points at the to-read pile when it holds every title of the shelf', async () => {
+    libraryReturns([
+      libraryItem({ id: 'held', status: 'TO_READ', book: { kind: 'BOOK', title: 'Pas encore ouvert' } }),
+    ]);
+    renderWithProviders(<CollectionPage />);
+
+    expect(await screen.findByText('Tes titres t’attendent dans ta pile à lire.')).toBeInTheDocument();
+    expect(screen.queryByText('Aucun titre ici.')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voir ma pile à lire' }));
+
+    expect(await screen.findByText('Pas encore ouvert')).toBeInTheDocument();
+  });
+
+  /** #806: with nothing on the pile either, the shelf still invites the reader to add a book. */
+  test('invites the reader to add a book when the library is truly empty', async () => {
+    libraryReturns([]);
+    renderWithProviders(<CollectionPage />);
+
+    expect(await screen.findByText('Aucun titre ici.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voir ma pile à lire' })).not.toBeInTheDocument();
+  });
+
   /** #552: a run nothing of which has been read stays on the pile; one started shows whole. */
   test('leaves out a series none of whose volumes has been read', async () => {
     libraryReturns([ONE_SHOT]);

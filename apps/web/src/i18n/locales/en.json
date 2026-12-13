@@ -322,6 +322,11 @@
       "description": "Add books from the Add a book tab.",
       "action": "Add a book"
     },
+    "onPile": {
+      "title": "Your titles are waiting on your to-read pile.",
+      "description": "A book you have not started yet stays on the to-read pile; it joins your library as soon as you open it.",
+      "action": "See my to-read pile"
+    },
     "error": "Your library could not be loaded.",
     "grouped": "By series",
     "flat": "All titles",
@@ -731,7 +736,6 @@
     "logout": "Sign out",
     "language": "Language",
     "languageDescription": "The application follows your browser on a first visit. Pick a language here and it sticks on this device.",
-    "notifications": "Notifications",
     "version": "Pagivore · version {{version}}",
     "blocked": {
       "title": "Blocked members",

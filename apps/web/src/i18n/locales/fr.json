@@ -322,6 +322,11 @@
       "description": "Ajoute des livres depuis l'onglet Ajouter un livre.",
       "action": "Ajouter un livre"
     },
+    "onPile": {
+      "title": "Tes titres t’attendent dans ta pile à lire.",
+      "description": "Un livre que tu n’as pas encore commencé reste dans la pile à lire ; il rejoint ta bibliothèque dès que tu l’ouvres.",
+      "action": "Voir ma pile à lire"
+    },
     "error": "Impossible de charger ta bibliothèque.",
     "grouped": "Par série",
     "flat": "Tous les titres",
@@ -731,7 +736,6 @@
     "logout": "Se déconnecter",
     "language": "Langue",
     "languageDescription": "L'application suit ton navigateur à la première visite. Choisis une langue ici et elle est conservée sur cet appareil.",
-    "notifications": "Notifications",
     "version": "Pagivore · version {{version}}",
     "blocked": {
       "title": "Membres bloqués",
