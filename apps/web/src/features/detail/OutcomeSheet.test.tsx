@@ -364,6 +364,17 @@ describe('end-of-reading sheet', () => {
 
   // ── The reading dates (#594) ────────────────────────────────────────────────
 
+  /** #808: no reading ends, or starts, after today. */
+  test('offers no reading date after today', async () => {
+    servesTitle({ ...READING, progress: { ...READING.progress, startedAt: '2026-03-02' } });
+    renderDetail();
+
+    await endReading(FINISH);
+
+    expect(sheet().getByLabelText('Commencé le')).toHaveAttribute('max', todayIn());
+    expect(sheet().getByLabelText('Terminé le')).toHaveAttribute('max', todayIn());
+  });
+
   /** The sheet carries the dates of the reading, pre-filled, and saves a change to them. */
   test('offers the reading dates, pre-filled, and saves the ones changed', async () => {
     const calls = servesTitle({ ...READING, progress: { ...READING.progress, startedAt: '2026-03-02' } });

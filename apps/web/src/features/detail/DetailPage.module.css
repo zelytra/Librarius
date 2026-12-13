@@ -616,3 +616,10 @@
   gap: 10px;
   margin-top: 16px;
 }
+
+/* Why the position cannot be saved (#808, #809), right above the button that tried. */
+.progressError {
+  margin: 0 0 10px;
+  font-size: var(--fs-13);
+  color: var(--danger-ink);
+}

@@ -397,6 +397,9 @@ public class LibraryResource {
         if (item == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+        if (dto != null) {
+            refuseImpossibleDates(item.userId, dto);
+        }
         LibraryStatus before = item.status;
         // An empty body clears the progress, the same way a null field does.
         progress.apply(item, dto != null ? dto : new ProgressDto(null, null, null, null, null));
@@ -406,6 +409,25 @@ public class LibraryResource {
             feed.record(item.userId, FeedService.Type.FINISHED_READING, item.edition.id);
         }
         return Response.noContent().build();
+    }
+
+    /**
+     * The dates a reader types are theirs to choose, within what can have happened (#808): not
+     * after their today, and a finish not before the start — either would count a reading in a
+     * year, a month or a goal it never belonged to. The payload replaces both dates, so the
+     * pair it carries is the pair that would be stored.
+     */
+    private void refuseImpossibleDates(String userId, ProgressDto dto) {
+        LocalDate today = readerClock.today(userId);
+        if (dto.startedAt() != null && dto.startedAt().isAfter(today)) {
+            throw new BadRequestException("startedAt is after today");
+        }
+        if (dto.finishedAt() != null && dto.finishedAt().isAfter(today)) {
+            throw new BadRequestException("finishedAt is after today");
+        }
+        if (dto.startedAt() != null && dto.finishedAt() != null && dto.finishedAt().isBefore(dto.startedAt())) {
+            throw new BadRequestException("finishedAt is before startedAt");
+        }
     }
 
     /**

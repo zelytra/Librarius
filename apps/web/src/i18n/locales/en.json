@@ -663,7 +663,10 @@
       "startedAt": "Started on",
       "finishedAt": "Finished on",
       "save": "Save my progress",
-      "monthOnly": "Read in {{month}} — the day is unknown."
+      "monthOnly": "Read in {{month}} — the day is unknown.",
+      "negative": "The page cannot be negative.",
+      "future": "A reading date cannot be in the future.",
+      "finishBeforeStart": "The finish date cannot be before the start date."
     },
     "review": {
       "title": "My rating",

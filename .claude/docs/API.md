@@ -404,6 +404,12 @@ identity.
 a field left out is cleared. A client that only flips the status therefore hands the
 position back untouched, which is what the detail screen does.
 
+**Dates that cannot be are refused (#808).** A `startedAt` or `finishedAt` after the reader's
+today (`ReaderClock`, their profile's zone), or a `finishedAt` before the `startedAt` it is sent
+with, answers 400 before anything is stored: either would count a reading in a year, a month or
+a goal it never belonged to. The detail screen and the outcome sheet bound their date pickers the
+same way, and the progress form says why it refuses rather than sending.
+
 **A read title is finished (#777).** `ProgressView.of(progress, pageCount, finished)` answers
 the last page (`page_count`, else the stored page) and 100 % for an item whose status is `READ`,
 whatever the row holds; the export does the same, and V60 rewrote the rows already stored.

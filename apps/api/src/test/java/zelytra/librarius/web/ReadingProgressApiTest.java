@@ -176,6 +176,56 @@ class ReadingProgressApiTest {
                 .body("progress.percent", is(100));
     }
 
+    // ── Dates that cannot be (#808) ──────────────────────────────────────────
+
+    /** A reading finished before it began would count in a year it never happened in. */
+    @Test
+    void aFinishBeforeTheStartIsRefused() {
+        String itemId = addBook("Progress - finish before start", "READ");
+
+        putProgress(itemId, "{ \"startedAt\": \"2026-06-10\", \"finishedAt\": \"2026-03-01\" }")
+                .statusCode(400);
+
+        item(itemId).body("progress.startedAt", nullValue());
+    }
+
+    @Test
+    void aFinishOnTheStartDayIsKept() {
+        String itemId = addBook("Progress - same day", "READ");
+
+        putProgress(itemId, "{ \"startedAt\": \"2026-03-01\", \"finishedAt\": \"2026-03-01\" }")
+                .statusCode(204);
+
+        item(itemId).body("progress.startedAt", is("2026-03-01")).body("progress.finishedAt", is("2026-03-01"));
+    }
+
+    @Test
+    void aFinishDateInTheFutureIsRefused() {
+        String itemId = addBook("Progress - future finish", "READ");
+        String tomorrow = LocalDate.now(PARIS).plusDays(1).toString();
+
+        putProgress(itemId, "{ \"status\": \"READ\", \"finishedAt\": \"%s\" }".formatted(tomorrow))
+                .statusCode(400);
+    }
+
+    @Test
+    void aStartDateInTheFutureIsRefused() {
+        String itemId = addBook("Progress - future start", "READING");
+        String tomorrow = LocalDate.now(PARIS).plusDays(1).toString();
+
+        putProgress(itemId, "{ \"startedAt\": \"%s\" }".formatted(tomorrow)).statusCode(400);
+    }
+
+    @Test
+    void anotherUsersTitleIsStillNotFoundWithBadDates() {
+        String itemId = addBook("Progress - other user dates", "READ");
+
+        given().auth().oauth2(keycloak.getAccessToken("bob")).contentType("application/json")
+                .body("{ \"startedAt\": \"2026-06-10\", \"finishedAt\": \"2026-03-01\" }")
+                .when().put("/api/library/" + itemId + "/progress")
+                .then().statusCode(404);
+    }
+
     // ── Dates following the status (#392) ────────────────────────────────────
 
     /**

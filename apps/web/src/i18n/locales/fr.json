@@ -663,7 +663,10 @@
       "startedAt": "Commencée le",
       "finishedAt": "Terminée le",
       "save": "Enregistrer ma progression",
-      "monthOnly": "Lu en {{month}} — le jour n’est pas connu."
+      "monthOnly": "Lu en {{month}} — le jour n’est pas connu.",
+      "negative": "La page ne peut pas être négative.",
+      "future": "Une date de lecture ne peut pas être dans le futur.",
+      "finishBeforeStart": "La date de fin ne peut pas précéder la date de début."
     },
     "review": {
       "title": "Ma note",

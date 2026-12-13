@@ -156,7 +156,7 @@ export function OutcomeSheet({
                 type="date"
                 className={styles.dateInput}
                 value={startedAt}
-                max={finishedAt || undefined}
+                max={finishedAt && finishedAt < today ? finishedAt : today}
                 onChange={(e) => setStartedAt(e.target.value)}
               />
             </label>
@@ -167,6 +167,7 @@ export function OutcomeSheet({
                 className={styles.dateInput}
                 value={finishedAt}
                 min={startedAt || undefined}
+                max={today}
                 onChange={(e) => setFinishedAt(e.target.value)}
               />
             </label>
