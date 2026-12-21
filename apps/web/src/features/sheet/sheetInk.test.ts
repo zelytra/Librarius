@@ -22,7 +22,7 @@ describe('the reading sheet ink', () => {
     const stars = /\.listTable td:nth-child\(3\)[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     const size = Number(/font-size:\s*([\d.]+)em/.exec(stars)?.[1]);
     expect(size).toBeGreaterThanOrEqual(1.2);
-    expect(css).toMatch(/\.listTable :is\(th, td\) \+ :is\(th, td\)\s*\{[^}]*border-left:\s*0\.5pt solid var\(--sheet-rule\)/);
+    expect(css).toMatch(/\.listTable :is\(th, td\) \+ :is\(th, td\)\s*\{[^}]*border-left:\s*0\.75pt solid var\(--sheet-rule\)/);
   });
 
   /** #671: every cell sits mid-row; the date, the stars and the pages are centred in their column. */

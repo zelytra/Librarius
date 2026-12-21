@@ -21,7 +21,21 @@ describe('the rating stars on the printed sheet (#825)', () => {
     expect(off).toMatch(/color:\s*var\(--sheet-soft\)/);
   });
 
-  test('thickens every star stroke, filled and empty', () => {
-    expect(rule(sheet, '.stars')).toMatch(/-webkit-text-stroke:\s*[\d.]+em currentColor/);
+  test('thickens the filled stars only: a stroked empty star reads as a filled one (#827)', () => {
+    expect(rule(sheet, '.starOn')).toMatch(/-webkit-text-stroke:\s*[\d.]+em currentColor/);
+    expect(rule(sheet, '.stars')).not.toContain('text-stroke');
+    expect(rule(sheet, '.starOff')).not.toContain('text-stroke');
+  });
+});
+
+/**
+ * #827: Chrome snaps a border thinner than one pixel to whole device pixels, so at the list's
+ * fractional row offsets every fourth or fifth 0.5 pt rule rounded to nothing in the preview.
+ */
+describe('the rules of the printed sheet (#827)', () => {
+  test('are never thinner than 0.75 pt, one CSS pixel', () => {
+    const widths = [...sheet.matchAll(/border(?:-(?:top|bottom|left|right))?:\s*([\d.]+)pt/g)].map((m) => Number(m[1]));
+    expect(widths.length).toBeGreaterThan(0);
+    expect(widths.filter((width) => width < 0.75)).toEqual([]);
   });
 });
