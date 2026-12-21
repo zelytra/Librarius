@@ -154,6 +154,21 @@ describe('CatalogDetailPage', () => {
     expect(await screen.findByText('Ajouté à tes souhaits.')).toBeInTheDocument();
   });
 
+  /** #816: a standalone title held in another printing is said held too, naming the printing. */
+  test('says a title held in another printing is already in the library', async () => {
+    server.use(
+      http.post('*/api/library/matches', () =>
+        HttpResponse.json([{ index: 0, libraryItemId: 'item-9', status: 'TO_READ', ownership: 'OWNED', match: 'TITLE' }])),
+    );
+    renderFiche(catalogResult({ title: "Le livre maudit d'Azrael" }));
+
+    expect(await screen.findByRole('link', { name: /Ce titre est dans ta bibliothèque, dans une autre édition · Pile à lire/ }))
+      .toHaveAttribute('href', '/detail/item-9');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(within(await screen.findByRole('dialog')).getByText(/Ce titre est déjà dans ta bibliothèque \(Pile à lire\)/)).toBeInTheDocument();
+  });
+
   /** A volume already held is said on the fiche, and the sheet warns before a second copy (#757). */
   test('warns, on the fiche and in the sheet, that the volume is already held', async () => {
     server.use(

@@ -836,7 +836,8 @@ public final class ApiDtos {
      *
      * @param index         the result's position in the query
      * @param match         {@code EDITION} for the same ISBN, {@code VOLUME} for the same volume
-     *                      of the same series in another printing
+     *                      of the same series in another printing, {@code TITLE} for the same
+     *                      title of the same kind, folded, in another printing or none (#816)
      */
     public record LibraryMatchDto(int index, UUID libraryItemId, String status, String ownership,
             String match) {

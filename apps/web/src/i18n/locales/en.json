@@ -1007,10 +1007,12 @@
     "open": "Add",
     "held": {
       "EDITION": "In your library · {{status}}",
-      "VOLUME": "This volume is in your library · {{status}}"
+      "VOLUME": "This volume is in your library · {{status}}",
+      "TITLE": "This title is in your library, in another edition · {{status}}"
     },
     "warning": "This volume is already in your library ({{status}}): adding it creates a second copy.",
-    "volume": "Volume {{number}}"
+    "volume": "Volume {{number}}",
+    "warningTitle": "This title is already in your library ({{status}}), in another edition: adding it makes a second copy."
   },
   "people": {
     "title": "Readers",

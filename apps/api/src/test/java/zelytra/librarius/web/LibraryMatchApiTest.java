@@ -89,6 +89,36 @@ class LibraryMatchApiTest {
                 .body("find { it.index == 3 }.libraryItemId", is(byVolume));
     }
 
+    /**
+     * #816: a standalone title held in another printing — or with no ISBN at all, as an import
+     * leaves it — is matched by its kind and its folded title, so it is not offered as new.
+     */
+    @Test
+    void aStandaloneTitleIsMatchedByItsTitleInAnotherPrinting() {
+        String title = uniqueName("Le Livre maudit d'Azraël");
+        String held = add("alice", """
+                { "book": { "kind": "BOOK", "title": "%s", "isbn13": "%s" }, "status": "READ" }
+                """.formatted(title, uniqueIsbn()));
+        add("bob", """
+                { "book": { "kind": "BOOK", "title": "%s" }, "status": "READ" }
+                """.formatted(title + " bob"));
+
+        given().auth().oauth2(token("alice")).contentType("application/json")
+                .body("""
+                        { "items": [
+                          { "kind": "BOOK", "title": "%s", "isbn13": "%s" },
+                          { "kind": "MANGA", "title": "%s" },
+                          { "kind": "BOOK", "title": "%s" }
+                        ] }
+                        """.formatted(title.toUpperCase().replace("Ë", "E"), uniqueIsbn(), title, title + " bob"))
+                .when().post("/api/library/matches")
+                .then().statusCode(200)
+                .body("size()", is(1))
+                .body("find { it.index == 0 }.libraryItemId", is(held))
+                .body("find { it.index == 0 }.status", is("READ"))
+                .body("find { it.index == 0 }.match", is("TITLE"));
+    }
+
     /** Another reader's library is never matched: the answer is about the caller alone. */
     @Test
     void anotherReadersTitlesAreNeverMatched() {

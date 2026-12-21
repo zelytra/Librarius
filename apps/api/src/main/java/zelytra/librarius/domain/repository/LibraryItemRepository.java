@@ -222,6 +222,39 @@ public class LibraryItemRepository implements PanacheRepositoryBase<LibraryItem,
                 .toList();
     }
 
+    /** A title of the user's, as {@link #heldTitles} finds it, by its folded title. */
+    public record HeldTitle(String code, UUID itemId, LibraryStatus status, String ownership) {
+    }
+
+    /**
+     * The user's titles of this kind whose folded title is one of {@code codes} — the
+     * accent-, case- and punctuation-blind {@code genre_code} fold of {@link #heldVolumes},
+     * computed by {@link zelytra.librarius.genre.GenreNormalizer#code} (#816): another printing
+     * of a standalone book, or one held without an ISBN, is still the same book. One query for
+     * a whole page of results, oldest copy first.
+     */
+    public List<HeldTitle> heldTitles(String userId, Kind kind, Collection<String> codes) {
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = getEntityManager().createNativeQuery("""
+                        select genre_code(w.title), li.id, li.status, li.ownership from library_item li
+                          join edition e on e.id = li.edition_id
+                          join work w on w.id = e.work_id
+                        where li.user_id = :userId and w.kind = :kind and genre_code(w.title) in (:codes)
+                        order by li.created_at, li.id
+                        """)
+                .setParameter("userId", userId)
+                .setParameter("kind", kind.name())
+                .setParameter("codes", codes)
+                .getResultList();
+        return rows.stream()
+                .map(row -> new HeldTitle((String) row[0], (UUID) row[1], LibraryStatus.valueOf((String) row[2]),
+                        (String) row[3]))
+                .toList();
+    }
+
     /**
      * Unfiles every title the user had put in a category, and returns how many were
      * concerned. Deleting a category must cost the user their ranking, never their books.

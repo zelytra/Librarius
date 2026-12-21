@@ -5,6 +5,9 @@ import jakarta.inject.Inject;
 import zelytra.librarius.catalog.VolumeParser;
 import zelytra.librarius.domain.LibraryItem;
 import zelytra.librarius.domain.repository.LibraryItemRepository;
+import zelytra.librarius.domain.Kind;
+import zelytra.librarius.genre.GenreNormalizer;
+import zelytra.librarius.domain.repository.LibraryItemRepository.HeldTitle;
 import zelytra.librarius.domain.repository.LibraryItemRepository.HeldVolume;
 import zelytra.librarius.scan.Isbn;
 import zelytra.librarius.web.ApiDtos.CatalogRefDto;
@@ -12,15 +15,19 @@ import zelytra.librarius.web.ApiDtos.LibraryMatchDto;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * Which search results a reader already holds (#757): the same printing (its ISBN), or the same
- * volume of the same series in another printing. Discover then says « Dans ta bibliothèque »
- * rather than offering to add a second copy.
+ * Which search results a reader already holds (#757): the same printing (its ISBN), the same
+ * volume of the same series in another printing, or — for a title in no series, or held without
+ * an ISBN — the same title of the same kind in another printing (#816). Discover then says
+ * « Dans ta bibliothèque » rather than offering to add a second copy.
  */
 @ApplicationScoped
 public class LibraryMatchService {
@@ -55,7 +62,38 @@ public class LibraryMatchService {
                     .ifPresent(v -> matches.add(new LibraryMatchDto(position, v.itemId(), v.status().name(),
                             v.ownership(), "VOLUME")));
         }
+        titleMatches(userId, refs, matches);
         return matches;
+    }
+
+    /** The results still unmatched, matched by kind and folded title: one query per kind asked. */
+    private void titleMatches(String userId, List<CatalogRefDto> refs, List<LibraryMatchDto> matches) {
+        Set<Integer> matched = new HashSet<>();
+        matches.forEach(m -> matched.add(m.index()));
+        Map<Kind, Set<String>> titlesByKind = new LinkedHashMap<>();
+        for (int index = 0; index < refs.size(); index++) {
+            CatalogRefDto ref = refs.get(index);
+            if (!matched.contains(index) && ref.kind() != null && ref.title() != null && !ref.title().isBlank()) {
+                String code = GenreNormalizer.code(ref.title());
+                if (code != null) {
+                    titlesByKind.computeIfAbsent(ref.kind(), k -> new LinkedHashSet<>()).add(code);
+                }
+            }
+        }
+        Map<Kind, Map<String, HeldTitle>> held = new HashMap<>();
+        titlesByKind.forEach((kind, titles) -> {
+            Map<String, HeldTitle> byTitle = new HashMap<>();
+            items.heldTitles(userId, kind, titles).forEach(h -> byTitle.putIfAbsent(h.code(), h));
+            held.put(kind, byTitle);
+        });
+        for (int index = 0; index < refs.size(); index++) {
+            CatalogRefDto ref = refs.get(index);
+            HeldTitle title = matched.contains(index) || ref.kind() == null ? null
+                    : held.getOrDefault(ref.kind(), Map.of()).get(GenreNormalizer.code(ref.title()));
+            if (title != null) {
+                matches.add(new LibraryMatchDto(index, title.itemId(), title.status().name(), title.ownership(), "TITLE"));
+            }
+        }
     }
 
     /** The series and volume a result names, given or read out of its title. */
