@@ -10,7 +10,7 @@ import { saveAccountPreferences } from '../../shared/accountPreferences';
 import styles from './SheetSection.module.css';
 
 /** The theme previews: an A6 card, no binder margin, no cover. */
-const PREVIEW: SheetOptions = { format: 'A6', paper: paperOf('A6'), layout: 'A6', rings: false, withCover: false };
+const PREVIEW: SheetOptions = { format: 'A6', paper: paperOf('A6'), layout: 'A6', rings: false, duplex: false, withCover: false };
 
 /**
  * The reading sheet's look (#550): each theme is shown as a miniature of the sheet itself, so

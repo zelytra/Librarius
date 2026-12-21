@@ -56,7 +56,8 @@ function ListSheet({
   theme: SheetTheme;
 }) {
   const { t } = useTranslation();
-  const { format, paper, layout, rings } = options;
+  const { format, paper, layout, rings, duplex } = options;
+  const back = duplex && isBackPage(page);
   const size = sheetSize(paper);
   return (
     <article
@@ -64,11 +65,11 @@ function ListSheet({
       aria-label={caption}
       data-format={format}
       data-rings={rings}
-      data-side={isBackPage(page) ? 'back' : 'front'}
+      data-side={back ? 'back' : 'front'}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(layout, rings, isBackPage(page)),
+          '--print-margin': printMargin(layout, rings, back),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
           aspectRatio: `${paper.width} / ${paper.height}`,

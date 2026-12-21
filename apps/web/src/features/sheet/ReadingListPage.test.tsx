@@ -74,7 +74,7 @@ describe('ReadingListPage (#661)', () => {
   });
 
   /** #829: printed double-sided in a ring binder, a back sheet keeps its holes clear on the right. */
-  test('alternates the binder margin from front to back sheet', async () => {
+  test('alternates the binder margin from front to back sheet when printed double-sided', async () => {
     readingsReturn(
       Array.from({ length: LIST_ROWS_PER_PAGE.A4 + 1 }, (_, i) => ({
         itemId: `r${i}`,
@@ -85,11 +85,14 @@ describe('ReadingListPage (#661)', () => {
     renderList();
 
     await screen.findAllByRole('article', { name: /Liste de lecture 2025/ });
+    const margins = () =>
+      screen
+        .getAllByRole('article', { name: /Liste de lecture 2025/ })
+        .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
     await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
-    const margins = screen
-      .getAllByRole('article', { name: /Liste de lecture 2025/ })
-      .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
-    expect(margins).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm']);
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 12mm 12mm 22mm']);
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm']);
   });
 
   /** #666: past what a page holds, the rows go on to the next sheet. */

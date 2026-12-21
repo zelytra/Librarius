@@ -350,8 +350,8 @@ describe('ReadingSheetsPage (#551)', () => {
     expect(screen.getAllByRole('article', { name: 'Fiche de lecture' })).toHaveLength(4);
   });
 
-  /** #829: printed double-sided in a ring binder, the back pages keep their holes clear on the right. */
-  test('alternates the binder margin from front to back page', async () => {
+  /** #829: printed double-sided in a ring binder, the back pages keep their holes clear on the right — one-sided, every page is punched on the left. */
+  test('alternates the binder margin from front to back page when printed double-sided', async () => {
     const titles: Record<string, string> = { a: 'Premier', b: 'Second', c: 'Troisième' };
     server.use(
       http.get('*/api/library/:id', ({ params }) =>
@@ -360,11 +360,16 @@ describe('ReadingSheetsPage (#551)', () => {
     renderWithProviders(<ReadingSheetsPage />, { route: '/sheets?items=a,b,c', path: '/sheets' });
 
     await screen.findByRole('heading', { name: 'Troisième' });
+    const margins = () =>
+      screen
+        .getAllByRole('article', { name: 'Fiche de lecture' })
+        .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
+    expect(screen.queryByLabelText('Recto verso (trous à droite au verso)')).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
-    const margins = screen
-      .getAllByRole('article', { name: 'Fiche de lecture' })
-      .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
-    expect(margins).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm', '12mm 12mm 12mm 22mm']);
+    // Printed one-sided, every sheet is punched on the left.
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 12mm 12mm 22mm', '12mm 12mm 12mm 22mm']);
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm', '12mm 12mm 12mm 22mm']);
   });
 
   /** #751: a volume read from a copy the reader does not have is in their library, and has a sheet. */

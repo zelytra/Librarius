@@ -72,7 +72,7 @@ export function printMargin(layout: SheetLayout, rings = false, back = false): s
   return `${margin}mm ${right}mm ${margin}mm ${left}mm`;
 }
 
-/** Whether a page is printed on the back of its sheet when double-sided (#829): the even ones. */
+/** Whether a page lands on the back of its sheet when printed double-sided (#829): the even ones. */
 export const isBackPage = (page: number) => page % 2 === 0;
 
 /** The sides a custom paper may take, in millimetres: a business card to an A3 sheet. */
