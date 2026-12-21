@@ -81,6 +81,54 @@ describe('DetailPage', () => {
     expect(await screen.findByText('Statut de lecture : En cours')).toBeInTheDocument();
   });
 
+  /** #815: the chosen reading status is tapped off, which puts the title back on the pile. */
+  describe('clearing the reading status', () => {
+    function clears(item: typeof ITEM) {
+      const sent: Record<string, unknown>[] = [];
+      server.use(http.put('*/api/library/:id/progress', async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return new HttpResponse(null, { status: 204 });
+      }));
+      libraryItemReturns(item);
+      renderWithProviders(<><DetailPage /><Toaster /></>, { route: '/detail/item-1', path: '/detail/:id' });
+      return sent;
+    }
+
+    test('tapping the chosen status again sends the title back to the pile', async () => {
+      const sent = clears({ ...ITEM, status: 'READING', progress: { currentPage: 30, startedAt: '2026-12-01' } });
+      const reading = await screen.findByRole('radiogroup', { name: 'Lecture' });
+      expect(reading.parentElement).toHaveTextContent('Facultatif');
+      await userEvent.click(within(reading).getByRole('radio', { name: 'En cours' }));
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]).toMatchObject({ status: 'TO_READ' });
+      expect(await screen.findByText('Statut de lecture : Pile à lire')).toBeInTheDocument();
+    });
+
+    test('the toast puts a finished reading back, dates and all', async () => {
+      const sent = clears({
+        ...ITEM,
+        status: 'READ',
+        progress: { percent: 100, startedAt: '2026-11-25', finishedAt: '2026-12-03' },
+      });
+      const reading = await screen.findByRole('radiogroup', { name: 'Lecture' });
+      await userEvent.click(within(reading).getByRole('radio', { name: 'Lu' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent[0]).toMatchObject({ status: 'TO_READ' });
+      expect(sent[1]).toMatchObject({ status: 'READ', startedAt: '2026-11-25', finishedAt: '2026-12-03' });
+    });
+
+    test('a title already on the pile stays there, nothing is sent', async () => {
+      const sent = clears({ ...ITEM, status: 'TO_READ' });
+      const reading = await screen.findByRole('radiogroup', { name: 'Lecture' });
+      await userEvent.click(within(reading).getByRole('radio', { name: 'Pile à lire' }));
+
+      expect(sent).toEqual([]);
+    });
+  });
+
   /** #788: a finished reading is replaced only once the reader says so, and can be put back. */
   describe('reading a finished book again', () => {
     const FINISHED = {

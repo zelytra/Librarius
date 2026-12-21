@@ -955,6 +955,24 @@ function DetailContent({ id }: { id: string }) {
     else setStatus(status);
   }
 
+  /**
+   * The chosen status tapped off (#815): the title goes back on the pile, which is where a
+   * book stands that is neither being read, read nor given up. The server clears the reading
+   * it leaves, so that reading is kept for the toast's « Annuler », as a re-read's is.
+   */
+  function clearStatus() {
+    if (!item || item.status === 'TO_READ') return;
+    const p = item.progress;
+    replacedReading.current = {
+      status: item.status,
+      currentPage: p?.currentPage,
+      percent: p?.percent,
+      startedAt: p?.startedAt,
+      finishedAt: p?.finishedAt,
+    };
+    setStatus('TO_READ');
+  }
+
   /** The re-read, confirmed: the reading it replaces is kept for the toast's « Annuler ». */
   function readAgain() {
     const p = item?.progress;
@@ -1108,6 +1126,7 @@ function DetailContent({ id }: { id: string }) {
             status={item.status as ReadingStatus}
             ownership={(item.ownership ?? 'OWNED') as Ownership}
             onStatus={pickStatus}
+            onClearStatus={clearStatus}
             onOwnership={(ownership) => mutateOwnership({ id, data: { ownership } })}
             format={(item.format ?? null) as BookFormat | null}
             onFormat={(format) => mutateFormat({ id, data: { format: format ?? undefined } })}
