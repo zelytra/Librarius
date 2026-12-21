@@ -201,7 +201,7 @@
 
 .cover {
   height: auto;
-  border: 0.5pt solid var(--sheet-rule);
+  border: 0.75pt solid var(--sheet-rule);
 }
 
 /* The blank sheet's cover (#550): an empty frame of a cover's proportions, to paste one in. */
@@ -245,13 +245,13 @@
   font-size: 1.7em;
   letter-spacing: 2px;
   line-height: 1;
-  /* The glyphs' hairline strokes faded on paper (#825): a stroke in their own colour thickens
-     the empty stars' outline and darkens the filled ones. */
-  -webkit-text-stroke: 0.04em currentColor;
 }
 
 .starOn {
   color: var(--sheet-ink);
+  /* The glyph's hairline edges faded on paper (#825). Filled stars only: stroked, an empty
+     star's outline closes up and reads as a filled one in some faces (#827). */
+  -webkit-text-stroke: 0.04em currentColor;
 }
 
 .starOff {
@@ -269,7 +269,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 18px;
   margin: 0 0 6px;
-  border-top: 0.5pt solid var(--sheet-rule);
+  border-top: 0.75pt solid var(--sheet-rule);
 }
 
 .A6 .facts {
@@ -293,7 +293,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 0.45em 0;
-  border-bottom: 0.5pt solid var(--sheet-rule);
+  border-bottom: 0.75pt solid var(--sheet-rule);
 }
 
 .fact dt {
@@ -339,7 +339,7 @@
 
 .line {
   height: var(--rule-gap);
-  border-bottom: 0.5pt dotted var(--sheet-rule);
+  border-bottom: 0.75pt dotted var(--sheet-rule);
 }
 
 /* The notes take whatever the page has left (#548), ruled to the bottom edge. */
@@ -436,7 +436,8 @@
 .listTable th,
 .listTable td {
   padding: 1.6mm 1.5mm;
-  border-bottom: 0.5pt solid var(--sheet-rule);
+  /* 0.75 pt, one CSS pixel: Chrome snapped thinner rules to nothing on some rows (#827). */
+  border-bottom: 0.75pt solid var(--sheet-rule);
   text-align: left;
   vertical-align: middle;
   /* A word breaks only when it cannot fit its column: « septembre » stays whole. */
@@ -488,7 +489,7 @@
 
 /* A hairline between every two columns (#667), in the rules' own ink. */
 .listTable :is(th, td) + :is(th, td) {
-  border-left: 0.5pt solid var(--sheet-rule);
+  border-left: 0.75pt solid var(--sheet-rule);
 }
 
 /* A title holds to two lines (#666): what keeps a sheet's rows inside its page. */
