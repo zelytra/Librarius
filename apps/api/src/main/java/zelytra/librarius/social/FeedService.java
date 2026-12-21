@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The social feed (#209, #210): what the members a reader follows did, and the reactions and
@@ -185,6 +186,7 @@ public class FeedService {
         // The viewer's own copy of each work, so a book opens their Detail when they hold it (#513).
         Map<UUID, UUID> myItems = libraryItems.itemIdsByWork(viewerId,
                 page.stream().map(row -> (UUID) row[7]).distinct().toList());
+        Map<UUID, Edition> editions = editions(page.stream().map(row -> (UUID) row[6]).distinct().toList());
 
         List<FeedItemDto> items = new ArrayList<>();
         for (Object[] row : page) {
@@ -192,12 +194,27 @@ public class FeedService {
             boolean review = Type.REVIEW_SHARED.name().equals(row[1]);
             items.add(new FeedItemDto(id, (String) row[1], toOffset(row[2]),
                     new MemberSummaryDto((String) row[3], (String) row[4], Boolean.TRUE.equals(row[5]), toLong(row[15])),
-                    MemberBookDto.of(em.find(Edition.class, row[6]), myItems.get((UUID) row[7])),
+                    MemberBookDto.of(editions.get((UUID) row[6]), myItems.get((UUID) row[7])),
                     review ? toDouble(row[12]) : null, review ? (String) row[13] : null,
                     reactions.getOrDefault(id, Map.of()), mine.get(id), comments.getOrDefault(id, List.of()),
                     Type.FINISHED_READING.name().equals(row[1]) ? readingDays(row[16], row[17]) : null));
         }
         return items;
+    }
+
+    /**
+     * The page's books in one query (#784), with the work and series {@code MemberBookDto} reads:
+     * a {@code find} per event cost one round trip per row.
+     */
+    private Map<UUID, Edition> editions(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return em.createQuery("select e from Edition e join fetch e.work w left join fetch w.series"
+                        + " where e.id in :ids", Edition.class)
+                .setParameter("ids", ids)
+                .getResultStream()
+                .collect(Collectors.toMap(e -> e.id, e -> e));
     }
 
     /** Sets the caller's reaction, replacing the one they had; false when the event is out of reach. */

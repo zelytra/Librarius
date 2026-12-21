@@ -2,6 +2,10 @@ package zelytra.librarius.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.json.JsonPath;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +29,9 @@ import static zelytra.librarius.web.SocialTestSupport.token;
 /** #209, #210: the feed of what followed members did, with reactions and comments. */
 @QuarkusTest
 class FeedApiTest {
+
+    @Inject
+    EntityManagerFactory emf;
 
     private static JsonPath feed(String viewer) {
         return given().auth().oauth2(token(viewer)).queryParam("size", 100)
@@ -334,5 +341,30 @@ class FeedApiTest {
         String mine = add("alice", title, "TO_READ").getString("id");
 
         assertEquals(mine, feed("alice").getString("items.find { it.book.title == '" + title + "' }.book.myItemId"));
+    }
+
+    /**
+     * #784: a page of the feed costs the same number of statements whatever its size — its
+     * books are read in one query, not one {@code find} per event.
+     */
+    @Test
+    void aFeedPageReadsItsBooksInOneQuery() {
+        mutual("alice", "bob");
+        for (int i = 0; i < 12; i++) {
+            add("bob", "Page " + i + " " + UUID.randomUUID(), "READ");
+        }
+
+        assertEquals(statementsFor("alice", 2), statementsFor("alice", 12));
+    }
+
+    /** Statements one feed page of {@code size} runs, after a first call settles the session. */
+    private long statementsFor(String viewer, int size) {
+        Statistics statistics = emf.unwrap(SessionFactory.class).getStatistics();
+        given().auth().oauth2(token(viewer)).queryParam("size", size).when().get("/api/feed").then().statusCode(200);
+        long before = statistics.getPrepareStatementCount();
+        int items = given().auth().oauth2(token(viewer)).queryParam("size", size)
+                .when().get("/api/feed").then().statusCode(200).extract().jsonPath().getList("items").size();
+        assertEquals(size, items, "the page is full");
+        return statistics.getPrepareStatementCount() - before;
     }
 }
