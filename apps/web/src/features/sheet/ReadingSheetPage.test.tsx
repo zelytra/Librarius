@@ -5,7 +5,7 @@ import { renderWithProviders } from '../../test/utils';
 import { libraryItem } from '../../test/fixtures';
 import { http, HttpResponse, libraryItemReturns, server } from '../../test/server';
 import { resetAuth } from '../../test/oidcMock';
-import { SHEET_THEME_STORAGE_KEY } from './readingSheet';
+import { CUSTOM_PAPER_STORAGE_KEY, SHEET_THEME_STORAGE_KEY } from './readingSheet';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -36,6 +36,7 @@ describe('ReadingSheetPage (#412)', () => {
   beforeEach(() => {
     resetAuth();
     localStorage.removeItem(SHEET_THEME_STORAGE_KEY);
+    localStorage.removeItem(CUSTOM_PAPER_STORAGE_KEY);
   });
 
   /** #548: the sheet is drawn at its paper's exact size, which fills the printed page. */
@@ -196,6 +197,49 @@ describe('ReadingSheetPage (#412)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'A6 · carte' }));
     expect(sheet).toHaveAttribute('data-format', 'A6');
     expect(screen.queryByText('Kvothe raconte sa vie.')).not.toBeInTheDocument();
+    expect(container.querySelector('style')?.textContent).toContain('size: 105mm 148mm');
+  });
+
+  /** #824: a paper of the reader's own — an A6 planner refill is 104 × 168 mm, not ISO A6. */
+  test('prints on a paper size typed in, laid out as the format of its width, and remembers it', async () => {
+    libraryItemReturns({ ...FINISHED, book: { ...FINISHED.book, synopsis: 'Kvothe raconte sa vie.' } });
+    const { container, unmount } = renderSheet();
+
+    const sheet = await screen.findByRole('article', { name: 'Fiche de lecture' });
+    expect(screen.queryByLabelText('Largeur (mm)')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Personnalisé' }));
+    const width = screen.getByLabelText('Largeur (mm)');
+    const height = screen.getByLabelText('Hauteur (mm)');
+    await userEvent.clear(width);
+    await userEvent.type(width, '104');
+    await userEvent.clear(height);
+    await userEvent.type(height, '168');
+
+    expect(sheet).toHaveAttribute('data-format', 'CUSTOM');
+    expect(container.querySelector('style')?.textContent).toContain('size: 104mm 168mm');
+    expect(sheet.style.getPropertyValue('--sheet-height')).toBe('168mm');
+    // 104 mm wide: drawn as the A6 card, the summary left to the book.
+    expect(screen.queryByText('Kvothe raconte sa vie.')).not.toBeInTheDocument();
+
+    unmount();
+    renderSheet();
+    await screen.findByRole('article', { name: 'Fiche de lecture' });
+    await userEvent.click(screen.getByRole('button', { name: 'Personnalisé' }));
+    expect(screen.getByLabelText('Largeur (mm)')).toHaveValue('104');
+    expect(screen.getByLabelText('Hauteur (mm)')).toHaveValue('168');
+  });
+
+  test('keeps the last printable size while a side typed in is out of range', async () => {
+    libraryItemReturns(FINISHED);
+    const { container } = renderSheet();
+
+    await screen.findByRole('article', { name: 'Fiche de lecture' });
+    await userEvent.click(screen.getByRole('button', { name: 'Personnalisé' }));
+    const height = screen.getByLabelText('Hauteur (mm)');
+    await userEvent.clear(height);
+    await userEvent.type(height, '9');
+    expect(height).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Entre 50 et 420 mm')).toBeInTheDocument();
     expect(container.querySelector('style')?.textContent).toContain('size: 105mm 148mm');
   });
 

@@ -1,25 +1,54 @@
-/** The paper sizes offered: a full page, a half page (#432), or a card to slip into the book (#427). */
-export type SheetFormat = 'A4' | 'A5' | 'A6';
+/**
+ * The paper sizes offered: a full page, a half page (#432), a card to slip into the book (#427),
+ * or a size of the reader's own (#824) — an A6 planner refill is sold as A6 but is 104 × 168 mm.
+ */
+export type SheetFormat = 'A4' | 'A5' | 'A6' | 'CUSTOM';
 
-export const SHEET_FORMATS: SheetFormat[] = ['A4', 'A5', 'A6'];
+export const SHEET_FORMATS: SheetFormat[] = ['A4', 'A5', 'A6', 'CUSTOM'];
+
+/** The ISO layout — type size, columns, what is left off — a sheet is drawn with. */
+export type SheetLayout = Exclude<SheetFormat, 'CUSTOM'>;
+
+/** A paper size, in millimetres. */
+export interface PaperSize {
+  width: number;
+  height: number;
+}
+
+/** A custom paper until one is typed in: the A6 size. */
+const DEFAULT_CUSTOM_PAPER: PaperSize = { width: 105, height: 148 };
 
 /**
- * Paper size (ISO 216, in millimetres) and margins per format. The size is written in
+ * Paper size (ISO 216, in millimetres) and margins per layout. The size is written in
  * millimetres rather than by name: Chromium knows `A4` and `A5` but not `A6`, and silently
  * prints an unknown name on Letter.
  */
-const PAGE: Record<SheetFormat, { width: number; height: number; margin: number; rings: number }> = {
+const PAGE: Record<SheetLayout, PaperSize & { margin: number; rings: number }> = {
   A4: { width: 210, height: 297, margin: 12, rings: 22 },
   A5: { width: 148, height: 210, margin: 10, rings: 20 },
   A6: { width: 105, height: 148, margin: 6, rings: 14 },
 };
 
+/** The paper a format prints on: its ISO size, or the size typed in for a custom one. */
+export function paperOf(format: SheetFormat, custom: PaperSize = DEFAULT_CUSTOM_PAPER): PaperSize {
+  if (format === 'CUSTOM') return custom;
+  const { width, height } = PAGE[format];
+  return { width, height };
+}
+
+/** The layout a sheet is drawn with: a custom paper takes the ISO format of its width. */
+export function sheetLayout(format: SheetFormat, custom: PaperSize = DEFAULT_CUSTOM_PAPER): SheetLayout {
+  if (format !== 'CUSTOM') return format;
+  if (custom.width <= 125) return 'A6';
+  return custom.width <= 175 ? 'A5' : 'A4';
+}
+
 /**
  * The size the sheet is drawn at (#548): exactly the paper's, so the preview has the paper's
  * proportions and the printed sheet fills its page instead of floating in the middle of it.
  */
-export function sheetSize(format: SheetFormat): { width: string; height: string } {
-  return { width: `${PAGE[format].width}mm`, height: `${PAGE[format].height}mm` };
+export function sheetSize(paper: PaperSize): { width: string; height: string } {
+  return { width: `${paper.width}mm`, height: `${paper.height}mm` };
 }
 
 /**
@@ -27,9 +56,8 @@ export function sheetSize(format: SheetFormat): { width: string; height: string 
  * purpose (#521): a browser prints its own header and footer — date, title, URL, page
  * number — in that margin, so the sheet carries its margins itself ({@link printMargin}).
  */
-export function pageRule(format: SheetFormat): string {
-  const { width, height } = PAGE[format];
-  return `@page { size: ${width}mm ${height}mm; margin: 0; }`;
+export function pageRule(paper: PaperSize): string {
+  return `@page { size: ${paper.width}mm ${paper.height}mm; margin: 0; }`;
 }
 
 /**
@@ -37,9 +65,41 @@ export function pageRule(format: SheetFormat): string {
  * margin widens so the punched holes — 8 mm from the edge on the usual punches, 5 to 6 mm
  * across — fall outside the text.
  */
-export function printMargin(format: SheetFormat, rings = false): string {
-  const { margin, rings: inner } = PAGE[format];
+export function printMargin(layout: SheetLayout, rings = false): string {
+  const { margin, rings: inner } = PAGE[layout];
   return `${margin}mm ${margin}mm ${margin}mm ${rings ? inner : margin}mm`;
+}
+
+/** The sides a custom paper may take, in millimetres: a business card to an A3 sheet. */
+export const PAPER_SIDE = { min: 50, max: 420 } as const;
+
+/** A side typed in, in millimetres (a decimal comma accepted); null when no printer takes it. */
+export function paperSide(text: string): number | null {
+  const value = Number(text.trim().replace(',', '.'));
+  if (text.trim() === '' || !Number.isFinite(value)) return null;
+  return value >= PAPER_SIDE.min && value <= PAPER_SIDE.max ? value : null;
+}
+
+export const CUSTOM_PAPER_STORAGE_KEY = 'librarius.sheetCustomPaper';
+
+/** The custom paper typed in on this device (#824); the A6 size until one is. */
+export function readCustomPaper(): PaperSize {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CUSTOM_PAPER_STORAGE_KEY) ?? 'null') as Partial<PaperSize> | null;
+    const width = paperSide(String(stored?.width ?? ''));
+    const height = paperSide(String(stored?.height ?? ''));
+    return width !== null && height !== null ? { width, height } : DEFAULT_CUSTOM_PAPER;
+  } catch {
+    return DEFAULT_CUSTOM_PAPER;
+  }
+}
+
+export function storeCustomPaper(paper: PaperSize): void {
+  try {
+    localStorage.setItem(CUSTOM_PAPER_STORAGE_KEY, JSON.stringify(paper));
+  } catch {
+    /* storage unavailable: the size lasts as long as the page */
+  }
 }
 
 /**

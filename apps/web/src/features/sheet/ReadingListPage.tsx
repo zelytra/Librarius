@@ -56,20 +56,21 @@ function ListSheet({
   theme: SheetTheme;
 }) {
   const { t } = useTranslation();
-  const { format, rings } = options;
-  const size = sheetSize(format);
+  const { format, paper, layout, rings } = options;
+  const size = sheetSize(paper);
   return (
     <article
-      className={[styles.sheet, styles.listSheet, styles[format], rings && styles.rings].filter(Boolean).join(' ')}
+      className={[styles.sheet, styles.listSheet, styles[layout], rings && styles.rings].filter(Boolean).join(' ')}
       aria-label={caption}
       data-format={format}
       data-rings={rings}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(format, rings),
+          '--print-margin': printMargin(layout, rings),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
+          aspectRatio: `${paper.width} / ${paper.height}`,
         } as CSSProperties
       }
     >
@@ -210,8 +211,8 @@ export function ReadingList({
   const caption = year != null ? t('readingList:titleYear', { year }) : t('readingList:title');
   const probe = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const fit = useFit(probe, `${options.format}|${options.rings}|${theme}|${readings?.length ?? -1}`);
-  const zoom = usePreviewZoom(frame, sheetSize(options.format).width);
+  const fit = useFit(probe, `${options.paper.width}x${options.paper.height}|${options.layout}|${options.rings}|${theme}|${readings?.length ?? -1}`);
+  const zoom = usePreviewZoom(frame, sheetSize(options.paper).width);
   const rows = readings ?? [];
 
   let sheets: { rows: ReadingSpanDto[]; blank: number }[];
@@ -223,13 +224,13 @@ export function ReadingList({
       return sheet;
     });
   } else if (readings) {
-    const perPage = LIST_ROWS_PER_PAGE[options.format];
-    sheets = listPages(readings, options.format).map((page, index, all) => ({
+    const perPage = LIST_ROWS_PER_PAGE[options.layout];
+    sheets = listPages(readings, options.layout).map((page, index, all) => ({
       rows: page,
       blank: index === all.length - 1 ? perPage - page.length : 0,
     }));
   } else {
-    sheets = [{ rows: [], blank: BLANK_LIST_ROWS[options.format] }];
+    sheets = [{ rows: [], blank: BLANK_LIST_ROWS[options.layout] }];
   }
 
   return (
@@ -239,8 +240,8 @@ export function ReadingList({
       style={
         {
           '--preview-zoom': zoom,
-          '--sheet-width': sheetSize(options.format).width,
-          '--sheet-height': sheetSize(options.format).height,
+          '--sheet-width': sheetSize(options.paper).width,
+          '--sheet-height': sheetSize(options.paper).height,
         } as CSSProperties
       }
     >

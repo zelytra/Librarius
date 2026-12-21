@@ -3,10 +3,14 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../shared/ui/Icon';
 import { ReadingSheet } from '../sheet/ReadingSheetPage';
-import { SHEET_THEMES, readSheetTheme, storeSheetTheme, type SheetTheme } from '../sheet/readingSheet';
+import { SHEET_THEMES, paperOf, readSheetTheme, storeSheetTheme, type SheetTheme } from '../sheet/readingSheet';
+import type { SheetOptions } from '../sheet/ReadingSheetPage';
 import type { LibraryItemDto } from '../../api/generated/librarius';
 import { saveAccountPreferences } from '../../shared/accountPreferences';
 import styles from './SheetSection.module.css';
+
+/** The theme previews: an A6 card, no binder margin, no cover. */
+const PREVIEW: SheetOptions = { format: 'A6', paper: paperOf('A6'), layout: 'A6', rings: false, withCover: false };
 
 /**
  * The reading sheet's look (#550): each theme is shown as a miniature of the sheet itself, so
@@ -45,7 +49,7 @@ export function SheetSection() {
             {/* A real sheet, drawn small: what the reader picks is what prints. */}
             <span className={styles.preview} aria-hidden="true" inert>
               <span className={styles.previewInner}>
-                <ReadingSheet item={sample} options={{ format: 'A6', rings: false, withCover: false }} theme={id} />
+                <ReadingSheet item={sample} options={PREVIEW} theme={id} />
               </span>
             </span>
             <span className={styles.label}>{t(`settings.sheet.themes.${id}`)}</span>
