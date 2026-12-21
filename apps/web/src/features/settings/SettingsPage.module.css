@@ -58,8 +58,9 @@
 }
 
 .dashboardLink {
-  /* A text action still needs a finger-sized target. */
-  min-height: 36px;
+  /* A text action still needs a finger-sized target (#813). Two of them can sit one above
+     the other (the home layout), so they grow rather than overlap. */
+  min-height: 44px;
   align-self: flex-start;
   background: none;
   border: none;
@@ -196,7 +197,8 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  /* 9 px between lines: two 44 px hit areas around 35 px chips meet without overlapping (#813). */
+  gap: 9px 8px;
 }
 
 /* A group of checkboxes with a title (#561): the fieldset's own border and padding go. */

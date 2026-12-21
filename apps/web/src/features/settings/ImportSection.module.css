@@ -221,12 +221,14 @@
 }
 
 .copyButton {
-  /* A text action still needs a finger-sized target. */
-  min-height: 36px;
+  /* A text action still needs a finger-sized target (#813), grown into the space around it
+     so the screen does not move. */
+  min-height: 44px;
+  margin-bottom: -4px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 10px;
+  margin-top: 6px;
   padding: 0;
   border: none;
   background: none;

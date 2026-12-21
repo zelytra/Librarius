@@ -2,4 +2,8 @@
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  /* Room for the chips' 44 px hit area, which the scrolling row would clip (#813), taken
+     back by the margin so the screen does not move. */
+  padding-block: 5px;
+  margin-block: -5px 7px;
 }
