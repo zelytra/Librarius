@@ -39,6 +39,19 @@ describe('ReadingSheetPage (#412)', () => {
     localStorage.removeItem(CUSTOM_PAPER_STORAGE_KEY);
   });
 
+  /** #829: a title's one sheet, printed double-sided, gets its back page too. */
+  test("prints a title's sheet on both sides of the paper when double-sided", async () => {
+    libraryItemReturns(FINISHED);
+    renderSheet();
+
+    await screen.findByRole('article', { name: 'Fiche de lecture' });
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    const sheets = screen.getAllByRole('article', { name: 'Fiche de lecture' });
+    expect(sheets.map((sheet) => sheet.dataset.side)).toEqual(['front', 'back']);
+    expect(within(sheets[1]).getByRole('heading', { name: 'Le Nom du vent' })).toBeInTheDocument();
+  });
+
   /** #548: the sheet is drawn at its paper's exact size, which fills the printed page. */
   test.each([
     ['A4', '210mm', '297mm'],
@@ -289,6 +302,24 @@ describe('ReadingSheetPage (#412)', () => {
 });
 
 describe('BlankSheetPage (#550)', () => {
+  /**
+   * #829: one page printed double-sided — copies are the printer's, the same page repeated —
+   * so the back is a second page, its holes on the right: each copy makes a whole sheet.
+   */
+  test('adds the back of a one-page sheet, punched on the right, when printed double-sided', async () => {
+    renderWithProviders(<BlankSheetPage />);
+    const sheets = () => screen.getAllByRole('article', { name: 'Fiche de lecture' });
+    expect(sheets()).toHaveLength(1);
+
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    expect(sheets()).toHaveLength(1);
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    expect(sheets().map((sheet) => sheet.style.getPropertyValue('--print-margin'))).toEqual([
+      '12mm 12mm 12mm 22mm',
+      '12mm 22mm 12mm 12mm',
+    ]);
+  });
+
   /** #673: on the blank sheet the three media are there to tick by hand, none ticked. */
   test('offers the three media to tick by hand', () => {
     renderWithProviders(<BlankSheetPage />);

@@ -75,6 +75,15 @@ export function printMargin(layout: SheetLayout, rings = false, back = false): s
 /** Whether a page lands on the back of its sheet when printed double-sided (#829): the even ones. */
 export const isBackPage = (page: number) => page % 2 === 0;
 
+/**
+ * The pages a print is made of (#829). Printed double-sided, a single page gets its back: the
+ * same page again, punched on the other side. Copies are the printer's — the one page repeated —
+ * so without that back every copy's verso would be a front.
+ */
+export function printedPages<T>(pages: T[], duplex: boolean): T[] {
+  return duplex && pages.length === 1 ? [pages[0], pages[0]] : pages;
+}
+
 /** The sides a custom paper may take, in millimetres: a business card to an A3 sheet. */
 export const PAPER_SIDE = { min: 50, max: 420 } as const;
 

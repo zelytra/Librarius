@@ -23,6 +23,7 @@ import {
   paperOf,
   paperSide,
   isBackPage,
+  printedPages,
   printMargin,
   readCustomPaper,
   readSheetTheme,
@@ -411,7 +412,18 @@ function ReadingSheetContent({ id }: { id: string }) {
   if (isError || !item) return <ErrorState message={t('detail.error')} onRetry={() => void refetch()} />;
   return (
     <SheetPrintLayout>
-      {(options, theme) => <ReadingSheet item={item} rankLabel={rankOf(categories, item)} options={options} theme={theme} />}
+      {(options, theme) =>
+        printedPages([item], options.duplex).map((sheet, index) => (
+          <ReadingSheet
+            key={index}
+            page={index + 1}
+            item={sheet}
+            rankLabel={rankOf(categories, sheet)}
+            options={options}
+            theme={theme}
+          />
+        ))
+      }
     </SheetPrintLayout>
   );
 }
@@ -430,7 +442,13 @@ export function ReadingSheetPage() {
 /** A sheet with nothing on it, printed from Settings to fill in by hand (#550). */
 export function BlankSheetPage() {
   return (
-    <SheetPrintLayout>{(options, theme) => <ReadingSheet options={options} theme={theme} />}</SheetPrintLayout>
+    <SheetPrintLayout>
+      {(options, theme) =>
+        printedPages([null], options.duplex).map((_, index) => (
+          <ReadingSheet key={index} page={index + 1} options={options} theme={theme} />
+        ))
+      }
+    </SheetPrintLayout>
   );
 }
 
@@ -467,9 +485,9 @@ function ReadingSheetsContent() {
   return (
     <SheetPrintLayout>
       {(options, theme) =>
-        items.map((item, index) => (
+        printedPages(items, options.duplex).map((item, index) => (
           <ReadingSheet
-            key={item.id}
+            key={`${item.id}-${index}`}
             page={index + 1}
             item={item}
             rankLabel={rankOf(categories, item)}

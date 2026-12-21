@@ -705,6 +705,8 @@ year 🔜.
 - **Reading sheet**: A4, A5 or A6, with a ring-binder inner margin (#432); with it ticked,
   « Recto verso » moves that margin to the right of the even pages, the backs of a
   double-sided print (#829); off by default, so a one-sided print is punched on the left.
+  A one-page print gets its back with it — the same page again, punched on the right — since
+  copies are the printer's and would otherwise all be fronts.
 - **Custom paper size** (#824): « Personnalisé » takes a width × height in millimetres
   (50–420), kept on the device, for paper no ISO size matches — an A6 planner refill is
   104 × 168 mm. The printer is told that size; the sheet is laid out as the ISO format of its
