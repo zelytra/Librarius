@@ -15,6 +15,30 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.0.5] - 2026-12-21
+
+### Features
+
+- **web**: open Babelio and Mangacollec from the PWA and send the library back by bookmark (#802)
+- **web**: print a reading sheet on a custom paper size, and darker rating stars (#824, #825) (#826)
+- **web**: the ring-binder margin alternates sides for double-sided printing (#829) (#830)
+
+### Fixes
+
+- **web**: keep the session when a token renewal fails without a refusal (#801)
+- **web**: library filter sheets on iPhone, and a plain wish from the add sheet (#805)
+- QA pass of 13 December (#806–#812) (#814)
+- 44 px touch targets on chips and small actions, feed books in one query (#821)
+- in-app reports of 12–18 December (#815–#819) (#820)
+- **web**: keep the blank reading list's rows when printing hides the measuring sheet (#822) (#823)
+- **web**: no rule of the printed sheet vanishes, empty stars stay outlines (#827) (#828)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.4
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.4...v1.0.5)
+
 ## [1.0.4] - 2026-12-09
 
 ### Fixes
