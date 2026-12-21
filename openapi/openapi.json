@@ -5577,6 +5577,9 @@
           "seriesTitle" : {
             "type" : "string"
           },
+          "seriesId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
           "volumeNumber" : {
             "type" : "integer",
             "format" : "int32"

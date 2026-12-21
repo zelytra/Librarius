@@ -324,6 +324,9 @@ class CatalogEditApiTest {
         propose("alice", proposal("EDITION", editionOf("alice", second), Map.of("seriesTitle", run.toUpperCase(), "volumeNumber", "2"), null))
                 .statusCode(201).body("status", is("APPLIED"));
         assertEquals(series, seriesNamed("alice", run));
+        // The book carries its series' id (#817), so its screen opens the run without matching titles.
+        assertEquals(series, book("alice", first).getString("book.seriesId"));
+        assertEquals(series, book("alice", second).getString("book.seriesId"));
         given().auth().oauth2(token("alice")).when().get("/api/series/" + series).then().statusCode(200)
                 .body("volumes.size()", is(2));
     }
@@ -353,6 +356,7 @@ class CatalogEditApiTest {
 
         decide("alice", edit, "revert", null).statusCode(200);
         assertNull(book("alice", item).getString("book.seriesTitle"));
+        assertNull(book("alice", item).getString("book.seriesId"));
         assertNull(seriesNamed("alice", run), "a series with no volume left is listed for nobody");
     }
 

@@ -5,10 +5,11 @@ import { Route, Routes } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { TestProviders, renderWithProviders } from '../../test/utils';
-import { BUILTIN_CATEGORIES, libraryItem, seriesSummary } from '../../test/fixtures';
+import { BUILTIN_CATEGORIES, libraryItem } from '../../test/fixtures';
 import { http, HttpResponse, libraryItemReturns, seriesReturns, server } from '../../test/server';
 import { resetAuth, setAuthenticated } from '../../test/oidcMock';
 import { todayIn } from '../../shared/today';
+import { useGetApiSeries } from '../../api/generated/librarius';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
 
@@ -527,33 +528,32 @@ describe('DetailPage', () => {
   });
 
   /**
-   * `BookView` carries the series title but no identifier, so the way into the series
-   * screen is resolved against the series the user has a stake in.
+   * #817: the way into the series screen is the id the book carries, not its title — a run
+   * whose label differs from the book's (case, a variant) used to leave the field inert.
    */
-  test('opens the series of the volume', async () => {
-    libraryItemReturns(ITEM);
-    seriesReturns([
-      seriesSummary({ id: 'series-9', kind: 'BOOK', title: 'Chronique du tueur de roi' }),
-    ]);
+  test('opens the series of the volume by its id, whatever its title', async () => {
+    libraryItemReturns(libraryItem({
+      book: { ...ITEM.book, seriesTitle: 'Chronique du Tueur de Roi (édition 2009)', seriesId: 'series-9' },
+    }));
+    seriesReturns([]);
     render(
       <TestProviders route="/detail/item-1">
         <Routes>
           <Route path="/detail/:id" element={<DetailPage />} />
-          <Route path="/series/:id" element={<p>écran de la série</p>} />
+          <Route path="/series/:id" element={<p>écran de la série series-9</p>} />
         </Routes>
       </TestProviders>,
     );
 
-    await userEvent.click(await screen.findByText('Chronique du tueur de roi'));
+    await userEvent.click(await screen.findByText('Chronique du Tueur de Roi (édition 2009)'));
 
-    expect(await screen.findByText('écran de la série')).toBeInTheDocument();
+    expect(await screen.findByText('écran de la série series-9')).toBeInTheDocument();
   });
 
-  test('leaves the series inert when the user has no series of that name', async () => {
+  test('leaves the series inert when the book carries no series id', async () => {
     libraryItemReturns(ITEM);
     renderDetail();
 
-    // No `/api/series` entry matches, so there is nothing to open.
     const series = await screen.findByText('Chronique du tueur de roi');
     expect(series.closest('button')).toBeNull();
   });
@@ -1027,7 +1027,12 @@ describe('DetailPage', () => {
       }),
     );
     let posted = 0;
-    renderDetail();
+    // A series screen's query, as a series opened earlier keeps it cached and watched.
+    function SeriesReader() {
+      useGetApiSeries();
+      return null;
+    }
+    renderWithProviders(<><DetailPage /><SeriesReader /></>, { route: '/detail/item-1', path: '/detail/:id' });
 
     const before = await waitFor(() => {
       expect(seriesReads).toBeGreaterThan(0);

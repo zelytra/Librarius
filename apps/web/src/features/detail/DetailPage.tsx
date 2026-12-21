@@ -21,7 +21,6 @@ import {
   useGetApiCategories,
   useDeleteApiLibraryId,
   useGetApiLibraryId,
-  useGetApiSeries,
   useGetApiWorksIdEditions,
   usePutApiLibraryIdEdition,
   usePutApiLibraryIdOwnership,
@@ -40,7 +39,6 @@ import {
   type ProgressDto,
   type ReviewDto,
 } from '../../api/generated/librarius';
-import { seriesIdOf } from '../series/series';
 import { AuthorNames } from '../author/AuthorNames';
 import { ReportButton } from '../report/ReportButton';
 import { CatalogEditButton } from '../catalogEdit/CatalogEditButton';
@@ -700,8 +698,8 @@ function DetailContent({ id }: { id: string }) {
   const { data: cats = [] } = useGetApiCategories();
   // The series a volume belongs to, when the user has one: `BookView` carries the series
   // title but no identifier, so the link is resolved against their own series.
-  const { data: knownSeries = [] } = useGetApiSeries();
-  const seriesId = seriesIdOf(knownSeries, item?.book);
+  // The run the book is filed in, by id (#817): a title match missed runs labelled otherwise.
+  const seriesId = item?.book?.seriesId;
   // The item names its rank by code; the picker and `PUT /rank` both speak identifiers.
   const filedUnder = cats.find((c) => c.code === item?.rankCode)?.id;
   // One rank among the built-in shelves, any number of the reader's own categories (#646).
@@ -1106,7 +1104,7 @@ function DetailContent({ id }: { id: string }) {
             value={b.seriesTitle || t('detail.standalone')}
             label={t('detail.series')}
             grow
-            // Only a series the user has a stake in has a screen to open.
+            // A book in the library makes its run visible to its reader, so the id always opens.
             onClick={seriesId ? () => navigate(`/series/${seriesId}`) : undefined}
             last={b.originalYear == null}
           />

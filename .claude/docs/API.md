@@ -128,6 +128,7 @@ UpdateMeDto(String displayName, String locale, String timeZone, Boolean publicAc
 MemberSummaryDto(String id, String displayName, boolean trusted)   // another member in a follow list — no email nor any reach-them field
 
 BookView(/* read projection of an edition and its work; carries editionId and workId */,
+         UUID seriesId,               // #817: the run the work is filed in, null when standalone; Detail opens /series/{id} from it
          List<AuthorRef> authorRefs)   // #756: the credit line's resolved authors {id, name}, batch-loaded; a card links them with no /api/authors?q= lookup
 
 EditionDto(UUID id, String isbn13, String publisher, String language, Integer pageCount,

@@ -204,6 +204,7 @@ export interface BookView {
   title?: string;
   authors?: string;
   seriesTitle?: string;
+  seriesId?: Uuid;
   volumeNumber?: number;
   coverUrl?: string;
   pageCount?: number;
