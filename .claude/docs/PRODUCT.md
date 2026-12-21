@@ -702,7 +702,8 @@ year 🔜.
   `barcode-detector` (ZXing/WebAssembly) loaded on demand. The decoder `.wasm` is served by the
   app (gzipped by nginx, not precached): from jsDelivr it failed silently wherever the CDN is
   blocked. Frames are read at up to 1080p, alternately cropped to the aim box and whole.
-- **Reading sheet**: A4, A5 or A6, with a ring-binder inner margin (#432).
+- **Reading sheet**: A4, A5 or A6, with a ring-binder inner margin (#432); on a multi-page
+  print the even pages take that margin on the right, for double-sided printing (#829).
 - **Custom paper size** (#824): « Personnalisé » takes a width × height in millimetres
   (50–420), kept on the device, for paper no ISO size matches — an A6 planner refill is
   104 × 168 mm. The printer is told that size; the sheet is laid out as the ISO format of its

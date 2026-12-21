@@ -22,6 +22,7 @@ import {
   pageRule,
   paperOf,
   paperSide,
+  isBackPage,
   printMargin,
   readCustomPaper,
   readSheetTheme,
@@ -136,11 +137,14 @@ export function ReadingSheet({
   rankLabel,
   options,
   theme,
+  page = 1,
 }: {
   item?: LibraryItemDto;
   rankLabel?: string;
   options: SheetOptions;
   theme: SheetTheme;
+  /** Its page in the print, from 1: an even one is a back page when double-sided (#829). */
+  page?: number;
 }) {
   const { t } = useTranslation();
   const { format, paper, layout, rings, withCover } = options;
@@ -180,10 +184,11 @@ export function ReadingSheet({
       aria-label={t('sheet.title')}
       data-format={format}
       data-rings={rings}
+      data-side={isBackPage(page) ? 'back' : 'front'}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(layout, rings),
+          '--print-margin': printMargin(layout, rings, isBackPage(page)),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
           aspectRatio: `${paper.width} / ${paper.height}`,
@@ -451,9 +456,10 @@ function ReadingSheetsContent() {
   return (
     <SheetPrintLayout>
       {(options, theme) =>
-        items.map((item) => (
+        items.map((item, index) => (
           <ReadingSheet
             key={item.id}
+            page={index + 1}
             item={item}
             rankLabel={rankOf(categories, item)}
             options={options}

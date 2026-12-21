@@ -14,7 +14,7 @@ import { YearStepper } from '../../shared/ui/YearStepper';
 import { offeredYears } from '../stats/timeline';
 import { BLANK_LIST_ROWS, LIST_ROWS_PER_PAGE, fitRows, listPages } from './readingListPages';
 import { SheetPrintLayout, Stars, type SheetOptions } from './ReadingSheetPage';
-import { printMargin, sheetSize, type SheetTheme } from './readingSheet';
+import { isBackPage, printMargin, sheetSize, type SheetTheme } from './readingSheet';
 import styles from './ReadingSheetPage.module.css';
 import i18n from 'i18next';
 import fr from './readingList.fr.json';
@@ -64,10 +64,11 @@ function ListSheet({
       aria-label={caption}
       data-format={format}
       data-rings={rings}
+      data-side={isBackPage(page) ? 'back' : 'front'}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(layout, rings),
+          '--print-margin': printMargin(layout, rings, isBackPage(page)),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
           aspectRatio: `${paper.width} / ${paper.height}`,

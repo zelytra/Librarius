@@ -30,6 +30,12 @@ describe('sheet formats (#548)', () => {
     expect(printMargin('A6')).toBe('6mm 6mm 6mm 6mm');
     expect(printMargin('A6', true)).toBe('6mm 6mm 6mm 14mm');
   });
+
+  // #829: printed double-sided, a back page has its holes on the right.
+  test('puts the binder margin on the right of a back page', () => {
+    expect(printMargin('A5', true, true)).toBe('10mm 20mm 10mm 10mm');
+    expect(printMargin('A5', false, true)).toBe('10mm 10mm 10mm 10mm');
+  });
 });
 
 describe('a paper size of its own (#824)', () => {

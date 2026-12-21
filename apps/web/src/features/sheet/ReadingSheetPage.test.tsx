@@ -350,6 +350,23 @@ describe('ReadingSheetsPage (#551)', () => {
     expect(screen.getAllByRole('article', { name: 'Fiche de lecture' })).toHaveLength(4);
   });
 
+  /** #829: printed double-sided in a ring binder, the back pages keep their holes clear on the right. */
+  test('alternates the binder margin from front to back page', async () => {
+    const titles: Record<string, string> = { a: 'Premier', b: 'Second', c: 'Troisième' };
+    server.use(
+      http.get('*/api/library/:id', ({ params }) =>
+        HttpResponse.json(libraryItem({ id: String(params.id), book: { kind: 'BOOK', title: titles[String(params.id)] } }))),
+    );
+    renderWithProviders(<ReadingSheetsPage />, { route: '/sheets?items=a,b,c', path: '/sheets' });
+
+    await screen.findByRole('heading', { name: 'Troisième' });
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    const margins = screen
+      .getAllByRole('article', { name: 'Fiche de lecture' })
+      .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
+    expect(margins).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm', '12mm 12mm 12mm 22mm']);
+  });
+
   /** #751: a volume read from a copy the reader does not have is in their library, and has a sheet. */
   test('prints a series volume the reader read without owning it', async () => {
     const titles: Record<string, string> = { v1: 'Tome un', v2: 'Tome lu sans être possédé' };

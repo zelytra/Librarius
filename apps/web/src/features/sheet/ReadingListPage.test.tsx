@@ -73,6 +73,25 @@ describe('ReadingListPage (#661)', () => {
     expect(within(sheet).queryByRole('heading')).not.toBeInTheDocument();
   });
 
+  /** #829: printed double-sided in a ring binder, a back sheet keeps its holes clear on the right. */
+  test('alternates the binder margin from front to back sheet', async () => {
+    readingsReturn(
+      Array.from({ length: LIST_ROWS_PER_PAGE.A4 + 1 }, (_, i) => ({
+        itemId: `r${i}`,
+        title: `Titre ${i + 1}`,
+        finishedAt: '2025-01-02',
+      })),
+    );
+    renderList();
+
+    await screen.findAllByRole('article', { name: /Liste de lecture 2025/ });
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    const margins = screen
+      .getAllByRole('article', { name: /Liste de lecture 2025/ })
+      .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
+    expect(margins).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm']);
+  });
+
   /** #666: past what a page holds, the rows go on to the next sheet. */
   test('splits a long year across sheets, each with its column titles', async () => {
     const perPage = LIST_ROWS_PER_PAGE.A4;
