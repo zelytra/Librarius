@@ -3822,6 +3822,8 @@ components:
           type: string
         seriesTitle:
           type: string
+        seriesId:
+          $ref: "#/components/schemas/UUID"
         volumeNumber:
           type: integer
           format: int32
@@ -4771,6 +4773,7 @@ components:
       - COMIC
       - GRAPHIC_NOVEL
       - AUDIOBOOK
+      - POETRY
     KindDto:
       type: object
       required:
@@ -5314,7 +5317,7 @@ components:
           maxItems: 4
         libraryKind:
           type: string
-          pattern: auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK
+          pattern: auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK|POETRY
         sheetTheme:
           type: string
           pattern: handwritten|classic|notebook

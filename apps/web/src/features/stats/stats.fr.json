@@ -48,7 +48,8 @@
       "BOOK": "Livres",
       "MANGA": "Mangas",
       "COMIC": "BD",
-      "OTHER": "Autres"
+      "OTHER": "Autres",
+      "POETRY": "Poésie"
     },
     "views": {
       "all": "Tout",

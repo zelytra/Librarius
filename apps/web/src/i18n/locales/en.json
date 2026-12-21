@@ -287,14 +287,16 @@
       "manga": "MANGA",
       "comic": "COMIC",
       "graphicNovel": "GRAPHIC NOVEL",
-      "audiobook": "AUDIOBOOK"
+      "audiobook": "AUDIOBOOK",
+      "poetry": "POETRY"
     },
     "kinds": {
       "book": "Books",
       "manga": "Manga",
       "comic": "Comics",
       "graphicNovel": "Graphic novels",
-      "audiobook": "Audiobooks"
+      "audiobook": "Audiobooks",
+      "poetry": "Poetry"
     },
     "sorts": {
       "added": "Added",
@@ -530,7 +532,8 @@
       "manga": "Manga",
       "comic": "Comic",
       "graphicNovel": "Graphic novel",
-      "audiobook": "Audiobook"
+      "audiobook": "Audiobook",
+      "poetry": "Poetry"
     },
     "manual": {
       "invite": "This title is in no catalog? Add it by hand.",
@@ -591,9 +594,9 @@
       "notePlaceholder": "Edition, format, where to buy it…",
       "save": "Save",
       "cancel": "Cancel",
-        "of": "Edit {{title}}",
-        "priceInvalid": "A positive price, in euros."
-      },
+      "of": "Edit {{title}}",
+      "priceInvalid": "A positive price, in euros."
+    },
     "empty": {
       "title": "Your wishlist is empty.",
       "description": "Add titles from the Add a book tab.",
@@ -1004,10 +1007,12 @@
     "open": "Add",
     "held": {
       "EDITION": "In your library · {{status}}",
-      "VOLUME": "This volume is in your library · {{status}}"
+      "VOLUME": "This volume is in your library · {{status}}",
+      "TITLE": "This title is in your library, in another edition · {{status}}"
     },
     "warning": "This volume is already in your library ({{status}}): adding it creates a second copy.",
-    "volume": "Volume {{number}}"
+    "volume": "Volume {{number}}",
+    "warningTitle": "This title is already in your library ({{status}}), in another edition: adding it makes a second copy."
   },
   "people": {
     "title": "Readers",
@@ -1130,7 +1135,8 @@
     "kind": {
       "BOOK": "Book",
       "COMIC": "Comic",
-      "MANGA": "Manga"
+      "MANGA": "Manga",
+      "POETRY": "Poetry"
     }
   },
   "toasts": {

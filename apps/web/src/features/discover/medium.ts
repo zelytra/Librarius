@@ -18,6 +18,7 @@ export const KIND_LABEL_KEY: Record<Kind, string> = {
   COMIC: 'discover.kinds.comic',
   GRAPHIC_NOVEL: 'discover.kinds.graphicNovel',
   AUDIOBOOK: 'discover.kinds.audiobook',
+  POETRY: 'discover.kinds.poetry',
 };
 
 /**

@@ -21,5 +21,7 @@ public enum Kind {
     MANGA,
     COMIC,
     GRAPHIC_NOVEL,
-    AUDIOBOOK
+    AUDIOBOOK,
+    /** A poetry collection (#818): its own kind, told apart in the library and the stats. */
+    POETRY
 }

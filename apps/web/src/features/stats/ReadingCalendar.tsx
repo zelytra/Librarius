@@ -4,10 +4,12 @@ import { Link } from 'react-router';
 import {
   useGetApiStatsReadings,
   useGetApiStatsReadingsMonths,
+  type Kind,
   type ReadingSpanDto,
 } from '../../api/generated/librarius';
 import { activeLanguage } from '../../i18n/languages';
 import { Icon } from '../../shared/ui/Icon';
+import { KindFilter } from '../../shared/ui/KindFilter';
 import { colorFor } from '../../shared/ui/coverPalette';
 import { useToday } from '../../shared/today';
 import styles from './ReadingCalendar.module.css';
@@ -80,7 +82,9 @@ export function ReadingCalendar({ initialMonth }: { initialMonth?: string }) {
   );
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
   // By finish, then by title with its numbers read as numbers: « Tome 2 » before « Tome 10 » (#789).
-  const readings = [...(readingsQuery.data ?? [])].sort((a, b) =>
+  // Narrowed to one kind on demand (#819), the grid and the list alike; kept across months.
+  const [kind, setKind] = useState<Kind | undefined>(undefined);
+  const readings = (readingsQuery.data ?? []).filter((r) => !kind || r.kind === kind).sort((a, b) =>
     (a.finishedAt ?? '').localeCompare(b.finishedAt ?? '') || collator.compare(a.title ?? '', b.title ?? ''));
   // A reading known by its month alone (#651) is listed in the month, and placed on no day.
   const onDays = readings.filter((r) => !r.finishedMonthOnly);
@@ -142,6 +146,13 @@ export function ReadingCalendar({ initialMonth }: { initialMonth?: string }) {
           <Icon name="arrow_forward" size={20} color="var(--ink-soft)" />
         </button>
       </div>
+      <KindFilter
+        value={kind}
+        onChange={(next) => {
+          setKind(next);
+          pick(null);
+        }}
+      />
       {readMonths.length > 0 && (
         <select
           className={styles.picker}

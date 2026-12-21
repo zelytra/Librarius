@@ -49,7 +49,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | PUT, DELETE | `/api/me/push/devices`, `/api/me/push/devices/{token}` | Registers / forgets an FCM device token (#69) |
 | GET | `/api/library?page=&size=&sort=&kind=&status=&rank=&genre=&minRating=&q=&ownership=` | One page of the owned titles (`LibraryPageDto`) — see [Pagination](#pagination). `status` is `TO_READ` (`OWNED` still accepted), `READING`, `READ` or `ABANDONED`; `ownership` is `OWNED`, `BORROWED`, `EBOOK`, `AUDIOBOOK` (#455), `WISHLIST` or `NOT_OWNED` (#411); `sort=manual&view=<id>` follows one of the caller's views (#451), 400 without one |
 | GET | `/api/library/{id}` | A single owned title (`LibraryItemDto`), 404 if it is not the caller's |
-| POST | `/api/library/matches` | Which search results the caller already holds (#757): `{items: [CatalogRefDto(kind, title, isbn13, seriesTitle, volumeNumber)]}`, at most 40 → `LibraryMatchDto(index, libraryItemId, status, ownership, match)` for the held ones only. `match` is `EDITION` (same ISBN) or `VOLUME` (same volume of the same series, the series title folded like `genre_code`, read out of the title when not given). Discover and the catalog fiche say « Dans ta bibliothèque » instead of a blind add |
+| POST | `/api/library/matches` | Which search results the caller already holds (#757): `{items: [CatalogRefDto(kind, title, isbn13, seriesTitle, volumeNumber)]}`, at most 40 → `LibraryMatchDto(index, libraryItemId, status, ownership, match)` for the held ones only. `match` is `EDITION` (same ISBN) or `VOLUME` (same volume of the same series, the series title folded like `genre_code`, read out of the title when not given), else `TITLE` (#816: same kind and title folded by `GenreNormalizer.code` = `genre_code`, one query per kind — another printing of a standalone book, or a copy held with no ISBN). Discover and the catalog fiche say « Dans ta bibliothèque » instead of a blind add |
 | POST | `/api/library` | Adds a title (`LibraryCreateDto`: `book`, `status`, `ownership`, `rating`, `acquiredAt`) — creates `work`+`edition` if needed; `ownership: WISHLIST` also creates the wish |
 | PUT | `/api/library/{id}/kind` | Files the title under another kind for this reader (`KindDto`, #454): the copy moves to an edition of a work of that kind (found or created), keeping ISBN, publisher, length, cover and every field of the item; other readers' copies are untouched |
 | GET/POST | `/api/views` | The caller's saved library views (`LibraryViewDto`), or a new one (`LibraryViewInput`: `name`, `kind`, `shelf`, `sort` incl. `manual`, `layout`, `groupByCategory`) — 201, 409 past 20 views (#451) |
@@ -128,6 +128,7 @@ UpdateMeDto(String displayName, String locale, String timeZone, Boolean publicAc
 MemberSummaryDto(String id, String displayName, boolean trusted)   // another member in a follow list — no email nor any reach-them field
 
 BookView(/* read projection of an edition and its work; carries editionId and workId */,
+         UUID seriesId,               // #817: the run the work is filed in, null when standalone; Detail opens /series/{id} from it
          List<AuthorRef> authorRefs)   // #756: the credit line's resolved authors {id, name}, batch-loaded; a card links them with no /api/authors?q= lookup
 
 EditionDto(UUID id, String isbn13, String publisher, String language, Integer pageCount,

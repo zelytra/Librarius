@@ -287,14 +287,16 @@
       "manga": "MANGA",
       "comic": "BD",
       "graphicNovel": "ROMAN GRAPHIQUE",
-      "audiobook": "LIVRE AUDIO"
+      "audiobook": "LIVRE AUDIO",
+      "poetry": "POÉSIE"
     },
     "kinds": {
       "book": "Livres",
       "manga": "Mangas",
       "comic": "BD",
       "graphicNovel": "Romans graphiques",
-      "audiobook": "Livres audio"
+      "audiobook": "Livres audio",
+      "poetry": "Poésie"
     },
     "sorts": {
       "added": "Ajout",
@@ -530,7 +532,8 @@
       "manga": "Manga",
       "comic": "BD",
       "graphicNovel": "Roman graphique",
-      "audiobook": "Livre audio"
+      "audiobook": "Livre audio",
+      "poetry": "Poésie"
     },
     "manual": {
       "invite": "Ce titre n’est dans aucun catalogue ? Ajoute-le à la main.",
@@ -591,9 +594,9 @@
       "notePlaceholder": "Édition, format, où l'acheter…",
       "save": "Enregistrer",
       "cancel": "Annuler",
-        "of": "Modifier {{title}}",
-        "priceInvalid": "Un prix positif, en euros."
-      },
+      "of": "Modifier {{title}}",
+      "priceInvalid": "Un prix positif, en euros."
+    },
     "empty": {
       "title": "Ta liste de souhaits est vide.",
       "description": "Ajoute des titres depuis l'onglet Ajouter un livre.",
@@ -1004,10 +1007,12 @@
     "open": "Ajouter",
     "held": {
       "EDITION": "Dans ta bibliothèque · {{status}}",
-      "VOLUME": "Ce tome est dans ta bibliothèque · {{status}}"
+      "VOLUME": "Ce tome est dans ta bibliothèque · {{status}}",
+      "TITLE": "Ce titre est dans ta bibliothèque, dans une autre édition · {{status}}"
     },
     "warning": "Ce tome est déjà dans ta bibliothèque ({{status}}) : l'ajouter en crée un second exemplaire.",
-    "volume": "Tome {{number}}"
+    "volume": "Tome {{number}}",
+    "warningTitle": "Ce titre est déjà dans ta bibliothèque ({{status}}), dans une autre édition : l'ajouter en crée un second exemplaire."
   },
   "people": {
     "title": "Lecteurs",
@@ -1130,7 +1135,8 @@
     "kind": {
       "BOOK": "Livre",
       "COMIC": "BD",
-      "MANGA": "Manga"
+      "MANGA": "Manga",
+      "POETRY": "Poésie"
     }
   },
   "toasts": {

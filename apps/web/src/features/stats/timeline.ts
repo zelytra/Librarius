@@ -21,16 +21,19 @@ export interface MonthPoint {
   pagesByKind: Record<KindGroup, number>;
 }
 
-/** The kinds a reader tells apart on the chart; graphic novels and audiobooks share "other". */
-export type KindGroup = 'BOOK' | 'MANGA' | 'COMIC' | 'OTHER';
-export const KIND_GROUPS: KindGroup[] = ['BOOK', 'MANGA', 'COMIC', 'OTHER'];
+/**
+ * The kinds a reader tells apart on the chart, poetry among them (#818); graphic novels and
+ * audiobooks share "other".
+ */
+export type KindGroup = 'BOOK' | 'MANGA' | 'COMIC' | 'POETRY' | 'OTHER';
+export const KIND_GROUPS: KindGroup[] = ['BOOK', 'MANGA', 'COMIC', 'POETRY', 'OTHER'];
 
 export function kindGroupOf(kind: string): KindGroup {
-  return kind === 'BOOK' || kind === 'MANGA' || kind === 'COMIC' ? kind : 'OTHER';
+  return kind === 'BOOK' || kind === 'MANGA' || kind === 'COMIC' || kind === 'POETRY' ? kind : 'OTHER';
 }
 
 function groupKinds(byKind: Record<string, number> | undefined): Record<KindGroup, number> {
-  const grouped: Record<KindGroup, number> = { BOOK: 0, MANGA: 0, COMIC: 0, OTHER: 0 };
+  const grouped: Record<KindGroup, number> = { BOOK: 0, MANGA: 0, COMIC: 0, POETRY: 0, OTHER: 0 };
   for (const [kind, count] of Object.entries(byKind ?? {})) grouped[kindGroupOf(kind)] += count;
   return grouped;
 }

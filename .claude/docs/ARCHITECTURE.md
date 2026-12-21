@@ -192,7 +192,7 @@ src/
 
 ```text
 zelytra/librarius/
-  domain/               # Panache entities + enums (Kind {BOOK,MANGA,COMIC,GRAPHIC_NOVEL,AUDIOBOOK}, LibraryStatus, WishPriority, GoalUnit)
+  domain/               # Panache entities + enums (Kind {BOOK,MANGA,COMIC,GRAPHIC_NOVEL,AUDIOBOOK,POETRY}, LibraryStatus, WishPriority, GoalUnit)
     repository/         # PanacheRepositoryBase, every query scoped to the user
   web/                  # JAX-RS resources + ApiDtos (records) + exception mappers
   catalog/              # CatalogProvider (SPI), CatalogService (aggregation),
@@ -252,7 +252,8 @@ zelytra/librarius/
   French novel the two catalogues share is listed twice. The manga search also drops AniList's
   light-novel entries (`format_not_in: [NOVEL]`), which otherwise crowd a title search with
   prose editions of the same franchise. `Kind` grew past `BOOK`/`MANGA` to
-  `COMIC`, `GRAPHIC_NOVEL` and `AUDIOBOOK` (V15/#178), but only the first two have a provider
+  `COMIC`, `GRAPHIC_NOVEL` and `AUDIOBOOK` (V15/#178), then `POETRY` (V62/#818, filed by the
+  reader, never by a provider), but only the first two have a provider
   registered: a title of a new medium is entered by hand and stored, and Discover simply
   finds nothing for it until a provider or the generic search (#189/#194) lands.
 - **Catalog cache**: two levels behind `CatalogCache`, on the provider call rather than on

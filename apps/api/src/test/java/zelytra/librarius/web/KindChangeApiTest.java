@@ -51,6 +51,21 @@ class KindChangeApiTest {
                 .then().statusCode(200).body("book.kind", is("BOOK"));
     }
 
+    /** #818: poetry is a kind of its own, filed and filtered like the others. */
+    @Test
+    void aTitleIsFiledUnderPoetry() {
+        String title = "Poetry " + UUID.randomUUID();
+        String id = given().auth().oauth2(token("alice")).contentType("application/json")
+                .body("{ \"book\": { \"kind\": \"BOOK\", \"title\": \"%s\" } }".formatted(title))
+                .when().post("/api/library").then().statusCode(201).extract().path("id");
+
+        given().auth().oauth2(token("alice")).contentType("application/json").body("{ \"kind\": \"POETRY\" }")
+                .when().put("/api/library/" + id + "/kind")
+                .then().statusCode(200).body("book.kind", is("POETRY"));
+        given().auth().oauth2(token("alice")).when().get("/api/library?kind=POETRY&q=" + title)
+                .then().statusCode(200).body("items.id", hasItem(id));
+    }
+
     @Test
     void anotherReadersTitleOrAnUnknownKindIsRefused() {
         String id = given().auth().oauth2(token("alice")).contentType("application/json")

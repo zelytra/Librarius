@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
@@ -66,6 +66,37 @@ describe('ReadingCalendar', () => {
 
     expect(await screen.findByRole('link', { name: /Dune/ })).toHaveAttribute('href', '/detail/i1');
     expect(screen.getByRole('link', { name: /Hyperion/ })).toHaveAttribute('href', '/detail/i2');
+  });
+
+  /** #819: the readings narrowed to one kind, on the grid and in the list alike. */
+  test('filters the month by kind, and « Tout » brings every reading back', async () => {
+    readingsReturn([
+      reading('i1', 'Dune', '2021-03-05', '2021-03-08'),
+      { ...reading('i2', 'One Piece 1', '2021-03-20', '2021-03-21'), kind: 'MANGA' },
+    ]);
+    renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
+
+    expect(await screen.findByText('Dune')).toBeInTheDocument();
+    const filter = screen.getByRole('group', { name: 'Type' });
+    await userEvent.click(within(filter).getByRole('button', { name: 'Mangas' }));
+
+    expect(screen.queryByText('Dune')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('6 mars : 1 lecture')).not.toBeInTheDocument();
+    expect(screen.getByText('One Piece 1')).toBeInTheDocument();
+    expect(screen.getByLabelText('20 mars : 1 lecture')).toBeInTheDocument();
+
+    await userEvent.click(within(filter).getByRole('button', { name: 'Tout' }));
+    expect(screen.getByText('Dune')).toBeInTheDocument();
+  });
+
+  /** #818: poetry can be picked out of the month too. */
+  test('offers poetry among the kinds to filter by', async () => {
+    readingsReturn([{ ...reading('i3', 'Les Fleurs du mal', '2021-03-02', '2021-03-04'), kind: 'POETRY' }]);
+    renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
+
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Type' })).getByRole('button', { name: 'Poésie' }));
+
+    expect(screen.getByText('Les Fleurs du mal')).toBeInTheDocument();
   });
 
   /** #651: a reading known by its month alone is listed in the month, and placed on no day. */

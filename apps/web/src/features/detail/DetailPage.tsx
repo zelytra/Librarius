@@ -21,7 +21,6 @@ import {
   useGetApiCategories,
   useDeleteApiLibraryId,
   useGetApiLibraryId,
-  useGetApiSeries,
   useGetApiWorksIdEditions,
   usePutApiLibraryIdEdition,
   usePutApiLibraryIdOwnership,
@@ -40,7 +39,6 @@ import {
   type ProgressDto,
   type ReviewDto,
 } from '../../api/generated/librarius';
-import { seriesIdOf } from '../series/series';
 import { AuthorNames } from '../author/AuthorNames';
 import { ReportButton } from '../report/ReportButton';
 import { CatalogEditButton } from '../catalogEdit/CatalogEditButton';
@@ -700,8 +698,8 @@ function DetailContent({ id }: { id: string }) {
   const { data: cats = [] } = useGetApiCategories();
   // The series a volume belongs to, when the user has one: `BookView` carries the series
   // title but no identifier, so the link is resolved against their own series.
-  const { data: knownSeries = [] } = useGetApiSeries();
-  const seriesId = seriesIdOf(knownSeries, item?.book);
+  // The run the book is filed in, by id (#817): a title match missed runs labelled otherwise.
+  const seriesId = item?.book?.seriesId;
   // The item names its rank by code; the picker and `PUT /rank` both speak identifiers.
   const filedUnder = cats.find((c) => c.code === item?.rankCode)?.id;
   // One rank among the built-in shelves, any number of the reader's own categories (#646).
@@ -955,6 +953,24 @@ function DetailContent({ id }: { id: string }) {
     else setStatus(status);
   }
 
+  /**
+   * The chosen status tapped off (#815): the title goes back on the pile, which is where a
+   * book stands that is neither being read, read nor given up. The server clears the reading
+   * it leaves, so that reading is kept for the toast's « Annuler », as a re-read's is.
+   */
+  function clearStatus() {
+    if (!item || item.status === 'TO_READ') return;
+    const p = item.progress;
+    replacedReading.current = {
+      status: item.status as ProgressDto['status'],
+      currentPage: p?.currentPage,
+      percent: p?.percent,
+      startedAt: p?.startedAt,
+      finishedAt: p?.finishedAt,
+    };
+    setStatus('TO_READ');
+  }
+
   /** The re-read, confirmed: the reading it replaces is kept for the toast's « Annuler ». */
   function readAgain() {
     const p = item?.progress;
@@ -1088,7 +1104,7 @@ function DetailContent({ id }: { id: string }) {
             value={b.seriesTitle || t('detail.standalone')}
             label={t('detail.series')}
             grow
-            // Only a series the user has a stake in has a screen to open.
+            // A book in the library makes its run visible to its reader, so the id always opens.
             onClick={seriesId ? () => navigate(`/series/${seriesId}`) : undefined}
             last={b.originalYear == null}
           />
@@ -1108,6 +1124,7 @@ function DetailContent({ id }: { id: string }) {
             status={item.status as ReadingStatus}
             ownership={(item.ownership ?? 'OWNED') as Ownership}
             onStatus={pickStatus}
+            onClearStatus={clearStatus}
             onOwnership={(ownership) => mutateOwnership({ id, data: { ownership } })}
             format={(item.format ?? null) as BookFormat | null}
             onFormat={(format) => mutateFormat({ id, data: { format: format ?? undefined } })}

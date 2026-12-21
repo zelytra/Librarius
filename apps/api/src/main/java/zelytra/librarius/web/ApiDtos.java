@@ -83,7 +83,7 @@ public final class ApiDtos {
     public record PreferencesDto(
             @Pattern(regexp = "[a-z]{1,16}") String theme,
             @Size(min = 1, max = 4) List<@NotNull @Pattern(regexp = "/[a-z/-]{0,40}") String> bottomBar,
-            @Pattern(regexp = "auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK") String libraryKind,
+            @Pattern(regexp = "auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK|POETRY") String libraryKind,
             @Pattern(regexp = "handwritten|classic|notebook") String sheetTheme) {
         public static PreferencesDto of(zelytra.librarius.domain.UserPreferences p) {
             return new PreferencesDto(p.theme(), p.bottomBar(), p.libraryKind(), p.sheetTheme());
@@ -278,6 +278,7 @@ public final class ApiDtos {
             String title,
             String authors,
             String seriesTitle,
+            UUID seriesId,
             Integer volumeNumber,
             String coverUrl,
             Integer pageCount,
@@ -302,13 +303,15 @@ public final class ApiDtos {
          * {@code pageCount} is the length every figure uses: the real count, else the estimate
          * of #414, which {@code pageCountEstimated} flags so a screen can print it with "≈".
          * {@code listPrice} is the publisher's price of a new copy (#421), when known.
+         * {@code seriesId} is the run the work is filed in (#817), null for a standalone title:
+         * the book screen opens it by id rather than by matching {@code seriesTitle}.
          */
         public static BookView of(Edition e) {
             Work w = e.work;
             // genresText, not the normalised genres: reading the association here would
             // cost one query per item of a page of the collection.
             return new BookView(e.id, w.id, w.kind.name(), w.title, w.authorsText, w.seriesTitle,
-                    w.volumeNumber, e.coverUrl, e.effectivePageCount(), e.publisher, e.language,
+                    w.series != null ? w.series.id : null, w.volumeNumber, e.coverUrl, e.effectivePageCount(), e.publisher, e.language,
                     e.isbn13, w.originalYear, w.synopsis, w.genresText, e.pageCountEstimated(),
                     e.listPrice, e.listPriceCurrency, e.releaseDate,
                     w.authors.stream().map(a -> new AuthorRef(a.id, a.name)).toList());
@@ -833,7 +836,8 @@ public final class ApiDtos {
      *
      * @param index         the result's position in the query
      * @param match         {@code EDITION} for the same ISBN, {@code VOLUME} for the same volume
-     *                      of the same series in another printing
+     *                      of the same series in another printing, {@code TITLE} for the same
+     *                      title of the same kind, folded, in another printing or none (#816)
      */
     public record LibraryMatchDto(int index, UUID libraryItemId, String status, String ownership,
             String match) {

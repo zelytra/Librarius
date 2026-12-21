@@ -122,7 +122,7 @@ function AddSheet({ onAdd, onClose, book, held }: {
         {held && (
           <p className={styles.warning} role="note">
             <Icon name="info" size={18} color="var(--warning-ink)" />
-            {t('add.warning', { status: heldStatus(held, t) })}
+            {t(held.match === 'TITLE' ? 'add.warningTitle' : 'add.warning', { status: heldStatus(held, t) })}
           </p>
         )}
         <div className={styles.choices}>

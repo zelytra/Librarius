@@ -204,6 +204,7 @@ export interface BookView {
   title?: string;
   authors?: string;
   seriesTitle?: string;
+  seriesId?: Uuid;
   volumeNumber?: number;
   coverUrl?: string;
   pageCount?: number;
@@ -268,6 +269,7 @@ export const Kind = {
   COMIC: 'COMIC',
   GRAPHIC_NOVEL: 'GRAPHIC_NOVEL',
   AUDIOBOOK: 'AUDIOBOOK',
+  POETRY: 'POETRY',
 } as const;
 
 export interface BulkUpdateDto {
@@ -948,7 +950,7 @@ export interface PreferencesDto {
      * @items.pattern /[a-z/-]{0,40}
      */
   bottomBar?: string[];
-  /** @pattern auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK */
+  /** @pattern auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK|POETRY */
   libraryKind?: string;
   /** @pattern handwritten|classic|notebook */
   sheetTheme?: string;
