@@ -222,3 +222,47 @@ describe('the blank reading list (#661)', () => {
     expect(stars?.textContent).toBe('☆☆☆☆☆');
   });
 });
+
+/**
+ * #822: printing hides the measuring sheet (`display: none`), and the faces the print loads
+ * measure it again. Read then, the sheet has no box: the rows it had counted must stand, or the
+ * list falls back to the worst-case count and runs onto a second page.
+ */
+describe('the blank reading list in print (#822)', () => {
+  test('keeps the rows measured on screen when printing hides the measuring sheet', async () => {
+    let laidOut = true;
+    const box = (height: number, top = 0) =>
+      ({ top, bottom: top + height, height, width: 100, left: 0, right: 100, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (!laidOut) return box(0);
+      if (this.tagName === 'ARTICLE') return box(1000);
+      if (this.tagName === 'TBODY') return box(800, 100);
+      if (this.tagName === 'TR') return box(100);
+      return box(0);
+    });
+    const realStyle = window.getComputedStyle;
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation((element: Element) =>
+      element.tagName === 'ARTICLE'
+        ? ({ paddingBottom: '0px', borderBottomWidth: '0px' } as CSSStyleDeclaration)
+        : realStyle(element));
+    const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      renderList('/sheet/list?blank');
+      const table = await screen.findByRole('table', { name: 'Liste de lecture' });
+      // 899 px of room under the column titles, 100 px a row.
+      await vi.waitFor(() => expect(within(table).getAllByRole('row').slice(1)).toHaveLength(8));
+
+      laidOut = false;
+      fonts.dispatchEvent(new Event('loadingdone'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(within(table).getAllByRole('row').slice(1)).toHaveLength(8);
+      expect(screen.getAllByRole('article')).toHaveLength(1);
+    } finally {
+      rect.mockRestore();
+      style.mockRestore();
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+});

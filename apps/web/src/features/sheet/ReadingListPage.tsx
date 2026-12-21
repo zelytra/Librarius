@@ -147,6 +147,10 @@ function useFit(probe: React.RefObject<HTMLDivElement | null>, key: string): Fit
       const rows = [...body.rows];
       const blank = rows.pop() as HTMLTableRowElement;
       const box = sheet.getBoundingClientRect();
+      // Printing hides the measuring sheet, and the faces the print loads ask for a measure
+      // (#822): a sheet with no box measures nothing, so the rows counted on screen stand —
+      // dropping them for the worst-case count ran the list onto a second page.
+      if (box.height === 0) return;
       const style = getComputedStyle(sheet);
       const bottom = box.bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
       // A pixel of slack: rounding must never push a last row past the margin.
