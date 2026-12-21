@@ -11,8 +11,10 @@
 }
 
 .reveal {
-  /* A text action still needs a finger-sized target. */
-  min-height: 36px;
+  /* A text action still needs a finger-sized target (#813), grown into the space around it
+     so the screen does not move. */
+  min-height: 44px;
+  margin-block: -4px;
   align-self: flex-start;
   background: none;
   border: none;

@@ -72,8 +72,10 @@
 }
 
 .advancedToggle {
-  /* A text action still needs a finger-sized target. */
-  min-height: 36px;
+  /* A text action still needs a finger-sized target (#813), grown into the gap around it
+     so the form does not move. */
+  min-height: 44px;
+  margin-block: -4px;
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
@@ -131,9 +133,9 @@
    finger-sized targets. */
 .clear,
 .submit {
-  width: 36px;
-  height: 36px;
-  margin: -6px -8px -6px 0;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

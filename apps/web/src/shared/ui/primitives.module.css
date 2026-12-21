@@ -164,7 +164,16 @@
 }
 
 .chipClickable {
+  position: relative;
   cursor: pointer;
+}
+
+/* The finger gets 44 px even where the pill is drawn smaller (#813): a transparent layer,
+   centred, as tall as the touch target and never shorter than the control itself. */
+.chipClickable::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
 }
 
 .chipSelected {

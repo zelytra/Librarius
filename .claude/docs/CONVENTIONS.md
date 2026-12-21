@@ -66,7 +66,9 @@ Every change to a screen meets these before it is called done:
   hand-built sheet opened from such a row needs the same.
 - **Accessibility (WCAG 2.1 AA)**: every control has an accessible name; state is exposed
   (`aria-pressed`, `aria-checked`, `aria-expanded`); everything works with the keyboard, with
-  a visible focus; text contrast ≥ 4.5:1; touch targets ≥ 44 × 44 px; motion respects
+  a visible focus; text contrast ≥ 4.5:1; touch targets ≥ 44 × 44 px (a pill drawn smaller,
+  like `Chip`, keeps its size and reaches 44 px through a transparent `::after` — #813, see
+  `shared/ui/touchTargets.test.ts`); motion respects
   `prefers-reduced-motion`.
 - **Feedback for every action**: a loading state for anything over ~300 ms, an empty state
   that says what to do, an error state that says what happened and offers a retry, and a

@@ -105,7 +105,12 @@ look at » and « done » (admin triage and services, the stats tiles, the error
 the status tokens `--danger` / `--warning` / `--success`, each with a `-soft` background and an
 `-ink` (#522): vivid, and held to AA in every palette by `shared/styles/statusColors.test.ts`.
 Touch targets are 44 px —
-a small visual control (the cross on a cover) widens its hit area with an `::after`.
+a small visual control (the cross on a cover, a `Chip`, a status chip) widens its hit area with
+a transparent `::after` (`inset: min(0px, calc(50% - 22px)) 0`) and keeps its drawn size (#813).
+A row that scrolls sideways clips that layer, so it leaves 5 px above and below its chips and
+takes them back with a negative margin; chips that wrap keep 9 px between lines. Text and icon
+actions with no drawn box simply get `min-height: 44px`. `shared/ui/touchTargets.test.ts`
+locks each of them.
 Keyboard and reading order were checked by hand in Chromium; no real screen reader has been
 run yet (NVDA / VoiceOver remain to do).
 

@@ -34,6 +34,10 @@
   overflow-x: auto;
   margin: 0 var(--screen-bleed-x) 16px;
   padding: 2px var(--screen-pad-x) 6px;
+  /* Room for the chips' 44 px hit area, which the scrolling row would clip (#813), taken
+     back by the margin so the screen does not move. */
+  padding-block: 5px 6px;
+  margin-block: -3px 16px;
 }
 
 /* Not a filter: the way to the screen where the shelves themselves are edited. Set apart
@@ -53,7 +57,15 @@
   padding: 0 2px 0 10px;
   margin-left: 2px;
   border-left: 1px solid var(--line);
+  position: relative;
   white-space: nowrap;
+}
+
+/* Hit area to 44 px without growing the row (#813), like the chips beside it. */
+.manageShelves::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
 }
 
 .countRow {
@@ -98,6 +110,10 @@
   margin: 0 var(--screen-bleed-x) 18px;
   padding: 0 var(--screen-pad-x) 2px;
   overflow-x: auto;
+  /* Room for the chips' 44 px hit area, which the scrolling row would clip (#813), taken
+     back by the margin so the screen does not move. */
+  padding-block: 5px;
+  margin-block: -5px 15px;
 }
 
 .sortLabel {

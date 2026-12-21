@@ -49,7 +49,8 @@
 .chipRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  /* 9 px between lines: two 44 px hit areas around 35 px chips meet without overlapping (#813). */
+  gap: 9px 8px;
 }
 
 .control[aria-invalid='true'] {

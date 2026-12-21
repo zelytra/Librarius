@@ -6,6 +6,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  /* Room for the chips' 44 px hit area, which the scrolling row would clip (#813), taken
+     back by the margin so the screen does not move. */
+  padding-block: 5px;
+  margin-block: -5px;
 }
 
 /* Each view keeps its width and the row scrolls (#563), rather than squeezing the names. */
@@ -27,6 +31,15 @@
   font-weight: 600;
   color: var(--accent-deep);
   cursor: pointer;
+  position: relative;
+}
+
+/* The finger gets 44 px even where the pill is drawn smaller (#813): a transparent layer,
+   centred, as tall as the touch target and never shorter than the control itself. */
+.action::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
 }
 
 .form {
