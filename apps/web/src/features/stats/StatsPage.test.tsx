@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
@@ -220,7 +220,9 @@ describe('StatsPage', () => {
 
     // Split by kind from the start (#396), no click needed.
     expect(screen.getByText('Livres : 2 · Mangas : 3')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Tout' }));
+    // The chart's own « Tout », beside « Par type » — the calendar has a kind filter too (#819).
+    const views = screen.getByRole('button', { name: 'Par type' }).parentElement!;
+    await userEvent.click(within(views).getByRole('button', { name: 'Tout' }));
     expect(screen.queryByText('Livres : 2 · Mangas : 3')).not.toBeInTheDocument();
   });
 
