@@ -89,6 +89,16 @@ describe('ReadingCalendar', () => {
     expect(screen.getByText('Dune')).toBeInTheDocument();
   });
 
+  /** #818: poetry can be picked out of the month too. */
+  test('offers poetry among the kinds to filter by', async () => {
+    readingsReturn([{ ...reading('i3', 'Les Fleurs du mal', '2021-03-02', '2021-03-04'), kind: 'POETRY' }]);
+    renderWithProviders(<ReadingCalendar initialMonth="2021-03" />);
+
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Type' })).getByRole('button', { name: 'Poésie' }));
+
+    expect(screen.getByText('Les Fleurs du mal')).toBeInTheDocument();
+  });
+
   /** #651: a reading known by its month alone is listed in the month, and placed on no day. */
   test('lists a reading known by its month without placing it on a day', async () => {
     readingsReturn([

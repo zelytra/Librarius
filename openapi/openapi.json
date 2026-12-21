@@ -6913,7 +6913,7 @@
       },
       "Kind" : {
         "type" : "string",
-        "enum" : [ "BOOK", "MANGA", "COMIC", "GRAPHIC_NOVEL", "AUDIOBOOK" ]
+        "enum" : [ "BOOK", "MANGA", "COMIC", "GRAPHIC_NOVEL", "AUDIOBOOK", "POETRY" ]
       },
       "KindDto" : {
         "type" : "object",
@@ -7673,7 +7673,7 @@
           },
           "libraryKind" : {
             "type" : "string",
-            "pattern" : "auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK"
+            "pattern" : "auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK|POETRY"
           },
           "sheetTheme" : {
             "type" : "string",

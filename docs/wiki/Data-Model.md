@@ -10,7 +10,7 @@ the same novel point at the same catalog row; each still has their own, private 
 | Entity | What it is |
 |---|---|
 | `series` | An ordered grouping of works — "One Piece", a novel trilogy. `total_volumes` is the count published so far: filled and refreshed off the request path by `SeriesVolumeRefresher` (#429, #602), asked again weekly (`volumes_checked_at`), raised when it grew, never lowered. One series per kind and folded title: the lookup folds accents, case and punctuation (#642, « Toilet Bound » = « Toilet-Bound »), and V58 (#767) merged the spellings founded before it into the oldest — volumes, follows, reviews, views, releases, reports and edits moved, the gaps of the one kept filled from the others. Two titles of one run (« Berserk » / « Berserk Edition Prestige ») are merged through a reviewed `duplicateOf` proposal (#782), the same moves for one pair |
-| `work` | The intellectual content: a novel, or *one volume* of a manga |
+| `work` | The intellectual content: a novel, or *one volume* of a manga. Its `kind` is `BOOK`, `MANGA`, `COMIC`, `GRAPHIC_NOVEL`, `AUDIOBOOK` or `POETRY` (V62, #818: a poetry collection, estimated at 128 pages; no provider files a title there, a reader moves it with `PUT /api/library/{id}/kind`) |
 | `edition` | One materialisation of a work: a specific publisher, ISBN, language, format |
 | `genre` | A normalised genre, decoupled from whatever free-text wording a provider used |
 | `edition_sale_link` | Where an edition can be bought (V50, #619): one `url` per `store` (`contribution.SaleStore`, a closed list recognised by host), written only by applying a reviewed `catalog_edit`; cascades away with the edition |

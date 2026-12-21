@@ -50,7 +50,7 @@ import { STATS_QUERIES } from '../../shared/statsQueries';
  * the same top-to-bottom. Growing the taxonomy again only means adding a value here and to
  * the two label maps below; nothing else in this screen names a kind.
  */
-const ALL_KINDS: Kind[] = [Kind.BOOK, Kind.MANGA, Kind.COMIC, Kind.GRAPHIC_NOVEL, Kind.AUDIOBOOK];
+const ALL_KINDS: Kind[] = [Kind.BOOK, Kind.MANGA, Kind.COMIC, Kind.GRAPHIC_NOVEL, Kind.AUDIOBOOK, Kind.POETRY];
 
 /** The shelves the kind switch always offers, owned or not (#383). */
 const ALWAYS_OFFERED: Kind[] = [Kind.BOOK, Kind.MANGA, Kind.COMIC];
@@ -62,6 +62,7 @@ const KIND_LABEL_KEY: Record<Kind, string> = {
   COMIC: 'collection.kinds.comic',
   GRAPHIC_NOVEL: 'collection.kinds.graphicNovel',
   AUDIOBOOK: 'collection.kinds.audiobook',
+  POETRY: 'collection.kinds.poetry',
 };
 
 /** i18n key of the short cover tag for each kind. */
@@ -71,6 +72,7 @@ const KIND_TAG_KEY: Record<Kind, string> = {
   COMIC: 'collection.tag.comic',
   GRAPHIC_NOVEL: 'collection.tag.graphicNovel',
   AUDIOBOOK: 'collection.tag.audiobook',
+  POETRY: 'collection.tag.poetry',
 };
 
 /** Narrows a free-form kind coming from the API to a known one, `BOOK` when it is not. */

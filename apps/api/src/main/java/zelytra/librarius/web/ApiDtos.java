@@ -83,7 +83,7 @@ public final class ApiDtos {
     public record PreferencesDto(
             @Pattern(regexp = "[a-z]{1,16}") String theme,
             @Size(min = 1, max = 4) List<@NotNull @Pattern(regexp = "/[a-z/-]{0,40}") String> bottomBar,
-            @Pattern(regexp = "auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK") String libraryKind,
+            @Pattern(regexp = "auto|BOOK|MANGA|COMIC|GRAPHIC_NOVEL|AUDIOBOOK|POETRY") String libraryKind,
             @Pattern(regexp = "handwritten|classic|notebook") String sheetTheme) {
         public static PreferencesDto of(zelytra.librarius.domain.UserPreferences p) {
             return new PreferencesDto(p.theme(), p.bottomBar(), p.libraryKind(), p.sheetTheme());

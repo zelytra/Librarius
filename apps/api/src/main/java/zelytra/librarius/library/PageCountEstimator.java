@@ -30,8 +30,8 @@ public class PageCountEstimator {
      * Typical length of a title of that kind, in pages.
      *
      * <p>Rounded medians of what the catalogs report: a trade novel around 320 pages, a
-     * tankōbon 192, a franco-belgian album 56, a graphic novel 160. An audiobook is counted
-     * like the book it reads.
+     * tankōbon 192, a franco-belgian album 56, a graphic novel 160, a poetry collection 128
+     * (#818). An audiobook is counted like the book it reads.
      */
     public static int defaultFor(Kind kind) {
         if (kind == null) {
@@ -41,6 +41,7 @@ public class PageCountEstimator {
             case MANGA -> 192;
             case COMIC -> 56;
             case GRAPHIC_NOVEL -> 160;
+            case POETRY -> 128;
             case BOOK, AUDIOBOOK -> 320;
         };
     }
@@ -64,6 +65,7 @@ public class PageCountEstimator {
                                               when 'MANGA' then 192
                                               when 'COMIC' then 56
                                               when 'GRAPHIC_NOVEL' then 160
+                                              when 'POETRY' then 128
                                               else 320
                                           end
                 from work w

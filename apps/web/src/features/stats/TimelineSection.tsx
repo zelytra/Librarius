@@ -63,6 +63,7 @@ const KIND_FILL: Record<KindGroup, string> = {
   BOOK: styles.fillBook,
   MANGA: styles.fillManga,
   COMIC: styles.fillComic,
+  POETRY: styles.fillPoetry,
   OTHER: styles.fillOther,
 };
 
@@ -160,6 +161,7 @@ const KIND_STROKE: Record<KindGroup, string> = {
   BOOK: styles.curveBook,
   MANGA: styles.curveManga,
   COMIC: styles.curveComic,
+  POETRY: styles.curvePoetry,
   OTHER: styles.curveOther,
 };
 

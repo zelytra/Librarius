@@ -167,6 +167,7 @@
 .fillBook { background: var(--accent); }
 .fillManga { background: var(--rose); }
 .fillComic { background: var(--violet, #9b8fbf); }
+.fillPoetry { background: var(--gold); }
 .fillOther { background: var(--faint); }
 
 .tooltip {
@@ -348,6 +349,7 @@
 .curveBook { stroke: var(--accent-deep); }
 .curveManga { stroke: var(--rose); }
 .curveComic { stroke: var(--violet, #9b8fbf); }
+.curvePoetry { stroke: var(--gold); }
 .curveOther { stroke: var(--muted); }
 
 .printList {

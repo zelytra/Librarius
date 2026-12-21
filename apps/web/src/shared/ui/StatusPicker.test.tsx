@@ -27,6 +27,16 @@ function Picker({ adding, initial = 'READ' }: { adding?: boolean; initial?: Read
 const reading = () => within(screen.getByRole('radiogroup', { name: 'Lecture' }));
 
 describe('StatusPicker', () => {
+  /** #818: poetry is offered as a kind of its own. */
+  test('offers « Poésie » among the kinds a title is filed under', async () => {
+    const kinds: string[] = [];
+    render(<StatusPicker status="TO_READ" ownership="OWNED" onStatus={() => {}} onOwnership={() => {}} kind="BOOK" onKind={(k) => kinds.push(k)} />);
+
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name: 'Poésie' }));
+
+    expect(kinds).toEqual(['POETRY']);
+  });
+
   /** #779: a wish has no reading status; the add sheet showed « Pile à lire » chosen beside it. */
   test('leaves the reading status out of an add once « Liste d’envies » is chosen', async () => {
     render(<Picker adding />);

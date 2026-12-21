@@ -38,12 +38,13 @@ export const FORMATS: { id: BookFormat; icon: string }[] = [
 ];
 
 /** The kind a reader files a title under (#454). */
-export type BookKind = 'BOOK' | 'COMIC' | 'MANGA';
+export type BookKind = 'BOOK' | 'COMIC' | 'MANGA' | 'POETRY';
 
 export const KINDS: { id: BookKind; icon: string }[] = [
   { id: 'BOOK', icon: 'menu_book' },
   { id: 'COMIC', icon: 'collections_bookmark' },
   { id: 'MANGA', icon: 'auto_stories' },
+  { id: 'POETRY', icon: 'edit' },
 ];
 
 export const kindLabelKey = (kind: string | undefined) => `statuses.kind.${kind}`;

@@ -104,7 +104,16 @@ describe('monthlySeries by kind', () => {
       [{ period: '2026-03', books: 5, pages: 900, byKind: { BOOK: 2, MANGA: 2, AUDIOBOOK: 1 } }],
       2026,
     );
-    expect(series[2].byKind).toEqual({ BOOK: 2, MANGA: 2, COMIC: 0, OTHER: 1 });
+    expect(series[2].byKind).toEqual({ BOOK: 2, MANGA: 2, COMIC: 0, POETRY: 0, OTHER: 1 });
   });
 });
 
+
+/** #818: poetry gets its own colour on the chart rather than folding into « Autres ». */
+describe('kindGroupOf', () => {
+  test('keeps poetry apart, and folds the rarer kinds into « other »', async () => {
+    const { kindGroupOf } = await import('./timeline');
+    expect(kindGroupOf('POETRY')).toBe('POETRY');
+    expect(kindGroupOf('AUDIOBOOK')).toBe('OTHER');
+  });
+});

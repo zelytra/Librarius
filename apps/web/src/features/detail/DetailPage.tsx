@@ -962,7 +962,7 @@ function DetailContent({ id }: { id: string }) {
     if (!item || item.status === 'TO_READ') return;
     const p = item.progress;
     replacedReading.current = {
-      status: item.status,
+      status: item.status as ProgressDto['status'],
       currentPage: p?.currentPage,
       percent: p?.percent,
       startedAt: p?.startedAt,
