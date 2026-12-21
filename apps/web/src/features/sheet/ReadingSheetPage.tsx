@@ -22,6 +22,8 @@ import {
   pageRule,
   paperOf,
   paperSide,
+  isBackPage,
+  printedPages,
   printMargin,
   readCustomPaper,
   readSheetTheme,
@@ -120,6 +122,8 @@ export interface SheetOptions {
   /** The ISO layout the sheet is drawn with. */
   layout: SheetLayout;
   rings: boolean;
+  /** Printed double-sided (#829): the back pages are punched on the right. */
+  duplex: boolean;
   withCover: boolean;
 }
 
@@ -136,14 +140,18 @@ export function ReadingSheet({
   rankLabel,
   options,
   theme,
+  page = 1,
 }: {
   item?: LibraryItemDto;
   rankLabel?: string;
   options: SheetOptions;
   theme: SheetTheme;
+  /** Its page in the print, from 1: an even one is a back page when double-sided (#829). */
+  page?: number;
 }) {
   const { t } = useTranslation();
-  const { format, paper, layout, rings, withCover } = options;
+  const { format, paper, layout, rings, duplex, withCover } = options;
+  const back = duplex && isBackPage(page);
   const b = item?.book ?? {};
   const started = formatDate(item?.progress?.startedAt);
   const finished = formatDate(item?.progress?.finishedAt);
@@ -180,10 +188,11 @@ export function ReadingSheet({
       aria-label={t('sheet.title')}
       data-format={format}
       data-rings={rings}
+      data-side={back ? 'back' : 'front'}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(layout, rings),
+          '--print-margin': printMargin(layout, rings, back),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
           aspectRatio: `${paper.width} / ${paper.height}`,
@@ -331,6 +340,8 @@ export function SheetPrintLayout({
   const layout = sheetLayout(format, custom);
   // A ring binder needs a wider inner margin, or the holes go through the text (#432).
   const [rings, setRings] = useState(false);
+  // Off by default (#829): printed one-sided, every page is punched on the left.
+  const [duplex, setDuplex] = useState(false);
   // Picked in Settings (#550), read once: the print screen is not where it is changed.
   const [theme] = useState(readSheetTheme);
 
@@ -362,6 +373,12 @@ export function SheetPrintLayout({
           <input type="checkbox" checked={rings} onChange={(e) => setRings(e.target.checked)} />
           {t('sheet.rings')}
         </label>
+        {rings && (
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={duplex} onChange={(e) => setDuplex(e.target.checked)} />
+            {t('sheet.duplex')}
+          </label>
+        )}
         {coverToggle && (
           <label className={styles.toggle}>
             <input type="checkbox" checked={withCover} onChange={(e) => setWithCover(e.target.checked)} />
@@ -379,7 +396,7 @@ export function SheetPrintLayout({
       {/* The paper size can only be told to the printer through @page, which no class can
           scope: the rule follows the format picked. */}
       <style>{pageRule(paper)}</style>
-      <div className={styles.stack}>{children({ format, paper, layout, rings, withCover }, theme)}</div>
+      <div className={styles.stack}>{children({ format, paper, layout, rings, duplex, withCover }, theme)}</div>
     </div>
   );
 }
@@ -395,7 +412,18 @@ function ReadingSheetContent({ id }: { id: string }) {
   if (isError || !item) return <ErrorState message={t('detail.error')} onRetry={() => void refetch()} />;
   return (
     <SheetPrintLayout>
-      {(options, theme) => <ReadingSheet item={item} rankLabel={rankOf(categories, item)} options={options} theme={theme} />}
+      {(options, theme) =>
+        printedPages([item], options.duplex).map((sheet, index) => (
+          <ReadingSheet
+            key={index}
+            page={index + 1}
+            item={sheet}
+            rankLabel={rankOf(categories, sheet)}
+            options={options}
+            theme={theme}
+          />
+        ))
+      }
     </SheetPrintLayout>
   );
 }
@@ -414,7 +442,13 @@ export function ReadingSheetPage() {
 /** A sheet with nothing on it, printed from Settings to fill in by hand (#550). */
 export function BlankSheetPage() {
   return (
-    <SheetPrintLayout>{(options, theme) => <ReadingSheet options={options} theme={theme} />}</SheetPrintLayout>
+    <SheetPrintLayout>
+      {(options, theme) =>
+        printedPages([null], options.duplex).map((_, index) => (
+          <ReadingSheet key={index} page={index + 1} options={options} theme={theme} />
+        ))
+      }
+    </SheetPrintLayout>
   );
 }
 
@@ -451,9 +485,10 @@ function ReadingSheetsContent() {
   return (
     <SheetPrintLayout>
       {(options, theme) =>
-        items.map((item) => (
+        printedPages(items, options.duplex).map((item, index) => (
           <ReadingSheet
-            key={item.id}
+            key={`${item.id}-${index}`}
+            page={index + 1}
             item={item}
             rankLabel={rankOf(categories, item)}
             options={options}

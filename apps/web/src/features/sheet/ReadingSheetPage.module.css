@@ -385,6 +385,17 @@
   left: 4mm;
 }
 
+/* A back page (#829): printed double-sided, its holes are on the right. */
+.rings[data-side='back']::before {
+  left: auto;
+  right: 6mm;
+}
+
+.A6.rings[data-side='back']::before {
+  left: auto;
+  right: 4mm;
+}
+
 /* ── The medium (#673) ──────────────────────────────────────────────────────
    Three icons alone, large enough to read on paper: the one held ringed in ink, the others in
    the sheet's softer ink. Outlines only, no filled area. */

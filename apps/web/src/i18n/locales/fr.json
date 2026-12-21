@@ -1091,6 +1091,7 @@
       "range": "Entre {{min}} et {{max}} mm"
     },
     "rings": "Classeur à anneaux (marge pour les trous)",
+    "duplex": "Recto verso (trous à droite au verso)",
     "coverFrame": "Emplacement de la couverture",
     "blankTitle": "Titre",
     "blankAuthor": "Auteur",

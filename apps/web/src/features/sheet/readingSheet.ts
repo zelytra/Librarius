@@ -63,11 +63,25 @@ export function pageRule(paper: PaperSize): string {
 /**
  * The white space the printed sheet keeps around its text. For a ring binder (#432) the inner
  * margin widens so the punched holes — 8 mm from the edge on the usual punches, 5 to 6 mm
- * across — fall outside the text.
+ * across — fall outside the text. A back page (#829), printed double-sided, has its holes on
+ * the right.
  */
-export function printMargin(layout: SheetLayout, rings = false): string {
+export function printMargin(layout: SheetLayout, rings = false, back = false): string {
   const { margin, rings: inner } = PAGE[layout];
-  return `${margin}mm ${margin}mm ${margin}mm ${rings ? inner : margin}mm`;
+  const [right, left] = rings ? (back ? [inner, margin] : [margin, inner]) : [margin, margin];
+  return `${margin}mm ${right}mm ${margin}mm ${left}mm`;
+}
+
+/** Whether a page lands on the back of its sheet when printed double-sided (#829): the even ones. */
+export const isBackPage = (page: number) => page % 2 === 0;
+
+/**
+ * The pages a print is made of (#829). Printed double-sided, a single page gets its back: the
+ * same page again, punched on the other side. Copies are the printer's — the one page repeated —
+ * so without that back every copy's verso would be a front.
+ */
+export function printedPages<T>(pages: T[], duplex: boolean): T[] {
+  return duplex && pages.length === 1 ? [pages[0], pages[0]] : pages;
 }
 
 /** The sides a custom paper may take, in millimetres: a business card to an A3 sheet. */

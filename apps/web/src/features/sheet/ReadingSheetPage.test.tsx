@@ -39,6 +39,19 @@ describe('ReadingSheetPage (#412)', () => {
     localStorage.removeItem(CUSTOM_PAPER_STORAGE_KEY);
   });
 
+  /** #829: a title's one sheet, printed double-sided, gets its back page too. */
+  test("prints a title's sheet on both sides of the paper when double-sided", async () => {
+    libraryItemReturns(FINISHED);
+    renderSheet();
+
+    await screen.findByRole('article', { name: 'Fiche de lecture' });
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    const sheets = screen.getAllByRole('article', { name: 'Fiche de lecture' });
+    expect(sheets.map((sheet) => sheet.dataset.side)).toEqual(['front', 'back']);
+    expect(within(sheets[1]).getByRole('heading', { name: 'Le Nom du vent' })).toBeInTheDocument();
+  });
+
   /** #548: the sheet is drawn at its paper's exact size, which fills the printed page. */
   test.each([
     ['A4', '210mm', '297mm'],
@@ -289,6 +302,24 @@ describe('ReadingSheetPage (#412)', () => {
 });
 
 describe('BlankSheetPage (#550)', () => {
+  /**
+   * #829: one page printed double-sided — copies are the printer's, the same page repeated —
+   * so the back is a second page, its holes on the right: each copy makes a whole sheet.
+   */
+  test('adds the back of a one-page sheet, punched on the right, when printed double-sided', async () => {
+    renderWithProviders(<BlankSheetPage />);
+    const sheets = () => screen.getAllByRole('article', { name: 'Fiche de lecture' });
+    expect(sheets()).toHaveLength(1);
+
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    expect(sheets()).toHaveLength(1);
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    expect(sheets().map((sheet) => sheet.style.getPropertyValue('--print-margin'))).toEqual([
+      '12mm 12mm 12mm 22mm',
+      '12mm 22mm 12mm 12mm',
+    ]);
+  });
+
   /** #673: on the blank sheet the three media are there to tick by hand, none ticked. */
   test('offers the three media to tick by hand', () => {
     renderWithProviders(<BlankSheetPage />);
@@ -348,6 +379,28 @@ describe('ReadingSheetsPage (#551)', () => {
     expect(await screen.findByRole('heading', { name: 'Premier' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Tome deux' })).toBeInTheDocument();
     expect(screen.getAllByRole('article', { name: 'Fiche de lecture' })).toHaveLength(4);
+  });
+
+  /** #829: printed double-sided in a ring binder, the back pages keep their holes clear on the right — one-sided, every page is punched on the left. */
+  test('alternates the binder margin from front to back page when printed double-sided', async () => {
+    const titles: Record<string, string> = { a: 'Premier', b: 'Second', c: 'Troisième' };
+    server.use(
+      http.get('*/api/library/:id', ({ params }) =>
+        HttpResponse.json(libraryItem({ id: String(params.id), book: { kind: 'BOOK', title: titles[String(params.id)] } }))),
+    );
+    renderWithProviders(<ReadingSheetsPage />, { route: '/sheets?items=a,b,c', path: '/sheets' });
+
+    await screen.findByRole('heading', { name: 'Troisième' });
+    const margins = () =>
+      screen
+        .getAllByRole('article', { name: 'Fiche de lecture' })
+        .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
+    expect(screen.queryByLabelText('Recto verso (trous à droite au verso)')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    // Printed one-sided, every sheet is punched on the left.
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 12mm 12mm 22mm', '12mm 12mm 12mm 22mm']);
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm', '12mm 12mm 12mm 22mm']);
   });
 
   /** #751: a volume read from a copy the reader does not have is in their library, and has a sheet. */

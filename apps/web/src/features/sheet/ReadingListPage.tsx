@@ -14,7 +14,7 @@ import { YearStepper } from '../../shared/ui/YearStepper';
 import { offeredYears } from '../stats/timeline';
 import { BLANK_LIST_ROWS, LIST_ROWS_PER_PAGE, fitRows, listPages } from './readingListPages';
 import { SheetPrintLayout, Stars, type SheetOptions } from './ReadingSheetPage';
-import { printMargin, sheetSize, type SheetTheme } from './readingSheet';
+import { isBackPage, printMargin, printedPages, sheetSize, type SheetTheme } from './readingSheet';
 import styles from './ReadingSheetPage.module.css';
 import i18n from 'i18next';
 import fr from './readingList.fr.json';
@@ -56,7 +56,8 @@ function ListSheet({
   theme: SheetTheme;
 }) {
   const { t } = useTranslation();
-  const { format, paper, layout, rings } = options;
+  const { format, paper, layout, rings, duplex } = options;
+  const back = duplex && isBackPage(page);
   const size = sheetSize(paper);
   return (
     <article
@@ -64,10 +65,11 @@ function ListSheet({
       aria-label={caption}
       data-format={format}
       data-rings={rings}
+      data-side={back ? 'back' : 'front'}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(layout, rings),
+          '--print-margin': printMargin(layout, rings, back),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
           aspectRatio: `${paper.width} / ${paper.height}`,
@@ -245,7 +247,7 @@ export function ReadingList({
         } as CSSProperties
       }
     >
-      {sheets.map((sheet, index) => (
+      {printedPages(sheets, options.duplex).map((sheet, index) => (
         // The slot takes the scaled sheet's room: a transform draws smaller, it lays out nothing.
         <div key={index} className={styles.listSlot}>
           <ListSheet rows={sheet.rows} blankRows={sheet.blank} caption={caption}

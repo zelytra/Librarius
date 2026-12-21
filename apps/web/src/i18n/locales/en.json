@@ -1091,6 +1091,7 @@
       "range": "Between {{min}} and {{max}} mm"
     },
     "rings": "Ring binder (margin for the holes)",
+    "duplex": "Double-sided (holes on the right of the back)",
     "coverFrame": "Space for the cover",
     "blankTitle": "Title",
     "blankAuthor": "Author",

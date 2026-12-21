@@ -73,6 +73,28 @@ describe('ReadingListPage (#661)', () => {
     expect(within(sheet).queryByRole('heading')).not.toBeInTheDocument();
   });
 
+  /** #829: printed double-sided in a ring binder, a back sheet keeps its holes clear on the right. */
+  test('alternates the binder margin from front to back sheet when printed double-sided', async () => {
+    readingsReturn(
+      Array.from({ length: LIST_ROWS_PER_PAGE.A4 + 1 }, (_, i) => ({
+        itemId: `r${i}`,
+        title: `Titre ${i + 1}`,
+        finishedAt: '2025-01-02',
+      })),
+    );
+    renderList();
+
+    await screen.findAllByRole('article', { name: /Liste de lecture 2025/ });
+    const margins = () =>
+      screen
+        .getAllByRole('article', { name: /Liste de lecture 2025/ })
+        .map((sheet) => sheet.style.getPropertyValue('--print-margin'));
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 12mm 12mm 22mm']);
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    expect(margins()).toEqual(['12mm 12mm 12mm 22mm', '12mm 22mm 12mm 12mm']);
+  });
+
   /** #666: past what a page holds, the rows go on to the next sheet. */
   test('splits a long year across sheets, each with its column titles', async () => {
     const perPage = LIST_ROWS_PER_PAGE.A4;
@@ -228,6 +250,24 @@ describe('the blank reading list (#661)', () => {
  * measure it again. Read then, the sheet has no box: the rows it had counted must stand, or the
  * list falls back to the worst-case count and runs onto a second page.
  */
+describe('the blank reading list printed double-sided (#829)', () => {
+  beforeEach(resetAuth);
+
+  test('prints its back too, punched on the right', async () => {
+    renderList('/sheet/list?blank');
+    await screen.findAllByRole('article', { name: /Liste de lecture/ });
+    await userEvent.click(screen.getByLabelText('Classeur à anneaux (marge pour les trous)'));
+    await userEvent.click(screen.getByLabelText('Recto verso (trous à droite au verso)'));
+    const sheets = screen.getAllByRole('article', { name: /Liste de lecture/ });
+    expect(sheets.map((sheet) => sheet.style.getPropertyValue('--print-margin'))).toEqual([
+      '12mm 12mm 12mm 22mm',
+      '12mm 22mm 12mm 12mm',
+    ]);
+    // Two faces of one sheet, not two pages of a list: no page number.
+    expect(within(sheets[1]).queryByText('2 / 2')).not.toBeInTheDocument();
+  });
+});
+
 describe('the blank reading list in print (#822)', () => {
   test('keeps the rows measured on screen when printing hides the measuring sheet', async () => {
     let laidOut = true;
