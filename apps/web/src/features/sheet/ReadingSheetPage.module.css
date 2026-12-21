@@ -209,6 +209,9 @@
   font-size: 1.7em;
   letter-spacing: 2px;
   line-height: 1;
+  /* The glyphs' hairline strokes faded on paper (#825): a stroke in their own colour thickens
+     the empty stars' outline and darkens the filled ones. */
+  -webkit-text-stroke: 0.04em currentColor;
 }
 
 .starOn {
@@ -216,7 +219,8 @@
 }
 
 .starOff {
-  color: var(--sheet-rule);
+  /* Not the ruling's light grey (#825): an empty star is drawn to be coloured in by hand. */
+  color: var(--sheet-soft);
 }
 
 .unrated {
