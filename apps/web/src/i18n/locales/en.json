@@ -1081,7 +1081,14 @@
     "formats": {
       "A4": "A4 · page",
       "A5": "A5 · half page",
-      "A6": "A6 · card"
+      "A6": "A6 · card",
+      "CUSTOM": "Custom"
+    },
+    "custom": {
+      "label": "Paper size",
+      "width": "Width (mm)",
+      "height": "Height (mm)",
+      "range": "Between {{min}} and {{max}} mm"
     },
     "rings": "Ring binder (margin for the holes)",
     "coverFrame": "Space for the cover",

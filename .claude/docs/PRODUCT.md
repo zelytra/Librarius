@@ -703,6 +703,11 @@ year 🔜.
   app (gzipped by nginx, not precached): from jsDelivr it failed silently wherever the CDN is
   blocked. Frames are read at up to 1080p, alternately cropped to the aim box and whole.
 - **Reading sheet**: A4, A5 or A6, with a ring-binder inner margin (#432).
+- **Custom paper size** (#824): « Personnalisé » takes a width × height in millimetres
+  (50–420), kept on the device, for paper no ISO size matches — an A6 planner refill is
+  104 × 168 mm. The printer is told that size; the sheet is laid out as the ISO format of its
+  width (≤ 125 mm A6, ≤ 175 mm A5, else A4). The rating stars print in ink, the empty ones
+  in the soft ink rather than the ruling's grey (#825).
 - **Search results** link each author and the series (#443); **edition** is always choosable
   on Detail, provider printings included, or described by hand (#445); the reader can set
   their own **page count** (#446) and the **format** of their copy (#447). The **scanner**

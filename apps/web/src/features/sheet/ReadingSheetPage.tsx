@@ -17,20 +17,28 @@ import {
   type LibraryItemDto,
 } from '../../api/generated/librarius';
 import {
+  PAPER_SIDE,
   SHEET_FORMATS,
   pageRule,
+  paperOf,
+  paperSide,
   printMargin,
+  readCustomPaper,
   readSheetTheme,
   sheetIdsFromParams,
+  sheetLayout,
   sheetSize,
+  storeCustomPaper,
+  type PaperSize,
   type SheetFormat,
+  type SheetLayout,
   type SheetTheme,
 } from './readingSheet';
 import { formatDate } from './formatDate';
 import styles from './ReadingSheetPage.module.css';
 
-/** Ruled lines left to write on by hand, where the reader typed nothing, per format. */
-const BLANK_LINES: Record<SheetFormat, number> = { A4: 6, A5: 4, A6: 3 };
+/** Ruled lines left to write on by hand, where the reader typed nothing, per layout. */
+const BLANK_LINES: Record<SheetLayout, number> = { A4: 6, A5: 4, A6: 3 };
 
 /**
  * The handwriting face of each theme written by hand, fetched by the sheet alone: no other
@@ -107,6 +115,10 @@ function Lines({ count, label }: { count: number; label?: string }) {
 /** What the toolbar sets, shared by every sheet of a print. */
 export interface SheetOptions {
   format: SheetFormat;
+  /** The paper printed on, in millimetres: the format's, or the one typed in (#824). */
+  paper: PaperSize;
+  /** The ISO layout the sheet is drawn with. */
+  layout: SheetLayout;
   rings: boolean;
   withCover: boolean;
 }
@@ -131,7 +143,7 @@ export function ReadingSheet({
   theme: SheetTheme;
 }) {
   const { t } = useTranslation();
-  const { format, rings, withCover } = options;
+  const { format, paper, layout, rings, withCover } = options;
   const b = item?.book ?? {};
   const started = formatDate(item?.progress?.startedAt);
   const finished = formatDate(item?.progress?.finishedAt);
@@ -157,23 +169,24 @@ export function ReadingSheet({
   // A blank sheet keeps a line under every label, to be filled in by hand.
   // A card holds what fits it (#590): the ISBN and the genres stay on the larger formats.
   const onCard = (f: { label: string }) =>
-    format !== 'A6' || (f.label !== t('sheet.facts.isbn') && f.label !== t('sheet.facts.genres'));
+    layout !== 'A6' || (f.label !== t('sheet.facts.isbn') && f.label !== t('sheet.facts.genres'));
   const shown = (item ? facts.filter((f) => f.value) : facts.filter((f) => f.label !== t('sheet.facts.isbn')))
     .filter(onCard);
-  const size = sheetSize(format);
+  const size = sheetSize(paper);
 
   return (
     <article
-      className={[styles.sheet, styles[format], rings && styles.rings].filter(Boolean).join(' ')}
+      className={[styles.sheet, styles[layout], rings && styles.rings].filter(Boolean).join(' ')}
       aria-label={t('sheet.title')}
       data-format={format}
       data-rings={rings}
       data-theme={theme}
       style={
         {
-          '--print-margin': printMargin(format, rings),
+          '--print-margin': printMargin(layout, rings),
           '--sheet-width': size.width,
           '--sheet-height': size.height,
+          aspectRatio: `${paper.width} / ${paper.height}`,
         } as CSSProperties
       }
     >
@@ -229,12 +242,12 @@ export function ReadingSheet({
         {item?.review ? (
           <p className={styles.review}>{item.review}</p>
         ) : (
-          <Lines count={BLANK_LINES[format]} label={t('sheet.blank')} />
+          <Lines count={BLANK_LINES[layout]} label={t('sheet.blank')} />
         )}
       </section>
 
       {/* A card has no room for the summary: the book itself carries it. */}
-      {b.synopsis && format !== 'A6' && (
+      {b.synopsis && layout !== 'A6' && (
         <section className={styles.block}>
           <h2 className={styles.blockTitle}>{t('sheet.summary')}</h2>
           <p className={styles.synopsis}>{b.synopsis}</p>
@@ -248,6 +261,47 @@ export function ReadingSheet({
         <div className={styles.ruled} />
       </section>
     </article>
+  );
+}
+
+/**
+ * The width and the height of a custom paper (#824), in millimetres. A side out of range is
+ * flagged and leaves the last printable size in place until it is corrected.
+ */
+function CustomPaperFields({ paper, onChange }: { paper: PaperSize; onChange: (paper: PaperSize) => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState({ width: String(paper.width), height: String(paper.height) });
+  const invalid = paperSide(text.width) === null || paperSide(text.height) === null;
+
+  const type = (side: keyof PaperSize, value: string) => {
+    const next = { ...text, [side]: value };
+    setText(next);
+    const width = paperSide(next.width);
+    const height = paperSide(next.height);
+    if (width !== null && height !== null) onChange({ width, height });
+  };
+
+  return (
+    <div className={styles.customPaper} role="group" aria-label={t('sheet.custom.label')}>
+      {(['width', 'height'] as const).map((side) => (
+        <label key={side} className={styles.customSide}>
+          {t(`sheet.custom.${side}`)}
+          <input
+            type="text"
+            inputMode="decimal"
+            value={text[side]}
+            aria-invalid={paperSide(text[side]) === null}
+            aria-describedby={invalid ? 'custom-paper-error' : undefined}
+            onChange={(e) => type(side, e.target.value)}
+          />
+        </label>
+      ))}
+      {invalid && (
+        <span id="custom-paper-error" className={styles.customError} role="alert">
+          {t('sheet.custom.range', PAPER_SIDE)}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -271,6 +325,10 @@ export function SheetPrintLayout({
   // The cover by default (#427): the sheet is a keepsake first; leaving it out saves ink.
   const [withCover, setWithCover] = useState(true);
   const [format, setFormat] = useState<SheetFormat>('A4');
+  // A paper of the reader's own (#824), typed in once and kept on this device.
+  const [custom, setCustom] = useState(readCustomPaper);
+  const paper = paperOf(format, custom);
+  const layout = sheetLayout(format, custom);
   // A ring binder needs a wider inner margin, or the holes go through the text (#432).
   const [rings, setRings] = useState(false);
   // Picked in Settings (#550), read once: the print screen is not where it is changed.
@@ -291,6 +349,15 @@ export function SheetPrintLayout({
           value={format}
           onChange={setFormat}
         />
+        {format === 'CUSTOM' && (
+          <CustomPaperFields
+            paper={custom}
+            onChange={(next) => {
+              setCustom(next);
+              storeCustomPaper(next);
+            }}
+          />
+        )}
         <label className={styles.toggle}>
           <input type="checkbox" checked={rings} onChange={(e) => setRings(e.target.checked)} />
           {t('sheet.rings')}
@@ -311,8 +378,8 @@ export function SheetPrintLayout({
 
       {/* The paper size can only be told to the printer through @page, which no class can
           scope: the rule follows the format picked. */}
-      <style>{pageRule(format)}</style>
-      <div className={styles.stack}>{children({ format, rings, withCover }, theme)}</div>
+      <style>{pageRule(paper)}</style>
+      <div className={styles.stack}>{children({ format, paper, layout, rings, withCover }, theme)}</div>
     </div>
   );
 }

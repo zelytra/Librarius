@@ -40,6 +40,42 @@
   color: var(--on-accent-fill);
 }
 
+.customPaper {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.customSide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+/* A side typed in: 44 px tall to tap, wide enough for « 104,5 ». */
+.customSide input {
+  box-sizing: border-box;
+  width: 5.5em;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.customSide input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.customError {
+  color: var(--danger-ink);
+  font-size: 0.85rem;
+}
+
 .toggle {
   display: inline-flex;
   align-items: center;

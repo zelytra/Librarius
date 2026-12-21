@@ -1081,7 +1081,14 @@
     "formats": {
       "A4": "A4 · page",
       "A5": "A5 · demi-page",
-      "A6": "A6 · carte"
+      "A6": "A6 · carte",
+      "CUSTOM": "Personnalisé"
+    },
+    "custom": {
+      "label": "Taille du papier",
+      "width": "Largeur (mm)",
+      "height": "Hauteur (mm)",
+      "range": "Entre {{min}} et {{max}} mm"
     },
     "rings": "Classeur à anneaux (marge pour les trous)",
     "coverFrame": "Emplacement de la couverture",
