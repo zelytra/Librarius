@@ -80,7 +80,7 @@ public class CatalogService {
             return aggregate(providers, limit, searchCall(query, limit), result -> 0);
         }
         List<CatalogResult> pool = roundRobin(callAll(providers, searchCall(query, limit)));
-        CatalogRanker.Ranking ranking = CatalogRanker.rank(query.text(), pool, false, this::alternativeTitles);
+        CatalogRanker.Ranking ranking = CatalogRanker.rank(query.text(), pool, false);
         if (ranking.weak() && CatalogRanker.prefixRetryApplies(query)) {
             // Nothing matched the title convincingly and the last word may still be being
             // typed ("le nom du ven"): one more round, that word as a prefix, from the
@@ -91,18 +91,12 @@ public class CatalogService {
                     .filter(CatalogProvider::searchesByPrefix).toList();
             List<CatalogResult> widened = new ArrayList<>(pool);
             widened.addAll(roundRobin(callAll(truncating, searchCall(prefixed, limit))));
-            ranking = CatalogRanker.rank(query.text(), widened, true, this::alternativeTitles);
+            ranking = CatalogRanker.rank(query.text(), widened, true);
         }
         return ranking.results().stream()
                 .limit(limit)
-                .map(r -> isbnCovers ? withIsbnCover(r) : r)
+                .map(this::answered)
                 .toList();
-    }
-
-    /** The other names the result's own provider knows it by (AniList's synonyms). */
-    private List<String> alternativeTitles(CatalogResult result) {
-        CatalogProvider provider = result.provider() == null ? null : byName.get(result.provider());
-        return provider == null ? List.of() : provider.alternativeTitles(result.providerRef());
     }
 
     /** A provider's search, through the cache: the key names the kind, every criterion and the page. */
@@ -247,8 +241,7 @@ public class CatalogService {
             merged.merge(aggregationKey(r), r, CatalogService::mergeResults);
         }
 
-        Stream<CatalogResult> ordered = merged.values().stream()
-                .map(r -> isbnCovers ? withIsbnCover(r) : r);
+        Stream<CatalogResult> ordered = merged.values().stream().map(this::answered);
         if (relevance != null) {
             // Equally relevant results are told apart by how much of a record they carry: an
             // edition with an ISBN and a cover is one a reader can recognise and add, where a
@@ -314,6 +307,11 @@ public class CatalogService {
      * request's context.
      */
     private static final ExecutorService CALLS = Executors.newVirtualThreadPerTaskExecutor();
+
+    /** The result as a client gets it: a cover when its ISBN has one, the ranking's own data left out. */
+    private CatalogResult answered(CatalogResult r) {
+        return (isbnCovers ? withIsbnCover(r) : r).withAlternativeTitles(List.of());
+    }
 
     /**
      * Gives a result with an ISBN and no cover the one Open Library serves by ISBN. The BnF

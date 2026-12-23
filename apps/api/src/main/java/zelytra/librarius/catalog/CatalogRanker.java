@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -102,18 +101,9 @@ final class CatalogRanker {
      *                    ("ven" finds "vent") — only for the retry after a weak whole-word answer
      */
     static Ranking rank(String text, List<CatalogResult> candidates, boolean prefixAware) {
-        return rank(text, candidates, prefixAware, r -> List.of());
-    }
-
-    /**
-     * @param alternativeTitles the other names a provider knows a result by — AniList's
-     *                          synonyms, by which "L'Attaque des Titans" is Shingeki no Kyojin
-     */
-    static Ranking rank(String text, List<CatalogResult> candidates, boolean prefixAware,
-            Function<CatalogResult, List<String>> alternativeTitles) {
         Query query = Query.of(text, prefixAware);
         List<CatalogResult> cleaned = candidates.stream().map(CatalogRanker::cleanUp).toList();
-        Map<String, String> aliases = aniListSeries(cleaned, alternativeTitles);
+        Map<String, String> aliases = aniListSeries(cleaned);
         Set<String> knownSeries = knownSeries(cleaned, aliases);
         List<Entry> entries = group(settleKinds(cleaned, knownSeries, aliases), knownSeries, aliases);
         lendLatinCredits(entries);
@@ -243,7 +233,7 @@ final class CatalogRanker {
         }
         return new CatalogResult(r.kind(), title, authors, r.year(), r.coverUrl(), r.synopsis(),
                 r.isbn13(), r.publisher(), r.language(), r.releaseDate(), series,
-                volume, r.pageCount(), r.provider(), r.providerRef(), r.popularity());
+                volume, r.pageCount(), r.provider(), r.providerRef(), r.popularity(), r.alternativeTitles());
     }
 
     /**
@@ -415,13 +405,9 @@ final class CatalogRanker {
             return List.of("anilist:" + r.providerRef());
         }
         List<String> keys = new ArrayList<>(3);
-        keys.add(f + "|work:" + groupTitle(r.title()) + '|' + authorKey(r.authors()));
         // "Les aventures de Tintin - Tome 20 : Tintin au Tibet" is also "Tintin au Tibet", the
         // title Open Library knows the album by.
-        Matcher part = PART_TITLE.matcher(r.title() == null ? "" : r.title());
-        if (part.matches()) {
-            keys.add(f + "|work:" + groupTitle(part.group(1)) + '|' + authorKey(r.authors()));
-        }
+        titles(r).forEach(title -> keys.add(f + "|work:" + title + '|' + authorKey(r.authors())));
         if (r.isbn13() != null && r.isbn13().matches("\\d{13}")) {
             keys.add(f + "|isbn:" + r.isbn13());
         }
@@ -504,8 +490,7 @@ final class CatalogRanker {
      * two series share goes to the one AniList answered first, the main series ("Kimetsu no
      * Yaiba" before its "Kimetsu Academy" spin-off, see {@code AniListProvider.mainSeriesFirst}).
      */
-    private static Map<String, String> aniListSeries(List<CatalogResult> results,
-            Function<CatalogResult, List<String>> alternativeTitles) {
+    private static Map<String, String> aniListSeries(List<CatalogResult> results) {
         // AniList's own order: the provider puts the main series before its spin-offs.
         List<CatalogResult> series = results.stream()
                 .filter(r -> isAniList(r) && r.title() != null)
@@ -514,7 +499,7 @@ final class CatalogRanker {
         for (CatalogResult r : series) {
             String own = fold(r.title());
             aliases.putIfAbsent(own, own);
-            List<String> names = new ArrayList<>(alternativeTitles.apply(r));
+            List<String> names = new ArrayList<>(r.alternativeTitles());
             int colon = r.title().indexOf(':');
             if (colon > 0) {
                 names.add(r.title().substring(0, colon));
@@ -617,7 +602,52 @@ final class CatalogRanker {
                 }
             }
         }
-        return settled;
+        return settleTwins(settled);
+    }
+
+    /**
+     * A BnF record of a comic that says neither its genre nor its number ("Tintin au Tibet", in the
+     * "Archives Tintin") passes for a book, and Open Library's record would join it. It takes the
+     * kind of the records of the same title credited to exactly the same people, when at least as
+     * many of them are comics or mangas as are books: one odd comic does not make Hugo's novel one.
+     */
+    private static List<CatalogResult> settleTwins(List<CatalogResult> results) {
+        Map<String, Integer> balance = new HashMap<>();
+        Map<String, String> drawnKind = new HashMap<>();
+        for (CatalogResult r : results) {
+            if (isAniList(r) || unclassified(r) || !has(r.authors())) {
+                continue;
+            }
+            boolean drawn = !"BOOK".equals(r.kind());
+            for (String title : titles(r)) {
+                String key = twinKey(title, r);
+                balance.merge(key, drawn ? 1 : -1, Integer::sum);
+                if (drawn) {
+                    drawnKind.merge(key, r.kind(), CatalogRanker::strongerKind);
+                }
+            }
+        }
+        return results.stream().map(r -> {
+            String key = twinKey(groupTitle(r.title()), r);
+            return "BOOK".equals(r.kind()) && !unclassified(r) && has(r.authors())
+                    && drawnKind.containsKey(key) && balance.get(key) >= 0
+                    ? r.withKind(drawnKind.get(key)) : r;
+        }).toList();
+    }
+
+    private static String twinKey(String title, CatalogResult r) {
+        return title + '|' + Set.copyOf(names(r.authors()));
+    }
+
+    /** The titles a record goes by, folded: its own, and its part's ("… - Tome 20 : Tintin au Tibet"). */
+    private static Set<String> titles(CatalogResult r) {
+        Set<String> titles = new HashSet<>();
+        titles.add(groupTitle(r.title()));
+        Matcher part = PART_TITLE.matcher(r.title() == null ? "" : r.title());
+        if (part.matches()) {
+            titles.add(groupTitle(part.group(1)));
+        }
+        return titles;
     }
 
     private record Member(CatalogResult result, SeriesVolume sv) {
@@ -839,7 +869,7 @@ final class CatalogRanker {
             }
         }
         for (Map.Entry<String, Run> e : runs.entrySet()) {
-            e.getValue().head = seriesEntry(ranked, e.getKey(), aliases);
+            e.getValue().head = seriesEntry(ranked, e.getKey(), aliases, e.getValue().volumes);
         }
         Map<Entry, Run> byMember = new HashMap<>();
         for (Run run : runs.values()) {
@@ -991,8 +1021,13 @@ final class CatalogRanker {
         }
     }
 
-    /** The series itself: AniList's entry when it answered it, else the best-ranked result titled after it. */
-    private static Entry seriesEntry(List<Entry> ranked, String key, Map<String, String> aliases) {
+    /**
+     * The series itself: AniList's entry when it answered it, else the best-ranked result titled
+     * after it and crediting somebody its volumes credit — Damasio's novel does not head the
+     * comic Henninot drew from it.
+     */
+    private static Entry seriesEntry(List<Entry> ranked, String key, Map<String, String> aliases,
+            List<Entry> volumes) {
         for (Entry entry : ranked) {
             if (isAniList(entry.result) && key.equals(aliases.get(fold(entry.result.title())))) {
                 return entry;
@@ -1001,7 +1036,8 @@ final class CatalogRanker {
         for (Entry entry : ranked) {
             if (!entry.derivative && entry.volume == null && !isAniList(entry.result)
                     && key.equals(aliases.getOrDefault(groupTitle(entry.result.title()),
-                            groupTitle(entry.result.title())))) {
+                            groupTitle(entry.result.title())))
+                    && volumes.stream().anyMatch(v -> comparableCredits(entry.result.authors(), v.result.authors()))) {
                 return entry;
             }
         }

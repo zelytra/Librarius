@@ -113,6 +113,20 @@ public class BnfProvider implements CatalogProvider {
     private static final Pattern COMIC_RESPONSIBILITY = Pattern.compile(
             "\\b(?:scenario|dessins?|dibujo|guion)\\b");
 
+    /**
+     * One statement naming both the script and the drawings: "scénario et dessin, Éric Henninot".
+     * Nothing but a comic is credited so, and its author has no illustrator code of their own.
+     */
+    private static final Pattern SCRIPT_AND_DRAWINGS = Pattern.compile(
+            "\\bscenario\\b.*\\bdessins?\\b|\\bdessins?\\b.*\\bscenario\\b");
+
+    /**
+     * Dewey numbers of books <em>about</em> comics, seen on the live catalogue: theory, technique,
+     * teaching and history (741.501, .502, .507, .509) and criticism (741.569). Every other 741.5
+     * is a comic — 741.594 6 is Blacksad, a comic from Spain.
+     */
+    private static final Pattern COMIC_STUDY_DEWEY = Pattern.compile("741\\.5(?:0[1279]|69).*");
+
     @Inject
     @RestClient
     BnfClient client;
@@ -542,18 +556,19 @@ public class BnfProvider implements CatalogProvider {
         }
         for (Element dewey : fields(record, "676")) {
             String number = sub(dewey, 'a');
-            if (number != null && number.trim().startsWith("741.5")) {
+            if (number != null && number.trim().startsWith("741.5")
+                    && !COMIC_STUDY_DEWEY.matcher(number.trim()).matches()) {
                 return Kind.COMIC;
             }
         }
         boolean illustrated = fields(record, "700", "701", "702").stream()
                 .anyMatch(person -> "440".equals(trimmed(sub(person, '4'))));
-        if (illustrated) {
-            for (Element statement : fields(record, "200")) {
-                for (String text : subs(statement, 'f', 'g')) {
-                    if (COMIC_RESPONSIBILITY.matcher(normalized(text)).find()) {
-                        return Kind.COMIC;
-                    }
+        for (Element statement : fields(record, "200")) {
+            for (String text : subs(statement, 'f', 'g')) {
+                String responsibility = normalized(text);
+                if (SCRIPT_AND_DRAWINGS.matcher(responsibility).find()
+                        || illustrated && COMIC_RESPONSIBILITY.matcher(responsibility).find()) {
+                    return Kind.COMIC;
                 }
             }
         }

@@ -15,8 +15,8 @@ round-robin order, merged on series + volume or title + author.
 | Provider | Covers | Answers |
 |---|---|---|
 | **Open Library** | books, every language | one result per **work**, built from its French edition when there is one (`lang=fr`): French title, cover (from a cover id, never guessed from an ISBN), ISBN. `popularity` is the work's edition count (400 for *Harry Potter à l'école des sorciers*, 1 for a pamphlet); the work reference lists its other editions |
-| **BnF** (SRU, UNIMARC) | French books, BD, manga | one result per **edition** (legal-deposit record). Two queries side by side: the exact title phrase first (`bib.title adj`), then every word on title or author. Clean titles ("Blue Lock - Tome 31"), series and volume, authors and illustrators (never the translator), `BOOK`/`COMIC`/`MANGA` from the catalogue's hints, no popularity |
-| **AniList** (GraphQL) | manga | one `MANGA` result per **series**, sorted `[SEARCH_MATCH, POPULARITY_DESC]` then the main series first (the most popular title holding the query, so *Kimetsu no Yaiba* before its *Kimetsu Academy* spin-off); asked without the volume ("jujutsu kaisen 12" → "jujutsu kaisen"); staff credited by role (story, art), long-vowel spellings folded. Its romaji, native titles and synonyms are kept in memory (`CatalogProvider.alternativeTitles`) for the kinds cross-check |
+| **BnF** (SRU, UNIMARC) | French books, BD, manga | one result per **edition** (legal-deposit record). Two queries side by side: the exact title phrase first (`bib.title adj`), then every word on title or author. Clean titles ("Blue Lock - Tome 31"), series and volume, authors and illustrators (never the translator), `BOOK`/`COMIC`/`MANGA` from the catalogue's hints — « scénario et dessin » in one statement is a comic, a Dewey number of a book *about* comics (741.501, .502, .507, .509, .569) is not (#409) —, no popularity |
+| **AniList** (GraphQL) | manga | one `MANGA` result per **series**, sorted `[SEARCH_MATCH, POPULARITY_DESC]` then the main series first (the most popular title holding the query, so *Kimetsu no Yaiba* before its *Kimetsu Academy* spin-off); asked without the volume ("jujutsu kaisen 12" → "jujutsu kaisen"); staff credited by role (story, art), long-vowel spellings folded. Its romaji, native titles and synonyms travel with the result (`CatalogResult.alternativeTitles`) for the kinds cross-check: cached with it, so a restart keeps them, and dropped from the API's answer (#409) |
 
 None needs an API key. A criterion a provider cannot honour (publisher on AniList, say) is
 dropped for that provider rather than faked.
@@ -24,7 +24,8 @@ dropped for that provider rather than faked.
 A BnF result carries a cover only when the record links to a front cover, as the relative
 `/api/covers/bnf/{ark}`: the API fetches, resizes and caches the BnF's image. That endpoint is
 the only anonymous one (`@PermitAll`), because an `<img>` cannot send a bearer token and a
-catalogue cover is not user data; it is hidden from the OpenAPI schema. It accepts only a
+catalogue cover is not user data; it is hidden from the OpenAPI schema. The web app resolves the
+path through `apiUrl` (`shared/apiBase.ts`), so the native shell asks the API for it too (#409). It accepts only a
 well-formed BnF ark, so it is not an open proxy. The thumbnail (JPEG, 400 px high) is stored in
 `cover_cache`; a record the BnF holds no cover for is remembered as a miss for a week, while an
 outage (timeout, 429/502/503/504) is not remembered at all. `popularity` is part of
@@ -52,8 +53,10 @@ the search answer.
    book although an AniList synonym of "My Little Prince" reads like it, and Maxe L'Hermenier's
    comic "Fantine" does not turn Hugo's volumes into comics. The record titled after the series
    takes the kind of its volumes when they credit every person it does, two at least (Gaudin and
-   Sieurac's "L'assassin royal"); a novel credited to its author alone never does. A manga is
-   never downgraded.
+   Sieurac's "L'assassin royal"); a novel credited to its author alone never does. A BnF record
+   that says neither genre nor number ("Tintin au Tibet" in the "Archives Tintin") takes the kind
+   of the records of the same title and exactly the same credits, when at least as many of them
+   are comics as are books (#409). A manga is never downgraded.
 3. **Grouping**: the editions of one work become one result. A book never merges with a comic
    or manga — Hugo's novel stays apart from its adaptations — and Open Library, which files
    everything as a book, joins the book group of the same work when there is one, else the
@@ -108,7 +111,9 @@ the search answer.
    when the run is the series the query names. A short honest page ("le
    nom du vent" → the novel) beats twenty rows of 18th-century notices.
 6. **Volumes in order**: the volumes of one series are emitted together in ascending order from
-   the position of the best-ranked one, AniList's series entry first. When the query names a
+   the position of the best-ranked one, AniList's series entry first — or, without one, the
+   record titled after the series that credits one of its volumes' people: Damasio's novel does
+   not head the comic Henninot drew from it (#409). When the query names a
    volume ("one piece tome 1", "jujutsu kaisen 12"), that volume leads, then the series, then
    the rest. A volume credited, in Latin letters, to nobody the series is credited to (an
    unofficial "Jujutsu Kaisen 12" credited to a character) comes after the rest of its run.

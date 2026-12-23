@@ -20,6 +20,7 @@ import { activeLanguage } from '../../i18n/languages';
 import { Icon } from '../../shared/ui/Icon';
 import { Button, Chip, Segmented } from '../../shared/ui/primitives';
 import { EmptyState, ErrorState, Loading } from '../../shared/ui/states';
+import { apiUrl } from '../../shared/apiBase';
 import { toast } from '../../shared/ui/toast';
 import fr from './adminCatalog.fr.json';
 import en from './adminCatalog.en.json';
@@ -276,7 +277,7 @@ function Value({ field, value, kind }: { field: string; value?: string; kind: 'b
   if (field === 'coverUrl') {
     return (
       <span className={className}>
-        <img src={value} alt={t(`adminCatalog:admin.catalog.cover.${kind}`)} className={styles.cover} loading="lazy" />
+        <img src={apiUrl(value)} alt={t(`adminCatalog:admin.catalog.cover.${kind}`)} className={styles.cover} loading="lazy" />
       </span>
     );
   }
