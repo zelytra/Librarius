@@ -369,17 +369,15 @@ export function ImportSection() {
               {/* Unfolded where it is the only way in; the key folds it back on another source. */}
               <details key={source} className={styles.collector} open={source === 'mangacollec'}>
                 <summary className={styles.collectorTitle}>{t('settings.import.collector.install')}</summary>
-                {!phone && <p className={styles.note}>{t('settings.import.collector.step1')}</p>}
-                <a
-                  ref={bookmarklet}
-                  className={styles.bookmarklet}
-                  hidden={phone != null}
-                  onClick={(e) => e.preventDefault()}
-                  draggable
-                >
-                  <Icon name="bookmark_add" size={16} color="var(--on-accent-fill)" />
-                  {t('settings.import.collector.button')}
-                </a>
+                {!phone && (
+                  <p className={styles.note}>
+                    {t('settings.import.collector.step1')}{' '}
+                    <a ref={bookmarklet} className={styles.bookmarklet} onClick={(e) => e.preventDefault()} draggable>
+                      <Icon name="bookmark_add" size={16} color="var(--on-accent-fill)" />
+                      {t('settings.import.collector.button')}
+                    </a>
+                  </p>
+                )}
                 <button type="button" onClick={() => void copyBookmarklet()} className={styles.copyButton}>
                   <Icon name="bookmark_added" size={15} color="var(--accent-deep)" />
                   {t(copied ? 'settings.import.collector.copied' : 'settings.import.collector.copy')}

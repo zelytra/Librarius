@@ -806,23 +806,23 @@
         "history": "Booknode : le favori lit aussi ton historique de lecture, pour le mois de chaque lecture.",
         "iphone": {
           "title": "Sur iPhone",
-          "add": "Copie le favori. Dans Safari, touche Partager puis « Ajouter un signet », nomme-le Pagivore et enregistre.",
+          "add": "Copie le favori, puis ouvre Safari. Touche Partager puis « Ajouter un signet », nomme-le Pagivore et enregistre.",
           "edit": "Ouvre tes signets, touche Modifier puis Pagivore, et remplace l’adresse par le code copié."
         },
         "android": {
           "title": "Sur Android",
-          "add": "Copie le favori. Dans Chrome, touche ⋮ puis ☆ pour ajouter la page aux favoris.",
+          "add": "Copie le favori, puis ouvre Chrome. Touche ⋮ puis ☆ pour ajouter la page aux favoris.",
           "edit": "Touche Modifier, nomme-le Pagivore et remplace l’URL par le code copié."
         },
-        "receiveSignIn": "Connecte-toi à Pagivore, puis reviens sur le site et touche à nouveau « Envoyer à Pagivore ».",
+        "receiveSignIn": "Connecte-toi à Pagivore, puis reviens sur le site et touche à nouveau « Envoyer à Pagivore ».",
         "open": "Ouvrir {{site}}",
         "then": {
-          "computer": "Une fois connecté, touche ton favori « Pagivore », puis « Envoyer à Pagivore ».",
-          "iphone": "Une fois connecté dans Safari, ouvre tes signets et touche ton favori « Pagivore », puis « Envoyer à Pagivore ».",
-          "android": "Une fois connecté, touche ⋮ puis « Ouvrir dans Chrome ». Tape Pagivore dans la barre d’adresse et touche ton favori « Pagivore », puis « Envoyer à Pagivore »."
+          "computer": "Une fois connecté, touche ton favori « Pagivore », puis « Envoyer à Pagivore ».",
+          "iphone": "Une fois connecté dans Safari, ouvre tes signets et touche ton favori « Pagivore », puis « Envoyer à Pagivore ».",
+          "android": "Une fois connecté, touche ⋮ puis « Ouvrir dans Chrome ». Tape Pagivore dans la barre d’adresse et touche ton favori « Pagivore », puis « Envoyer à Pagivore »."
         },
         "install": "Installer le favori Pagivore (une fois)",
-        "receiveFile": "Si ta bibliothèque n’arrive pas, reviens sur le site, touche « Enregistrer le fichier », puis choisis ce fichier ici."
+        "receiveFile": "Si ta bibliothèque n’arrive pas, reviens sur le site, touche « Enregistrer le fichier », puis choisis ce fichier ici."
       },
       "inApp": {
         "title": "Depuis le site, dans l’app",

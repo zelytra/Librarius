@@ -806,23 +806,23 @@
         "history": "Booknode: the bookmark reads your reading history too, for the month of each read.",
         "iphone": {
           "title": "On an iPhone",
-          "add": "Copy the bookmark. In Safari, tap Share then “Add Bookmark”, name it Pagivore and save.",
+          "add": "Copy the bookmark, then open Safari. Tap Share then “Add Bookmark”, name it Pagivore and save.",
           "edit": "Open your bookmarks, tap Edit then Pagivore, and replace the address with the copied code."
         },
         "android": {
           "title": "On Android",
-          "add": "Copy the bookmark. In Chrome, tap ⋮ then ☆ to bookmark the page.",
+          "add": "Copy the bookmark, then open Chrome. Tap ⋮ then ☆ to bookmark the page.",
           "edit": "Tap Edit, name it Pagivore and replace the URL with the copied code."
         },
-        "receiveSignIn": "Sign in to Pagivore, then go back to the site and tap « Envoyer à Pagivore » again.",
+        "receiveSignIn": "Sign in to Pagivore, then go back to the site and tap « Envoyer à Pagivore » again.",
         "open": "Open {{site}}",
         "then": {
-          "computer": "Once signed in, tap your « Pagivore » bookmark, then « Envoyer à Pagivore ».",
-          "iphone": "Once signed in in Safari, open your bookmarks and tap « Pagivore », then « Envoyer à Pagivore ».",
-          "android": "Once signed in, tap ⋮ then “Open in Chrome”. Type Pagivore in the address bar and tap your « Pagivore » bookmark, then « Envoyer à Pagivore »."
+          "computer": "Once signed in, tap your « Pagivore » bookmark, then « Envoyer à Pagivore ».",
+          "iphone": "Once signed in in Safari, open your bookmarks and tap « Pagivore », then « Envoyer à Pagivore ».",
+          "android": "Once signed in, tap ⋮ then “Open in Chrome”. Type Pagivore in the address bar and tap your « Pagivore » bookmark, then « Envoyer à Pagivore »."
         },
         "install": "Install the Pagivore bookmark (once)",
-        "receiveFile": "If your library does not arrive, go back to the site, tap « Enregistrer le fichier », then choose that file here."
+        "receiveFile": "If your library does not arrive, go back to the site, tap « Enregistrer le fichier », then choose that file here."
       },
       "inApp": {
         "title": "From the site, inside the app",

@@ -193,6 +193,8 @@ describe('ImportSection', () => {
       expect(open).toHaveAttribute('href', 'x-safari-https://www.mangacollec.com/collection');
       expect(open).not.toHaveAttribute('target');
       expect(screen.getByText(/Ajouter un signet/)).toBeInTheDocument();
+      // Dragging it to a bookmarks bar is for a computer.
+      expect(screen.queryByText('Pagivore : collecter')).not.toBeInTheDocument();
       expect(screen.queryByText(/Ouvrir dans Chrome/)).not.toBeInTheDocument();
     });
 
