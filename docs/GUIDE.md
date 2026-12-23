@@ -535,6 +535,10 @@ en bas de l'écran du livre ou de la série, ouvre un formulaire pré-rempli ave
 contient : corrige ce qui doit l'être, puis « Envoyer la proposition ». Seuls les champs que
 tu as changés sont envoyés.
 
+Pour la **couverture**, « **Choisir une image** » prend une photo ou un fichier de ton appareil ;
+tu en vois l'aperçu avant d'envoyer. Tu peux aussi coller l'adresse d'une image du web. Le même
+bouton existe dans « Ajouter manuellement ».
+
 La section « **Où l'acheter** » du formulaire accepte un lien par magasin vers la page du livre
 chez Amazon, Fnac, Cultura, Decitre, E.Leclerc, Furet du Nord, Gibert ou Rakuten. Ces liens
 apparaissent ensuite sur l'écran du livre, sous forme de boutons « Acheter sur … ».

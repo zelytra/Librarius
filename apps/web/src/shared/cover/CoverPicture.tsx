@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/primitives';
 import { prepareCover } from './coverImage';
@@ -18,6 +18,7 @@ export function CoverPicture({
   onChange: (picture: Blob | null) => void;
 }) {
   const { t } = useTranslation();
+  const labelId = useId();
   const [unreadable, setUnreadable] = useState(false);
 
   async function choose(input: HTMLInputElement) {
@@ -36,7 +37,10 @@ export function CoverPicture({
   }
 
   return (
-    <div role="group" aria-label={t('cover:label')} className={styles.picture}>
+    <div role="group" aria-labelledby={labelId} className={styles.picture}>
+      <span id={labelId} className={styles.label}>
+        {t('cover:label')}
+      </span>
       {picture && <Preview picture={picture} label={t('cover:preview')} />}
       <div className={styles.actions}>
         <label className={styles.choose}>

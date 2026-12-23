@@ -1,8 +1,8 @@
 # REST API — Librarius
 
 Base path: `/api`. Every resource is `@Authenticated` (Keycloak JWT in
-`Authorization: Bearer …`), with two documented exceptions: the BnF cover proxy
-(`@PermitAll`, an `<img>` sends no token) and the agents' reports endpoint (`@PermitAll`
+`Authorization: Bearer …`), with two documented exceptions: the covers under
+`/api/covers` (`@PermitAll`, an `<img>` sends no token) and the agents' reports endpoint (`@PermitAll`
 behind an `X-Api-Key`, #518).
 Reference contract: `openapi/openapi.yaml` (generated at build time).
 
@@ -35,6 +35,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | DELETE | `/api/notifications` | Deletes every notification of the caller (#629) — 204 |
 | GET | `/api/catalog-edits/fields?targetType=&targetId=` | The edit form's starting point (#618): `CatalogEditFieldsDto(fields: name → canonical value, saleLinks, pendingByMe)`; 404 unknown record — see [Catalog edits](#catalog-edits) |
 | POST | `/api/catalog-edits` | `CatalogEditCreateDto(targetType EDITION\|SERIES, targetId, fields, saleLinks?)` → 201 `CatalogEditDto` |
+| POST | `/api/catalog-edits/covers` | A member's cover (#198), `image/jpeg` or `image/png` body of 2 MB at most → 201 `UploadedCoverDto(url)`, the `coverUrl` to propose or to give a hand-typed book; 400 empty, 413 too heavy or too large, 415 anything else, 429 past 30 an hour — see [Catalog edits](#catalog-edits) |
 | GET | `/api/editions/{id}/sale-links` | `SaleLinkDto(store, url)[]` (#619), for any member; 404 unknown edition |
 | GET | `/api/admin/catalog-edits?page=&size=&status=` | `@RolesAllowed("admin")` — `CatalogEditPageDto`, newest first |
 | POST | `/api/admin/catalog-edits/{id}/approve\|reject\|revert` | `CatalogEditDecisionDto(note ≤1000)` → `CatalogEditDto`; 404 unknown, 409 wrong state |
@@ -1071,7 +1072,7 @@ series it moves the series and every one of its works, a 409 when a series of th
 holds the title. A reader who filed their copy under another kind (#454, through
 `PUT /api/library/{id}/kind`) holds another work, which the change does not touch. `contribution.CatalogFields` reads, parses and writes each field in one
 canonical string form (trimmed, blank = none, plain ISO numbers and dates, ISBN without hyphens,
-cover `http(s)` only), so `CatalogEditService` stores the **diff** — the fields whose canonical
+cover `http(s)` or one uploaded here), so `CatalogEditService` stores the **diff** — the fields whose canonical
 value differs, each `{before, after}` — and a proposal changing nothing is a 400. Writing
 `authors` or `genres` re-resolves `work_author` / `work_genre`; renaming a series renames
 `work.series_title` with it, and a series title another series of the kind holds is a 409.
@@ -1096,6 +1097,16 @@ hand and only while they stay on a known store), carries the proposed-or-current
 whole number and the folded title. Otherwise it is `PENDING`, with `verification` `FAILED` and
 `verificationDetail` (`FETCH_FAILED`, `ISBN_NOT_FOUND`, `TITLE_NOT_FOUND`, `NO_ISBN`) when a link
 was tried. One pending proposal per member per record (409).
+
+**Uploaded covers (#198).** `UploadedCoverService` stores the picture re-encoded (JPEG fitted in
+600 px, no metadata, never enlarged) in `uploaded_cover` and answers `/api/covers/uploads/{uuid}`.
+Any member may upload; the picture shows nowhere until a `coverUrl` carries it, under the rules
+of any other edit. `coverUrl` accepts that path only when the upload exists. A refused or reverted
+proposal deletes its picture unless a book or a series still shows it. `GET
+/api/covers/uploads/{id}` is anonymous, `nosniff` and `default-src 'none'`, and hidden from the
+OpenAPI schema like the BnF proxy. The web app sends the picture when the form is submitted, so
+an abandoned form uploads nothing. A hand-typed book (`ManualBookDto.coverUrl`) takes the same
+address, without review as the rest of the entry.
 
 The author is also notified of an automatic outcome (#634): `VERIFIED`, `TRUSTED`, or
 `UNVERIFIED` when the store check failed — stored as sent in `notification.edit_outcome` (V53)
@@ -1144,9 +1155,9 @@ Filters combine with an `and`, and all of them narrow a set already scoped to
 ## Conventions
 
 - **Quotas** (#583, `security.ActionQuota`): per caller and per hour, imports (any source,
-  10), exports (10), reports (20) and error notices (120) answer **429** with `Retry-After`
+  10), exports (10), reports (20), covers sent (30) and error notices (120) answer **429** with `Retry-After`
   and a French `message` past their limit — `librarius.quota.*.per-hour`. The catalog keeps
-  its own, finer quota (`catalog.RateLimiter`). The anonymous cover proxy has none yet (#588).
+  its own, finer quota (`catalog.RateLimiter`). The anonymous covers have none yet (#588).
 
 - **Adding a title**: the client sends a complete `ManualBookDto`; the server matches or
   creates the `work` + `edition`, then creates the `library_item`. The front end never has

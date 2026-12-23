@@ -2,7 +2,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
+}
+
+.label {
+  flex-basis: 100%;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .preview {
