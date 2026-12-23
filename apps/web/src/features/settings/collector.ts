@@ -1,8 +1,8 @@
 /**
- * The library collector: a script the mobile app injects on Booknode, Babelio or Mangacollec, in
- * the window it opened there, on the reader's own open session (#570). The web app has none: no
- * browser lets a page script another site, and the bookmarklet it once offered was removed as too
- * hard for readers to install (#836).
+ * The library collector: a script run in the source site's page, by the reader. The mobile app
+ * injects it in the window it opened there, on the reader's own open session (#570). On the web,
+ * where no page may script another site, it is a bookmark, for Mangacollec only (#839): that site
+ * has no export, and Babelio has one (#836).
  *
  * <p>It walks every page of the library the way the reader would by clicking "next", keeps the
  * rows of each page, and hands them over as one file.
@@ -118,7 +118,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
         : null;
   if (!source) {
     e.alert(
-      'Pagivore : ouvre ta bibliothèque sur Booknode, Babelio ou Mangacollec (connecté à ton compte), puis touche à nouveau « Importer dans Pagivore ».',
+      'Pagivore : ouvre ta bibliothèque sur Booknode, Babelio ou Mangacollec (connecté à ton compte), puis recommence.',
     );
     return;
   }
@@ -236,6 +236,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     __librariusHooked?: boolean;
     __librariusHeaders?: Record<string, string>;
     __librariusCollection?: string;
+    APP$BOOT?: { responses?: Promise<unknown> };
   };
   const page = (e.global ?? window) as HookedGlobal;
   const notes: string[] = [];
@@ -317,7 +318,27 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     }
   }
 
+  /**
+   * The copy a public page keeps of what it draws (#839). Signed out, `/user/<pseudo>/collection`
+   * is drawn from answers the site loads ahead, the member's whole collection among them: reading
+   * it there takes no token and sends no request. Signed in, the site keeps none.
+   */
+  async function shownOnThePage(): Promise<string | null> {
+    try {
+      const answers = await page.APP$BOOT?.responses;
+      for (const answer of Array.isArray(answers) ? (answers as unknown[]) : []) {
+        const text = JSON.stringify(answer ?? null);
+        if (isCollection(text)) return text;
+      }
+    } catch {
+      /* The site could not load it either: the other ways are tried. */
+    }
+    return null;
+  }
+
   async function mangacollec(): Promise<string | null> {
+    const shown = await shownOnThePage();
+    if (shown) return shown;
     listenToTheSite();
     if (page.__librariusCollection) return page.__librariusCollection;
     const api = 'https://api.mangacollec.com';
@@ -418,7 +439,8 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
       if (!collection) {
         e.alert(
           'Pagivore : impossible de lire ta collection (' + notes.join(', ') + '). ' +
-            'Sur mangacollec.com, connecté à ton compte, ouvre ta collection depuis le menu du site, puis touche à nouveau « Importer dans Pagivore ».',
+            'Déconnecté de Mangacollec, ouvre la page mangacollec.com/user/ton-pseudo/collection et recommence. ' +
+            'Connecté, ouvre ta collection depuis le menu du site, puis touche à nouveau « Pagivore ».',
         );
         return;
       }
@@ -583,6 +605,93 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     (frame as HTMLIFrameElement | null)?.remove();
     setTimeout(() => banner.remove(), 8000);
   }
+}
+
+/**
+ * The bookmark (#839): the collector, serialized and run on the page it is tapped on, saving
+ * through {@link pagivoreSaver} aimed at the Pagivore that built it, production or staging.
+ */
+export function bookmarkletHref(): string {
+  // One line: some browsers drop or refuse a bookmark whose address holds a line break (#487).
+  const oneLine = (code: string) => code.replace(/\s*[\r\n]+\s*/g, ' ');
+  const saver = '(' + oneLine(pagivoreSaver.toString()) + ')(' + JSON.stringify(window.location.origin) + ')';
+  return 'javascript:' + encodeURIComponent('(' + oneLine(collectLibrary.toString()) + ')(undefined, ' + saver + ')');
+}
+
+/**
+ * The bookmark's save (#799): a panel pinned over the source page, « Envoyer à Pagivore ». The
+ * tap — a gesture, so the browser lets a tab open — opens Pagivore's import screen; once that
+ * screen says it is ready, the file is posted to it, to Pagivore's origin only.
+ *
+ * <p>Nobody may answer: the browser refused the tab, or Android opened the installed app, which
+ * has no link to this page. The reader is then offered the file, which that screen also takes.
+ * Serialized into {@link bookmarkletHref}, so it reads nothing from this module.
+ */
+export function pagivoreSaver(origin: string, win: Window = window): (file: CollectedFile) => void {
+  return (file: CollectedFile) => {
+    const doc = win.document;
+    doc.getElementById('pagivore-send')?.remove();
+    const panel = doc.createElement('div');
+    panel.id = 'pagivore-send';
+    panel.setAttribute(
+      'style',
+      'position:fixed;z-index:2147483647;left:12px;right:12px;bottom:84px;max-width:360px;margin:0 auto;padding:14px;' +
+        'display:flex;flex-direction:column;gap:10px;border-radius:18px;background:#fff;color:#332e26;' +
+        'font:600 15px/1.4 sans-serif;text-align:center;box-shadow:0 6px 28px rgba(0,0,0,.45)',
+    );
+    const note = doc.createElement('div');
+    note.setAttribute('role', 'status');
+    note.textContent = 'Ta collection est prête.';
+    const button = (label: string, colors: string, onTap: () => void) => {
+      const element = doc.createElement('button');
+      element.type = 'button';
+      element.textContent = label;
+      element.setAttribute('style', 'min-height:48px;padding:10px 18px;border-radius:24px;font:700 16px sans-serif;cursor:pointer;' + colors);
+      element.addEventListener('click', onTap);
+      return element;
+    };
+    const saveFile = button('Enregistrer le fichier', 'border:2px solid #5f6f52;background:#fff;color:#4d5b42', () => {
+      const link = doc.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
+      link.download = 'librarius-' + file.source + '.json';
+      doc.body.appendChild(link);
+      link.click();
+      link.remove();
+    });
+    let target: Window | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const offerFile = () => {
+      note.textContent =
+        'Rien n’est arrivé dans Pagivore ? Enregistre le fichier, puis choisis-le dans Pagivore : Réglages, Données et compte, « Importer un fichier ».';
+      panel.appendChild(saveFile);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (!target || event.origin !== origin || event.source !== target) return;
+      const type = (event.data as { type?: unknown } | null)?.type;
+      if (type === 'pagivore-ready') {
+        clearTimeout(timer);
+        target.postMessage({ type: 'pagivore-collected', file }, origin);
+      } else if (type === 'pagivore-received') {
+        clearTimeout(timer);
+        win.removeEventListener('message', onMessage);
+        note.textContent = 'Collection envoyée. L’import continue dans Pagivore.';
+        panel.replaceChildren(note);
+      }
+    };
+    win.addEventListener('message', onMessage);
+    const send = button('Envoyer à Pagivore', 'border:0;background:#5f6f52;color:#fff', () => {
+      clearTimeout(timer);
+      target = win.open(origin + '/settings/data?receive=1', 'pagivore-import');
+      if (!target) {
+        offerFile();
+        return;
+      }
+      note.textContent = 'Si Pagivore te demande de te connecter, connecte-toi, puis reviens ici et touche à nouveau « Envoyer à Pagivore ».';
+      timer = setTimeout(offerFile, 8000);
+    });
+    panel.append(note, send);
+    doc.body.appendChild(panel);
+  };
 }
 
 /**
