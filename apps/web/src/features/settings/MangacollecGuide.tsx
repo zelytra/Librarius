@@ -14,7 +14,9 @@ import styles from './MangacollecGuide.module.css';
 i18n.addResourceBundle('fr', 'mangacollecGuide', fr, true, true);
 i18n.addResourceBundle('en', 'mangacollecGuide', en, true, true);
 
-const PHONE: GuideStep[] = ['copy', 'open', 'add', 'manage', 'edit', 'run', 'send'];
+// Set up once (1 to 4), then repeated for each import. One clipboard: the code is pasted before the
+// address replaces it.
+const PHONE: GuideStep[] = ['copy', 'add', 'manage', 'edit', 'address', 'paste', 'run', 'send'];
 const STEPS: Record<GuideDevice, GuideStep[]> = {
   iphone: PHONE,
   android: PHONE,
@@ -29,22 +31,19 @@ function currentDevice(): GuideDevice {
   return 'computer';
 }
 
-/** Whether Pagivore was opened from its home-screen icon, rather than in a browser tab. */
-function isInstalled(): boolean {
-  return window.matchMedia?.('(display-mode: standalone)').matches ?? false;
-}
-
 /**
  * Importing from Mangacollec on the web (#839): the site has no export, so a bookmark reads the
  * collection on the reader's own page and sends it here. Readers did not understand how to set
  * one up: every step is shown, with a picture, for the device in hand.
+ *
+ * <p>On a phone nothing links to the reader's Mangacollec page: its app takes over every link tapped
+ * there. An address pasted in the browser's own bar never opens an app (#841).
  */
 export function MangacollecGuide() {
   const { t } = useTranslation('mangacollecGuide');
-  const [current] = useState(currentDevice);
-  const [device, setDevice] = useState(current);
+  const [device, setDevice] = useState(currentDevice);
   const [pseudo, setPseudo] = useState('');
-  const [copy, setCopy] = useState<'done' | 'failed' | null>(null);
+  const [copy, setCopy] = useState<{ step: GuideStep; done: boolean } | null>(null);
   const [bookmark] = useState(bookmarkletHref);
 
   // React refuses a `javascript:` URL in `href` — rightly, for anything built from data — so
@@ -52,37 +51,64 @@ export function MangacollecGuide() {
   const bookmarkLink = useRef<HTMLAnchorElement>(null);
   useEffect(() => bookmarkLink.current?.setAttribute('href', bookmark), [bookmark, device]);
 
-  // An installed app opens other sites in a window that has no bookmarks: the reader must leave
-  // it for the browser. In a browser tab there is no such window.
-  const opensWindow = device !== 'computer' && (device !== current || isInstalled());
+  const name = pseudo.trim();
+  const collection = `https://www.mangacollec.com/user/${encodeURIComponent(name)}/collection`;
 
-  async function copyBookmark() {
+  async function copyText(step: GuideStep, text: string) {
     try {
-      await navigator.clipboard.writeText(bookmark);
-      setCopy('done');
+      await navigator.clipboard.writeText(text);
+      setCopy({ step, done: true });
     } catch {
-      setCopy('failed');
+      setCopy({ step, done: false });
     }
   }
+
+  function copied(step: GuideStep, words: string) {
+    if (copy?.step !== step) return null;
+    return copy.done ? (
+      <p className={styles.done} role="status">
+        {words}
+      </p>
+    ) : (
+      <p className={styles.failed} role="alert">
+        {t('copyFailed')}
+      </p>
+    );
+  }
+
+  const pseudoField = (
+    <input
+      value={pseudo}
+      onChange={(e) => setPseudo(e.target.value)}
+      placeholder={t('pseudo')}
+      aria-label={t('pseudo')}
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      className={styles.input}
+    />
+  );
 
   function action(step: GuideStep) {
     if (step === 'copy') {
       return (
         <>
-          <Button variant="primary" onClick={() => void copyBookmark()}>
+          <Button variant="primary" onClick={() => void copyText(step, bookmark)}>
             <Icon name="bookmark_add" size={18} color="var(--on-accent-fill)" />
             {t('copy')}
           </Button>
-          {copy === 'done' && (
-            <p className={styles.done} role="status">
-              {t('copied')}
-            </p>
-          )}
-          {copy === 'failed' && (
-            <p className={styles.failed} role="alert">
-              {t('copyFailed')}
-            </p>
-          )}
+          {copied(step, t('copied'))}
+        </>
+      );
+    }
+    if (step === 'address') {
+      return (
+        <>
+          {pseudoField}
+          <Button variant="primary" onClick={() => void copyText(step, collection)} disabled={!name}>
+            {t('copyAddress')}
+          </Button>
+          {copied(step, t('addressCopied'))}
         </>
       );
     }
@@ -99,22 +125,12 @@ export function MangacollecGuide() {
       );
     }
     if (step === 'open') {
-      const name = pseudo.trim();
       return (
         <>
-          <input
-            value={pseudo}
-            onChange={(e) => setPseudo(e.target.value)}
-            placeholder={t('pseudo')}
-            aria-label={t('pseudo')}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className={styles.input}
-          />
+          {pseudoField}
           {name ? (
             <a
-              href={`https://www.mangacollec.com/user/${encodeURIComponent(name)}/collection`}
+              href={collection}
               target="_blank"
               rel="noreferrer"
               className={`${buttonStyles.button} ${buttonStyles.primary} ${styles.link}`}
@@ -148,10 +164,9 @@ export function MangacollecGuide() {
               <span className={styles.number}>{index + 1}</span>
               {t(`steps.${device}.${step}.title`)}
             </h4>
-            <p className={styles.text}>{t(`steps.${device}.${step}.text`)}</p>
+            <p className={styles.text}>{t(`steps.${device}.${step}.text`, { host: window.location.host })}</p>
             {action(step)}
-            {step === 'open' && opensWindow && <p className={styles.window}>{t(`steps.${device}.open.window`)}</p>}
-            {(step !== 'open' || opensWindow) && <GuideArt device={device} step={step} t={t} />}
+            <GuideArt device={device} step={step} t={t} />
           </li>
         ))}
       </ol>
