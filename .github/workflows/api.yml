@@ -31,6 +31,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+          # A cache of its own (#851): codeql and openapi-sync, which skip the tests, share
+          # the default key, and what they save lacks what the tests need. This file is part
+          # of the key for that reason alone.
+          cache-dependency-path: |
+            apps/api/pom.xml
+            apps/api/.mvn/wrapper/maven-wrapper.properties
+            .github/workflows/api.yml
 
       # Dev Services starts throwaway PostgreSQL and Keycloak containers, so the
       # runner's Docker daemon is a hard requirement for this job.
