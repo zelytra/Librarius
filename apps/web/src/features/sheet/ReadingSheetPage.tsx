@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueries } from '@tanstack/react-query';
 import { LoginGate } from '../../shared/LoginGate';
 import { EmptyState, ErrorState, Loading } from '../../shared/ui/states';
+import { apiUrl } from '../../shared/apiBase';
 import { Icon } from '../../shared/ui/Icon';
 import { Segmented } from '../../shared/ui/primitives';
 import {
@@ -206,7 +207,7 @@ export function ReadingSheet({
 
       <div className={styles.identity}>
         {withCover && item && b.coverUrl && (
-          <img className={styles.cover} src={b.coverUrl} alt={t('sheet.coverAlt', { title: b.title ?? '' })} />
+          <img className={styles.cover} src={apiUrl(b.coverUrl)} alt={t('sheet.coverAlt', { title: b.title ?? '' })} />
         )}
         {/* Nothing to print on a blank sheet: a frame of the cover's size, to paste one in. */}
         {withCover && !item && (

@@ -146,6 +146,20 @@ class CatalogCacheTest {
         assertEquals(1, provider.calls().get());
     }
 
+    /** AniList's synonyms, by which the French volumes are recognised, outlive the pod (#409). */
+    @Test
+    void theOtherTitlesOfASeriesSurviveARestart() {
+        String key = "search|MANGA|l'attaque des titans|20";
+        CatalogResult series = new CatalogResult("MANGA", "Attack on Titan", "Hajime Isayama", 2009, null, null,
+                null, null, null, null, null, null, null, "anilist", "53390", null, List.of("L'Attaque des Titans"));
+        cache.get(CatalogCache.Scope.SEARCH, PROVIDER, key, () -> List.of(series));
+
+        restart();
+        List<CatalogResult> answered = cache.get(CatalogCache.Scope.SEARCH, PROVIDER, key, List::of);
+
+        assertEquals(List.of("L'Attaque des Titans"), answered.get(0).alternativeTitles());
+    }
+
     @Test
     void exposesTheHitRateOnThePrometheusEndpoint() {
         cache.get(CatalogCache.Scope.SEARCH, PROVIDER, "search|BOOK|prometheus|20",

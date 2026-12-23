@@ -221,17 +221,17 @@ class AniListProviderTest {
     }
 
     @Test
-    void remembersTheOtherTitlesOfWhatItAnswered() {
+    void answersTheOtherTitlesOfASeries() {
         AniListClient client = body -> Uni.createFrom().item(new AniListClient.GqlResponse(new AniListClient.Data(
                 new AniListClient.Page(List.of(new AniListClient.Media(53390,
                         new AniListClient.Title("Shingeki no Kyojin", "Attack on Titan", "進撃の巨人"), null, null,
                         null, false, null, null, 500000, List.of("L'Attaque des Titans")))), null)));
         AniListProvider provider = provider(client, Duration.ofSeconds(5));
 
-        provider.search(CatalogQuery.of("l'attaque des titans"), 20);
+        CatalogResult series = provider.search(CatalogQuery.of("l'attaque des titans"), 20).get(0);
 
-        assertTrue(provider.alternativeTitles("53390").contains("L'Attaque des Titans"));
-        assertTrue(provider.alternativeTitles("53390").contains("Shingeki no Kyojin"));
-        assertTrue(provider.alternativeTitles("1").isEmpty());
+        assertEquals("Attack on Titan", series.title());
+        assertEquals(List.of("Shingeki no Kyojin", "Attack on Titan", "進撃の巨人", "L'Attaque des Titans"),
+                series.alternativeTitles());
     }
 }

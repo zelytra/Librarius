@@ -586,6 +586,47 @@ class BnfProviderTest {
                         + field("700", "a", "Murakami", "b", "Haruki", "4", "070"))).get(0).kind());
     }
 
+    /** Henninot's "La horde du contrevent" as the BnF records it (#409): no illustrator, no genre. */
+    @Test
+    void readsAComicItsAuthorWroteAndDrewAlone() throws Exception {
+        CatalogResult volume = BnfProvider.parse(record("ark:/12148/cb47584243r",
+                field("200", "a", "Alticcio", "b", "Texte imprimé", "f", "scénario et dessin, Éric Henninot",
+                        "g", "couleur, Gaëtan Georges", "g", "d'après l'oeuvre d'Alain Damasio")
+                        + field("214", "c", "Delcourt", "d", "DL 2024")
+                        + field("461", "t", "La horde du contrevent", "v", "4")
+                        + field("700", "a", "Henninot", "b", "Éric", "4", "070")
+                        + field("702", "a", "Damasio", "b", "Alain", "4", "100"))).get(0);
+
+        assertEquals("COMIC", volume.kind());
+        assertEquals("Éric Henninot", volume.authors());
+        assertEquals("La horde du contrevent", volume.seriesTitle());
+        assertEquals(4, volume.volumeNumber());
+    }
+
+    @Test
+    void aScriptOrDrawingsAloneDoNotMakeAComic() throws Exception {
+        // A film script, and a text illustrated by a hand the record gives no illustrator code.
+        for (String statement : List.of("scénario de Jacques Prévert", "avec des dessins de l'auteur")) {
+            assertEquals("BOOK", BnfProvider.parse(record("ark:/12148/cb1",
+                    field("200", "a", "Les enfants du paradis", "f", statement)
+                            + field("700", "a", "Prévert", "b", "Jacques", "4", "070"))).get(0).kind(), statement);
+        }
+    }
+
+    /** The Dewey numbers the BnF gives books about comics start like the comics' own (#409). */
+    @Test
+    void aStudyOfAComicIsABook() throws Exception {
+        for (String dewey : List.of("741.569 2", "741.507 1044", "741.501", "741.502 8", "741.509")) {
+            assertEquals("BOOK", BnfProvider.parse(record("ark:/12148/cb1",
+                    field("200", "a", "Hergé, Tintin au Tibet") + field("676", "a", dewey)
+                            + field("700", "a", "Bourdil", "b", "Pierre-Yves", "4", "070"))).get(0).kind(), dewey);
+        }
+        for (String dewey : List.of("741.5", "741.505", "741.508 305", "741.594 6")) {
+            assertEquals("COMIC", BnfProvider.parse(record("ark:/12148/cb1",
+                    field("200", "a", "Tintin au Tibet") + field("676", "a", dewey))).get(0).kind(), dewey);
+        }
+    }
+
     @Test
     void ignoresARecordWithoutATitle() throws Exception {
         assertTrue(BnfProvider.parse(record("ark:/12148/cb1", field("210", "d", "1965"))).isEmpty());

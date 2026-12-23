@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { apiUrl } from '../apiBase';
 import styles from './BookCover.module.css';
 
 interface BookCoverProps {
@@ -41,7 +42,7 @@ export function BookCover({
         width,
         height,
         borderRadius: radius,
-        background: imageUrl ? `center / cover no-repeat url(${imageUrl})` : color,
+        background: imageUrl ? `center / cover no-repeat url(${apiUrl(imageUrl)})` : color,
         ...style,
       }}
     >

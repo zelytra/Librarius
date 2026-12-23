@@ -91,7 +91,7 @@ public class AniListProvider implements CatalogProvider {
                 + "type: MANGA, status: NOT_YET_RELEASED, sort: START_DATE, isAdult: false) { "
                 + FIELDS + " } } }";
         return fetch(gql, Map.of("n", limit), AniListProvider::mediaOfPage).stream()
-                .map(this::toResult)
+                .map(AniListProvider::toResult)
                 .toList();
     }
 
@@ -149,7 +149,7 @@ public class AniListProvider implements CatalogProvider {
         }
         List<AniListClient.Media> media = fetch(gql, variables, AniListProvider::mediaOfPage);
         return mainSeriesFirst(media, seriesOf(query.text())).stream()
-                .map(this::toResult)
+                .map(AniListProvider::toResult)
                 .toList();
     }
 
@@ -211,7 +211,7 @@ public class AniListProvider implements CatalogProvider {
                 .filter(m -> matchesTitle(m, query.text()))
                 .filter(m -> query.year() == null
                         || (m.startDate() != null && query.year().equals(m.startDate().year())))
-                .map(this::toResult)
+                .map(AniListProvider::toResult)
                 .limit(limit)
                 .toList();
     }
@@ -283,24 +283,6 @@ public class AniListProvider implements CatalogProvider {
         return series;
     }
 
-    /**
-     * The other titles of the series answered lately, by id. Bounded, in memory: what a search
-     * answered from the persistent cache after a restart is matched on its title alone.
-     */
-    private final Map<String, List<String>> alternativeTitles = java.util.Collections.synchronizedMap(
-            new java.util.LinkedHashMap<>(256, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, List<String>> eldest) {
-                    return size() > 5000;
-                }
-            });
-
-    @Override
-    public List<String> alternativeTitles(String providerRef) {
-        List<String> titles = providerRef == null ? null : alternativeTitles.get(providerRef);
-        return titles == null ? List.of() : titles;
-    }
-
     private static boolean matchesTitle(AniListClient.Media media, String text) {
         if (text == null) {
             return true;
@@ -340,7 +322,7 @@ public class AniListProvider implements CatalogProvider {
                 : data.staff().staffMedia().nodes();
     }
 
-    private CatalogResult toResult(AniListClient.Media m) {
+    private static CatalogResult toResult(AniListClient.Media m) {
         List<String> others = new ArrayList<>();
         if (m.title() != null) {
             for (String t : new String[] {m.title().romaji(), m.title().english(), m.title().nativeTitle()}) {
@@ -352,9 +334,6 @@ public class AniListProvider implements CatalogProvider {
         if (m.synonyms() != null) {
             m.synonyms().stream().filter(t -> t != null && !t.isBlank()).map(String::strip).forEach(others::add);
         }
-        if (!others.isEmpty()) {
-            alternativeTitles.put(String.valueOf(m.id()), List.copyOf(others));
-        }
         // Trimmed: AniList stores some titles with a trailing line break ("…Volume 0\r\n").
         String title = m.title() == null ? null
                 : trimToNull(firstNonBlank(m.title().english(), m.title().romaji()));
@@ -364,7 +343,7 @@ public class AniListProvider implements CatalogProvider {
         VolumeParser.Parsed volume = VolumeParser.parse(title);
         return new CatalogResult("MANGA", title, author, year, cover, m.description(), null, null,
                 null, releaseDate(m.startDate()), volume.seriesTitle(), volume.volumeNumber(), null,
-                "anilist", String.valueOf(m.id()));
+                "anilist", String.valueOf(m.id()), null, others);
     }
 
     /**

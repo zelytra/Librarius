@@ -374,12 +374,11 @@ class CatalogRankerTest {
     @Test
     void recognisesAnAniListSeriesByItsSynonyms() {
         List<CatalogResult> candidates = List.of(
-                r("Attack on Titan", "Hajime Isayama").from("anilist", "53390").kind("MANGA").build(),
+                r("Attack on Titan", "Hajime Isayama").from("anilist", "53390").kind("MANGA").build()
+                        .withAlternativeTitles(List.of("Shingeki no Kyojin", "L'Attaque des Titans")),
                 r("L'attaque des titans - Tome 1", "Hajime Isayama").series("L'attaque des titans", 1).build());
 
-        List<CatalogResult> results = CatalogRanker.rank("l'attaque des titans", candidates, false,
-                r -> "anilist".equals(r.provider()) ? List.of("Shingeki no Kyojin", "L'Attaque des Titans") : List.of())
-                .results();
+        List<CatalogResult> results = CatalogRanker.rank("l'attaque des titans", candidates, false).results();
 
         assertTrue(results.stream().allMatch(r -> "MANGA".equals(r.kind())), results.toString());
         assertEquals("anilist", results.get(0).provider());
@@ -531,12 +530,12 @@ class CatalogRankerTest {
     @Test
     void aNovelIsNotAMangaBecauseAnAniListSynonymReadsLikeItsTitle() {
         List<CatalogResult> candidates = List.of(
-                r("My Little Prince", "Kjorelo").from("anilist", "1001").kind("MANGA").build(),
+                r("My Little Prince", "Kjorelo").from("anilist", "1001").kind("MANGA").build()
+                        .withAlternativeTitles(List.of("Le Petit Prince")),
                 r("Le petit prince", "Antoine de Saint-Exupéry").french().cover().popular(300).build(),
                 r("Le petit prince - Tome 2", "Antoine de Saint-Exupéry").series("Le petit prince", 2).french().build());
 
-        List<CatalogResult> results = CatalogRanker.rank("le petit prince", candidates, false,
-                r -> "anilist".equals(r.provider()) ? List.of("Le Petit Prince") : List.of()).results();
+        List<CatalogResult> results = CatalogRanker.rank("le petit prince", candidates, false).results();
 
         CatalogResult novel = results.stream().filter(r -> r.title().equals("Le petit prince")).findFirst().orElseThrow();
         assertEquals("BOOK", novel.kind());
@@ -580,6 +579,37 @@ class CatalogRankerTest {
         assertEquals(1, results.size(), results.toString());
         assertEquals("COMIC", results.get(0).kind());
         assertEquals(Integer.valueOf(40), results.get(0).popularity());
+    }
+
+    /**
+     * The BnF holds a "Tintin au Tibet" with neither genre nor number, a book to it, next to the
+     * comic: Open Library's record joined that book and led the page as one (#409).
+     */
+    @Test
+    void anUnclassifiedRecordOfAComicIsThatComic() {
+        List<CatalogResult> results = rank("tintin au tibet",
+                r("Tintin au Tibet", "Hergé").from("openlibrary", "OL1W").cover().popular(40),
+                r("Tintin au Tibet", "Hergé").french(),
+                r("Tintin au Tibet", "Hergé").series("Les aventures de Tintin", 20).kind("COMIC").french());
+
+        assertEquals(1, results.size(), titles(results).toString());
+        assertEquals("COMIC", results.get(0).kind());
+        assertEquals(Integer.valueOf(40), results.get(0).popularity());
+    }
+
+    /** The novel shares the comic's title, not its author: the comic's volumes still read in order (#409). */
+    @Test
+    void theVolumesOfAComicAdaptationComeInOrderBehindTheNovel() {
+        List<CatalogResult> results = rank("la horde du contrevent",
+                r("La horde du contrevent", "Alain Damasio").french().cover(),
+                r("Alticcio", "Éric Henninot").series("La horde du contrevent", 4).kind("COMIC").french().cover(),
+                r("L'escadre frêle", "Éric Henninot").series("La horde du contrevent", 2).kind("COMIC").french().cover(),
+                r("La horde du contrevent", "Éric Henninot").french().kind("COMIC"));
+
+        assertEquals("Alain Damasio", results.get(0).authors());
+        assertEquals("BOOK", results.get(0).kind());
+        assertEquals(List.of("La horde du contrevent", "La horde du contrevent - Tome 2 : L'escadre frêle",
+                "La horde du contrevent - Tome 4 : Alticcio", "La horde du contrevent"), titles(results));
     }
 
     @Test

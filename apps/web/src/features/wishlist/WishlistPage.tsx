@@ -30,6 +30,7 @@ import { AuthorNames } from '../author/AuthorNames';
 import { seriesIdOf } from '../series/series';
 import styles from './WishlistPage.module.css';
 import { toast } from '../../shared/ui/toast';
+import { apiUrl } from '../../shared/apiBase';
 import { STATS_QUERIES } from '../../shared/statsQueries';
 import { useToday } from '../../shared/today';
 
@@ -376,7 +377,7 @@ function WishlistContent() {
               // Either the real cover, or a colour derived from the title.
               const thumbStyle = {
                 background: w.book?.coverUrl
-                  ? `center/cover no-repeat url(${w.book.coverUrl})`
+                  ? `center/cover no-repeat url(${apiUrl(w.book.coverUrl)})`
                   : colorFor(title),
               };
               // Resolved only when the wish is the next volume of a series already followed;

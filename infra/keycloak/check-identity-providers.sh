@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Proves the sign-in with Google and Apple (#177) the chart sets up actually lands on
 # a running Keycloak, and asks the providers for the e-mail address only (#538) — and
-# that the same Job hardens the live realm (#578, #579, #581, #584).
+# that the same Job hardens the live realm (#578, #579, #581, #584) and, once an SMTP
+# relay is given, verifies addresses and lets a password be reset (#589).
 #
 # Nothing else can see it before staging does. The providers are configured by the
 # keycloak-setup Job, a bash script inside a Helm template; Apple is not even part
@@ -16,15 +17,19 @@
 #      Job talks to;
 #   4. runs the rendered Job script — twice, since it runs on every deploy — with
 #      dummy credentials;
-#   5. reads back the realm and the sign-in page.
+#   5. reads back the realm and the sign-in page;
+#   6. registers an account and waits for the verification mail, on a throwaway relay.
 #
-#   infra/keycloak/check-identity-providers.sh          # port 18098, or set PORT
+#   infra/keycloak/check-identity-providers.sh          # ports 18098 and 18097, or set PORT and MAIL_PORT
 #
-# Requires docker, helm, yq and curl. Run from anywhere.
+# Requires docker, helm, yq, openssl and curl. Run from anywhere.
 
 set -euo pipefail
 
 PORT="${PORT:-18098}"
+MAIL_PORT="${MAIL_PORT:-18097}"
+MAIL_IMAGE="axllent/mailpit:v1.35.1"
+MAIL="librarius-mail-check-$$"
 NETWORK="librarius-idp-check-$$"
 KEYCLOAK="librarius-keycloak"          # the host name the rendered Job calls
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -52,16 +57,21 @@ refute() { # refute <description> <haystack> <unexpected-substring>
 }
 
 cleanup() {
-  docker rm -f "$KEYCLOAK-$$" >/dev/null 2>&1 || true
+  docker rm -f "$KEYCLOAK-$$" "$MAIL" >/dev/null 2>&1 || true
   docker network rm "$NETWORK" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
 
 # ── 1. Render ─────────────────────────────────────────────────────────────────
-echo "Rendering the chart with both providers on"
+echo "Rendering the chart with both providers and the mail relay on"
+helm template librarius "$REPO/infra/helm/librarius" \
+  --set postgres.existingSecret=check --set keycloak.existingSecret=check >"$WORK/default.yaml"
+check "without a relay, the realm's mail settings are left alone" \
+  "$(grep -c -e verifyEmail -e smtpServer "$WORK/default.yaml" || true)" "0"
 helm template librarius "$REPO/infra/helm/librarius" \
   --set postgres.existingSecret=check --set keycloak.existingSecret=check \
+  --set keycloak.smtp.enabled=true \
   --set keycloak.identityProviders.google.enabled=true \
   --set keycloak.identityProviders.apple.enabled=true >"$WORK/rendered.yaml"
 
@@ -95,11 +105,22 @@ host_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else 
 
 echo "Starting $image on :$PORT"
 docker network create "$NETWORK" >/dev/null
+# Keycloak refuses a relay that does not encrypt: this one has a certificate of its own, which
+# Keycloak is told to trust.
+mkdir -p "$WORK/tls"
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=mail" \
+  -addext "subjectAltName=DNS:mail" -keyout "$WORK/tls/mail.key" -out "$WORK/tls/mail.pem" 2>/dev/null
+chmod -R a+rX "$WORK/tls"
+MSYS_NO_PATHCONV=1 docker run -d --name "$MAIL" --network "$NETWORK" --network-alias mail \
+  -p "$MAIL_PORT:8025" -v "$(host_path "$WORK/tls"):/tls:ro" \
+  -e MP_SMTP_TLS_CERT=/tls/mail.pem -e MP_SMTP_TLS_KEY=/tls/mail.key \
+  -e MP_SMTP_AUTH="check-user:check=pass" "$MAIL_IMAGE" >/dev/null
 MSYS_NO_PATHCONV=1 docker run -d --name "$KEYCLOAK-$$" --network "$NETWORK" \
   --network-alias "$KEYCLOAK" -p "$PORT:8081" \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
   -v "$(host_path "$REPO/infra/keycloak"):/opt/keycloak/data/import:ro" \
   -v "$(host_path "$WORK/providers"):/opt/keycloak/providers:ro" \
+  -v "$(host_path "$WORK/tls/mail.pem"):/tls/mail.pem:ro" -e KC_TRUSTSTORE_PATHS=/tls/mail.pem \
   "$image" start-dev --import-realm --http-port 8081 --http-relative-path /auth >/dev/null
 
 base="http://localhost:$PORT/auth"
@@ -127,6 +148,8 @@ run_setup() {
     -e APPLE_CLIENT_ID=fr.zelytra.pagivore.signin -e APPLE_TEAM_ID=ABCDE12345 \
     -e APPLE_KEY_ID=KEY1234567 \
     -e "APPLE_PRIVATE_KEY=$fake_key" \
+    -e SMTP_HOST=mail -e SMTP_PORT=1025 -e SMTP_FROM=no-reply@pagivore.test \
+    -e SMTP_USER=check-user -e "SMTP_PASSWORD=check=pass" \
     -v "$(host_path "$WORK/setup.sh"):/setup.sh:ro" "$image" /setup.sh
 }
 echo "Running the keycloak-setup Job"
@@ -171,6 +194,11 @@ check "a refresh token is used once"               "$(printf '%s' "$realm" | yq 
 check "sign-in events are kept"                    "$(printf '%s' "$realm" | yq -r '.eventsEnabled')" "true"
 check "for thirty days"                            "$(printf '%s' "$realm" | yq -r '.eventsExpiration')" "2592000"
 check "admin events are kept"                      "$(printf '%s' "$realm" | yq -r '.adminEventsEnabled')" "true"
+check "an address is verified"                     "$(printf '%s' "$realm" | yq -r '.verifyEmail')" "true"
+check "a forgotten password can be reset"          "$(printf '%s' "$realm" | yq -r '.resetPasswordAllowed')" "true"
+check "mail leaves from the address given"         "$(printf '%s' "$realm" | yq -r '.smtpServer.from')" "no-reply@pagivore.test"
+check "under the application's name"               "$(printf '%s' "$realm" | yq -r '.smtpServer.fromDisplayName')" "Pagivore"
+check "over STARTTLS off port 465"                 "$(printf '%s' "$realm" | yq -r '.smtpServer.starttls + "/" + .smtpServer.ssl')" "true/false"
 
 challenge="4Md_FO8pVFcpjDs3BIk-xjv1pQT3BzT0wTOgBsBgUGw"
 query="client_id=librarius-web&response_type=code&scope=openid"
@@ -181,10 +209,29 @@ login="$(curl -sS "$base/realms/librarius/protocol/openid-connect/auth?$query")"
 echo "Reading the sign-in page"
 check "it offers Google" "$login" 'id="social-google"'
 check "it offers Apple"  "$login" 'id="social-apple"'
+check "it offers to reset the password" "$login" "login-actions/reset-credentials"
+
+# A member registers: the verification mail has to reach the relay, or nobody can sign up.
+echo "Registering an account"
+jar="$WORK/cookies"
+action="$(curl -sS -c "$jar" "$base/realms/librarius/protocol/openid-connect/registrations?$query" \
+  | grep -o 'id="kc-register-form"[^>]*action="[^"]*"' | sed 's/.*action="//; s/"$//; s/&amp;/\&/g')"
+registered="$(curl -sS -L -b "$jar" -c "$jar" "$action" \
+  --data-urlencode username=mail-check --data-urlencode email=mail-check@example.org \
+  --data-urlencode password=first-Secret-1 --data-urlencode password-confirm=first-Secret-1)"
+check "it is asked to verify the address" "$registered" "mail-check@example.org"
+mails=""
+for _ in $(seq 1 15); do
+  mails="$(curl -sS "http://localhost:$MAIL_PORT/api/v1/messages")"
+  printf '%s' "$mails" | grep -q 'mail-check@example.org' && break
+  sleep 1
+done
+check "the verification mail reaches it"  "$mails" "mail-check@example.org"
+check "sent by the application"           "$mails" "no-reply@pagivore.test"
 
 echo
 if [ "$failures" -eq 0 ]; then
-  echo "Identity providers OK — set up by the chart's own Job, e-mail only."
+  echo "Identity providers and mail OK — set up by the chart's own Job."
 else
   echo "$failures check(s) failed."
   exit 1

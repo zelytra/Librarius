@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, SectionHeader } from '../../shared/ui/primitives';
+import { apiUrl } from '../../shared/apiBase';
 import { EmptyState } from '../../shared/ui/states';
 import { useGetApiReleasesUpcoming, type UpcomingReleaseDto } from '../../api/generated/librarius';
 import { formatReleaseDate, regionLabel, releaseVolumeLabel, sourceLabel } from './releases';
@@ -88,7 +89,7 @@ function ReleaseRow({ release, onOpen }: { release: UpcomingReleaseDto; onOpen?:
       <div
         className={styles.thumb}
         // The cover is a remote image, known only at render time.
-        style={release.coverUrl ? { background: `center/cover no-repeat url(${release.coverUrl})` } : undefined}
+        style={release.coverUrl ? { background: `center/cover no-repeat url(${apiUrl(release.coverUrl)})` } : undefined}
       />
       <div className={styles.body}>
         <div className={styles.title}>{release.seriesTitle ?? '—'}</div>

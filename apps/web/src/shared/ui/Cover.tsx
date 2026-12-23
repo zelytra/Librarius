@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { apiUrl } from '../apiBase';
 import { colorFor } from './coverPalette';
 import styles from './Cover.module.css';
 
@@ -104,7 +105,7 @@ export function Cover({
   const media = imageUrl && !errored && (
     <>
       <img
-        src={imageUrl}
+        src={apiUrl(imageUrl)}
         // Decorative: the title is already printed on the placeholder underneath and read
         // from the surrounding caption, so there is nothing here for i18n to own — an empty
         // alt is the correct value, not a stand-in for one.

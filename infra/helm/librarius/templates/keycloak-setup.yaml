@@ -91,7 +91,6 @@ spec:
               # to fifteen minutes; a password has ten characters at least and is neither the
               # username nor the e-mail; a refresh token is rotated and works twice at most — once
               # for the two tabs that refresh in the same instant — so a stolen one dies soon; sign-ins and admin changes are kept thirty days.
-              # E-mail verification waits for an SMTP server the chart does not have yet.
               $kc update realms/librarius \
                 -s bruteForceProtected=true -s permanentLockout=false \
                 -s failureFactor=10 -s waitIncrementSeconds=60 \
@@ -101,6 +100,24 @@ spec:
                 -s eventsEnabled=true -s eventsExpiration=2592000 \
                 -s adminEventsEnabled=true -s adminEventsDetailsEnabled=false
               echo "realm hardening applied"
+              {{- if include "librarius.smtp.enabled" . }}
+
+              # Mail (#589): the relay first, then what depends on it. Without one, asking for a
+              # verified address would lock every new account out. Port 465 speaks TLS from the
+              # first byte, any other has to upgrade with STARTTLS.
+              smtp_ssl=false
+              [ "$SMTP_PORT" = 465 ] && smtp_ssl=true
+              smtp_starttls=true
+              [ "$smtp_ssl" = true ] && smtp_starttls=false
+              $kc update realms/librarius \
+                -s "smtpServer.host=$SMTP_HOST" -s "smtpServer.port=$SMTP_PORT" \
+                -s "smtpServer.from=$SMTP_FROM" -s smtpServer.fromDisplayName=Pagivore \
+                -s smtpServer.auth=true -s "smtpServer.user=$SMTP_USER" \
+                -s "smtpServer.password=$SMTP_PASSWORD" \
+                -s "smtpServer.ssl=$smtp_ssl" -s "smtpServer.starttls=$smtp_starttls" \
+                -s verifyEmail=true -s resetPasswordAllowed=true
+              echo "realm mail applied"
+              {{- end }}
 
               # The web client signs in through the browser only (#578): a public client that
               # took the password grant let anyone try credentials without the sign-in page.
@@ -220,6 +237,19 @@ spec:
                 secretKeyRef:
                   name: {{ include "librarius.keycloak.secretName" . }}
                   key: {{ .Values.keycloak.secretKey }}
+            {{- if include "librarius.smtp.enabled" . }}
+            {{- $smtp := .Values.keycloak.smtp.secretName }}
+            - name: SMTP_HOST
+              valueFrom: { secretKeyRef: { name: {{ $smtp }}, key: host } }
+            - name: SMTP_PORT
+              valueFrom: { secretKeyRef: { name: {{ $smtp }}, key: port } }
+            - name: SMTP_FROM
+              valueFrom: { secretKeyRef: { name: {{ $smtp }}, key: from } }
+            - name: SMTP_USER
+              valueFrom: { secretKeyRef: { name: {{ $smtp }}, key: user } }
+            - name: SMTP_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $smtp }}, key: password } }
+            {{- end }}
             {{- if include "librarius.idp.enabled" (dict "ctx" . "idp" "google") }}
             {{- $google := .Values.keycloak.identityProviders.google.secretName }}
             - name: GOOGLE_CLIENT_ID

@@ -62,6 +62,14 @@ Call with (dict "ctx" $ "idp" "google").
 {{- end -}}
 
 {{/*
+Whether the realm sends mail (#589): forced on, or as soon as the relay's Secret exists.
+*/}}
+{{- define "librarius.smtp.enabled" -}}
+{{- $smtp := .Values.keycloak.smtp -}}
+{{- if or $smtp.enabled (lookup "v1" "Secret" .Release.Namespace $smtp.secretName) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
 A container's hardening (#582): no privilege escalation, every capability dropped but the ones
 an image cannot start without — pass them as (dict "add" (list "CHOWN" …)), or an empty dict.
 */}}

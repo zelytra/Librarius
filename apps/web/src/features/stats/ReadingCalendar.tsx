@@ -11,6 +11,7 @@ import { activeLanguage } from '../../i18n/languages';
 import { Icon } from '../../shared/ui/Icon';
 import { KindFilter } from '../../shared/ui/KindFilter';
 import { colorFor } from '../../shared/ui/coverPalette';
+import { apiUrl } from '../../shared/apiBase';
 import { useToday } from '../../shared/today';
 import styles from './ReadingCalendar.module.css';
 import './statsLocale';
@@ -205,7 +206,7 @@ export function ReadingCalendar({ initialMonth }: { initialMonth?: string }) {
               {cover && (
                 <img
                   className={styles.dayCover}
-                  src={cover}
+                  src={apiUrl(cover)}
                   // The day's label names the readings: the cover is decorative.
                   // eslint-disable-next-line no-restricted-syntax -- empty alt, not user-facing text
                   alt=""
@@ -238,10 +239,10 @@ export function ReadingCalendar({ initialMonth }: { initialMonth?: string }) {
               {/* The whole row opens the book's screen (#643). */}
               <Link to={`/detail/${r.itemId}`} className={styles.item}>
               {/* The cover beside each reading (#567): decorative, the title says what it is. */}
-              {coverOf(r.coverUrl) ? (
+              {r.coverUrl && coverOf(r.coverUrl) ? (
                 <img
                   className={styles.itemCover}
-                  src={r.coverUrl}
+                  src={apiUrl(r.coverUrl)}
                   // eslint-disable-next-line no-restricted-syntax -- empty alt, not user-facing text
                   alt=""
                   onError={() => lose(r.coverUrl)}

@@ -56,6 +56,7 @@ import { useToday } from '../../shared/today';
 import styles from './DetailPage.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
 import { StatusPicker } from '../../shared/ui/StatusPicker';
+import { apiUrl } from '../../shared/apiBase';
 import { toast } from '../../shared/ui/toast';
 import { Modal } from '../../shared/ui/Modal';
 import {
@@ -403,7 +404,7 @@ function EditionThumb({ url }: { url?: string }) {
   if (!url || failed === url) return <Icon name="menu_book" size={18} color="var(--faint)" />;
   return (
     <img
-      src={url}
+      src={apiUrl(url)}
       // eslint-disable-next-line no-restricted-syntax -- empty alt, not user-facing text
       alt=""
       loading="lazy"

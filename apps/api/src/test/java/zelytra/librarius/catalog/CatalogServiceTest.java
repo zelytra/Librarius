@@ -800,4 +800,14 @@ class CatalogServiceTest {
 
         assertEquals(1, truncating.asked.size());
     }
+
+    /** AniList's synonyms serve the ranking; a client has no use for them (#409). */
+    @Test
+    void keepsTheAlternativeTitlesOutOfItsAnswers() {
+        CatalogResult series = result("MANGA", "Attack on Titan").withAlternativeTitles(List.of("L'Attaque des Titans"));
+        CatalogService service = new CatalogService(List.of(new FakeProvider(Kind.MANGA, series)), passThroughCache());
+
+        assertEquals(List.of(), service.search(Set.of(), CatalogQuery.of("attack on titan"), 10).get(0).alternativeTitles());
+        assertEquals(List.of(), service.upcoming(Kind.MANGA, 10).get(0).alternativeTitles());
+    }
 }
