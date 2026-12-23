@@ -55,10 +55,10 @@ description closes the issue automatically on merge.
 ## Language
 
 Code, comments, commit messages, pull requests and this wiki: **English**. Two deliberate
-exceptions — the application's own user interface, which is **French** (the only locale so
-far, routed through i18n, never a hardcoded string), and the Flyway migrations that had
-already shipped before this rule existed, whose French comments stay as they are because
-Flyway checksums the whole file.
+exceptions — the application's own user interface, in **French and English** (routed through
+i18n, never a hardcoded string, every key in both `fr.json` and `en.json`), and the Flyway
+migrations that had already shipped before this rule existed, whose French comments stay as
+they are because Flyway checksums the whole file.
 
 ## Before every push
 

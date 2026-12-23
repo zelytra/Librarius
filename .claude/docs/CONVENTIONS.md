@@ -166,15 +166,13 @@ held identical content most of the time, and the extra merge bought nothing.
    `<sha>`, a changelog built from the commit subjects below, the chart aligned on the
    version, and a GitHub release. It **deploys nothing**. Full procedure and rollback:
    [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
-4. Production is deployed by **tagging** `main`, never by merging. It does not exist yet
-   — see [#103](https://github.com/zelytra/Librarius/issues/103), pending a domain.
+4. Production, https://pagivore.fr, is deployed by **tagging** `main`, never by merging:
+   [DEPLOYMENT § Production](../../docs/DEPLOYMENT.md).
 
 ### When a tag is cut
 
-**A version is tagged when its milestone closes**, and the tag carries the milestone's
-number: `v0.4 — Core product` fully closed → `v0.4.0` on the current `main`. Nothing else
-justifies a tag. A milestone still holding an open issue does not get one, however
-finished it feels.
+**When the owner asks for it**, and the version comes from the commits since the last final
+tag: [WORKFLOW § 4](WORKFLOW.md#4-merge-on-green-then-watch-the-deploy) (#725).
 
 Two consequences worth knowing before reaching for `git tag`:
 

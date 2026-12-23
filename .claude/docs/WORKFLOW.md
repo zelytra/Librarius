@@ -85,8 +85,8 @@ Dependabot pull request left to close itself once the versions are on `main`.
   authorisation, which needs no new question. It then follows the staging deploy and reports.
 - A pull request is merged (squash) only when every CI check is green, on its current head.
 - A red check is root-caused and fixed, never skipped or retried blindly.
-- Merging into `main` deploys to staging and runs the end-to-end journeys: when a change
-  touches the chart, a migration or a journey, follow that run to its end.
+- Merging into `main` deploys to staging: follow `cd.yml` to its end. The end-to-end journeys
+  are not in CI (#439): run `pnpm e2e` before merging a change that touches one.
 - What could only be checked by tests, and not by eye in a browser, is said so in the report.
 - **"Deploy a tag" means the agent picks the version itself** ([#725](https://github.com/zelytra/Librarius/issues/725)):
   no question asked. From the commits on `main` since the last final tag (`git log vX.Y.Z..origin/main`),
