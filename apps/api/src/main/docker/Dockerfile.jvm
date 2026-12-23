@@ -4,11 +4,18 @@ FROM eclipse-temurin:25-jdk AS build
 # The Maven wrapper (only-script) downloads Maven through curl.
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
+# Maven Central refuses some hosted runners (HTTP 429), for minutes at a time (#849). The
+# wrapper calls curl once and hides why it failed: curl waits up to 4 minutes in all
+# (1 s, 2 s, 4 s … 128 s) and reports the reason.
+RUN printf '%s\n' 'retry = 8' 'retry-all-errors' 'show-error' > /root/.curlrc
 WORKDIR /app
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
+# Maven and every dependency, in a layer that only the three files above invalidate.
+RUN ./mvnw -B -ntp dependency:resolve-plugins quarkus:go-offline
 COPY src/ src/
-RUN ./mvnw -B -ntp -DskipTests clean package
+# Offline: a change to the sources never depends on Maven Central.
+RUN ./mvnw -o -B -ntp -DskipTests clean package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /work

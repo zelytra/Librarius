@@ -46,5 +46,6 @@ jobs:
           file: ${{ matrix.file }}
           push: false
           tags: librarius-${{ matrix.name }}:pr-${{ github.event.number }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # One cache scope per image, or each build overwrites the cache of the other (#849).
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
