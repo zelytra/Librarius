@@ -146,11 +146,8 @@ public class CatalogFields {
 
     // ── Writers that keep the denormalised data in step ─────────────────────
 
-    /** The credit line and the people it names travel together, as when the work was created. */
     private void writeAuthors(Edition e, String value) {
-        e.work.authorsText = value;
-        e.work.authors.clear();
-        e.work.authors.addAll(authors.resolve(value));
+        authors.credit(e.work, value);
     }
 
     private void writeGenres(Edition e, String value) {

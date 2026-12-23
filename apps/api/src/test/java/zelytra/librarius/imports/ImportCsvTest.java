@@ -133,6 +133,18 @@ class ImportCsvTest {
                 ImportTitle.parse("Edgedancer (The Stormlight Archive, #2.5)"));
     }
 
+    /** Only Babelio lists the family name first: another site's file is read as it is. */
+    @Test
+    void keepsTheAuthorsOfAnotherFileInTheirOrder() {
+        ImportedBook book = ImportService.parseCsv("""
+                Titre;Auteur;Statut
+                Dune;Frank Herbert;Lu
+                """).get(0);
+
+        assertEquals("Frank Herbert", book.author());
+        assertEquals(null, book.listedAuthor());
+    }
+
     /**
      * The file as Babelio really writes it (#845): a backtick in « Date d`entrée », a time after
      * the date, the family name first, half stars, and codes of its own where an ISBN is missing.
@@ -149,6 +161,11 @@ class ImportCsvTest {
 
         assertEquals(List.of(LocalDate.of(2025, 6, 8), LocalDate.of(2025, 6, 9), LocalDate.of(2025, 6, 10)),
                 books.stream().map(ImportedBook::acquiredAt).toList());
+        // In reading order (#847), the line of the file kept to find what an earlier import wrote.
+        assertEquals(List.of("Albert Camus", "Charles Baudelaire", "Voltaire"),
+                books.stream().map(ImportedBook::author).toList());
+        assertEquals("Camus Albert", books.get(0).listedAuthor());
+        assertEquals(null, books.get(2).listedAuthor());
         assertEquals("9782070360024", books.get(0).isbn13());
         // A code of Babelio's is no ISBN: nothing may be looked up with it.
         assertEquals(null, books.get(1).isbn13());
@@ -166,9 +183,9 @@ class ImportCsvTest {
     void readsABabelioExportAndFilesItsWishesOnTheWishlist() {
         String csv = """
                 "ISBN";"Titre";"Auteur";"Editeur";"Date de publication";"Date d'entrée dans Babelio";"Statut";"Note"
-                "9782266320481";"Dune";"Frank Herbert";"Pocket";"2021-03-11";"2024-05-02";"Lu";"4"
-                "9782070360024";"L'Étranger";"Albert Camus";"Gallimard";"1971-12-01";"03/06/2024";"A lire";"0"
-                "9782253006329";"Vingt mille lieues sous les mers";"Jules Verne";"Le Livre de Poche";"";"2024-07-01";"Pense-bête";""
+                "9782266320481";"Dune";"Herbert Frank";"Pocket";"2021-03-11";"2024-05-02";"Lu";"4"
+                "9782070360024";"L'Étranger";"Camus Albert";"Gallimard";"1971-12-01";"03/06/2024";"A lire";"0"
+                "9782253006329";"Vingt mille lieues sous les mers";"Verne Jules";"Le Livre de Poche";"";"2024-07-01";"Pense-bête";""
                 """;
         List<ImportedBook> books = ImportService.parseCsv(csv);
 
