@@ -201,7 +201,7 @@
     "steps": {
       "import": {
         "title": "Already have a library?",
-        "description": "Import it from Booknode, Babelio or a CSV file: your titles arrive in one click, nothing to retype.",
+        "description": "Import it from Booknode, Babelio, Mangacollec or a CSV file: your titles arrive with nothing to retype.",
         "action": "Import my library"
       },
       "discover": {
@@ -779,7 +779,7 @@
     },
     "import": {
       "title": "Import my library",
-      "description": "From Booknode with your username, Babelio with its export, or a CSV file (Goodreads…).",
+      "description": "From Booknode, Babelio, Mangacollec, or a CSV file (Goodreads…). Pick where your books come from.",
       "signIn": "Sign in to import",
       "submit": "Import",
       "csv": "Import a CSV file",
@@ -816,7 +816,9 @@
         "choose": "Choose the Babelio files",
         "open": "Open Babelio"
       },
-      "unknownFile": "Pagivore does not recognize this file."
+      "unknownFile": "Pagivore does not recognize this file.",
+      "receiveSignIn": "Sign in to Pagivore, then go back to Mangacollec and tap “Envoyer à Pagivore” again.",
+      "receiveFile": "Your collection did not make it here. On Mangacollec, tap “Enregistrer le fichier”, then import it with “Import a file”, below."
     },
     "export": {
       "title": "Export my data",

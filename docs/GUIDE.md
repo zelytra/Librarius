@@ -390,10 +390,22 @@ Babelio te laisse télécharger ta bibliothèque :
 Tes « Pense-bête » arrivent dans ta liste d'envies. Le fichier ne contient ni couvertures ni
 dates de lecture ; les couvertures sont complétées ensuite grâce à l'ISBN.
 
-### Et Mangacollec ?
+### Depuis Mangacollec
 
-Mangacollec ne permet pas d'exporter sa collection, et ne laisse aucune autre application la
-lire. L'import n'est donc pas proposé.
+Mangacollec ne permet pas d'exporter sa collection. Un **favori** la lit sur ta propre page
+Mangacollec et l'envoie dans Pagivore : tomes possédés, tomes lus, dates et ISBN.
+
+Dans Réglages → Importer, choisis Mangacollec, puis **iPhone**, **Android** ou **Ordinateur** :
+chaque étape est montrée avec une image. Le favori ne s'installe qu'une fois. Ensuite, il suffit
+d'ouvrir ta collection, de lancer le favori et de toucher **« Envoyer à Pagivore »**.
+
+- La fenêtre ouverte par l'application installée n'est pas ton navigateur : elle n'a pas tes
+  favoris. Sur iPhone, touche la boussole pour passer dans Safari ; sur Android, les trois
+  points puis « Ouvrir dans Chrome ».
+- Si Pagivore te demande de te connecter, connecte-toi, reviens sur Mangacollec et touche
+  « Envoyer à Pagivore » à nouveau.
+- Si rien n'arrive, touche **« Enregistrer le fichier »** sur Mangacollec, puis choisis ce fichier
+  avec « Importer un fichier ».
 
 ### Depuis un fichier CSV
 

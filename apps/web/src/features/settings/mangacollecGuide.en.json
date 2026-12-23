@@ -1,0 +1,109 @@
+{
+  "intro": "Mangacollec has no export. A bookmark reads your collection from your own Mangacollec page and sends it here: volumes owned, volumes read, dates and ISBNs.",
+  "devices": {
+    "iphone": "iPhone",
+    "android": "Android",
+    "computer": "Computer"
+  },
+  "ready": {
+    "iphone": "Bookmark already set up? Only steps 2, 6 and 7 are needed.",
+    "android": "Bookmark already set up? Only steps 2, 6 and 7 are needed.",
+    "computer": "Bookmark already set up? Start at step 3."
+  },
+  "pseudo": "Mangacollec username",
+  "open": "Open my collection",
+  "copy": "Copy the bookmark",
+  "copied": "Bookmark copied",
+  "copyFailed": "The copy was refused. Tap “Copy the bookmark” again.",
+  "bookmark": "Pagivore",
+  "steps": {
+    "iphone": {
+      "copy": { "title": "Copy the bookmark", "text": "It is a piece of code you will paste in step 5." },
+      "open": {
+        "title": "Open your collection",
+        "text": "Type your username, then tap “Open my collection”.",
+        "window": "The window that opens is not Safari yet. Tap the compass, at the bottom right, to switch to it."
+      },
+      "add": {
+        "title": "Add the page to your favorites",
+        "text": "Tap Share, then “Add to Favorites” and “Save”. If you do not see Share, open the menu next to the address."
+      },
+      "manage": {
+        "title": "Edit that favorite",
+        "text": "Tap the address bar: your favorites appear. Touch and hold the new one, then tap “Edit”."
+      },
+      "edit": {
+        "title": "Paste the code",
+        "text": "Change the name to “Pagivore”. Erase the whole address, paste the code instead, then tap “Save”."
+      },
+      "run": {
+        "title": "Run the favorite",
+        "text": "On your Mangacollec page, tap the address bar, then the “Pagivore” favorite."
+      },
+      "send": {
+        "title": "Send your collection",
+        "text": "Tap “Envoyer à Pagivore”, at the bottom of the page. If Safari asks you to sign in to Pagivore, sign in, go back to Mangacollec and tap it again."
+      }
+    },
+    "android": {
+      "copy": { "title": "Copy the bookmark", "text": "It is a piece of code you will paste in step 5." },
+      "open": {
+        "title": "Open your collection",
+        "text": "Type your username, then tap “Open my collection”.",
+        "window": "The window that opens is not Chrome yet. Tap the three dots, at the top right, then “Open in Chrome”."
+      },
+      "add": {
+        "title": "Bookmark the page",
+        "text": "Tap the three dots, at the top right, then the star."
+      },
+      "manage": {
+        "title": "Edit that bookmark",
+        "text": "Tap the three dots, then “Bookmarks”. To the right of the page you just added, tap the three dots, then “Edit”."
+      },
+      "edit": {
+        "title": "Paste the code",
+        "text": "Change the name to “Pagivore”. Erase the whole URL, paste the code instead, then go back."
+      },
+      "run": {
+        "title": "Run the bookmark",
+        "text": "On your Mangacollec page, tap the address bar, type “Pagivore”, then tap the line with the star."
+      },
+      "send": {
+        "title": "Send your collection",
+        "text": "Tap “Envoyer à Pagivore”, at the bottom of the page. If nothing arrives here, tap “Enregistrer le fichier”, then import that file below."
+      }
+    },
+    "computer": {
+      "bar": {
+        "title": "Show the bookmarks bar",
+        "text": "Press Ctrl + Shift + B, or ⌘ + Shift + B on a Mac."
+      },
+      "drag": { "title": "Drag this button to the bar", "text": "Hold the click and drop it on the bookmarks bar." },
+      "open": { "title": "Open your collection", "text": "Type your username, then click “Open my collection”." },
+      "run": { "title": "Run the bookmark", "text": "On your Mangacollec page, click “Pagivore” in the bookmarks bar." },
+      "send": {
+        "title": "Send your collection",
+        "text": "Click “Envoyer à Pagivore”, at the bottom of the page. The import starts in Pagivore."
+      }
+    }
+  },
+  "art": {
+    "page": "My collection",
+    "address": "mangacollec.com",
+    "share": "Share",
+    "addBookmark": "Add Bookmark to…",
+    "addFavorite": "Add to Favorites",
+    "quickNote": "Add to Quick Note",
+    "favorites": "Favorites",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "openInChrome": "Open in Chrome",
+    "newTab": "New tab",
+    "find": "Find in page",
+    "name": "Name",
+    "url": "URL",
+    "send": "Envoyer à Pagivore",
+    "shift": "Shift"
+  }
+}

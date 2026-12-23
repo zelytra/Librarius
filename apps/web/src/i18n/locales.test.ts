@@ -21,6 +21,8 @@ import coverEn from '../shared/cover/cover.en.json';
 import coverFr from '../shared/cover/cover.fr.json';
 import scanEn from '../features/scan/scan.en.json';
 import scanFr from '../features/scan/scan.fr.json';
+import mangacollecGuideEn from '../features/settings/mangacollecGuide.en.json';
+import mangacollecGuideFr from '../features/settings/mangacollecGuide.fr.json';
 
 /**
  * The locales, checked against each other rather than spot-checked.
@@ -199,6 +201,8 @@ describe('keys the code uses', () => {
     ['catalogEdit', catalogEditFr, catalogEditEn],
     ['scan', scanFr, scanEn],
     ['cover', coverFr, coverEn],
+    // The illustrated Mangacollec import (#839), read on one source of one Settings screen.
+    ['mangacollecGuide', mangacollecGuideFr, mangacollecGuideEn],
   ])('every %s key written as a literal exists in its namespace, in both languages', (ns, frFile, enFile) => {
     const own = { fr: flatten(frFile as Node), en: flatten(enFile as Node) };
     expect([...own.en.keys()].sort()).toEqual([...own.fr.keys()].sort());

@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { bookmarkletHref, collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, pagivoreSaver, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
 
 /** A Booknode library page: rows, and the pagination naming the last page. */
 function booknodePage(titles: string[], last: number): string {
@@ -324,6 +324,45 @@ describe('collectLibrary', () => {
 });
 
 describe('collectLibrary on Mangacollec', () => {
+  /**
+   * #839: signed out, a member's public page is drawn from answers the site keeps on the page.
+   * The collection is one of them, whole: it is read there, with no token and no request.
+   */
+  test("reads the public page's own copy of the collection, without a single request", async () => {
+    const collection = { editions: [], volumes: [{ id: 'v1' }], possessions: [{ volume_id: 'v1' }], reads: [] };
+    const fetch = vi.fn();
+    const { env: e, saved, alerts } = env({
+      location: { hostname: 'www.mangacollec.com', pathname: '/user/alice/collection', href: 'https://www.mangacollec.com/user/alice/collection' },
+      fetch,
+      storage: [],
+      global: { fetch: vi.fn(), APP$BOOT: { responses: Promise.resolve([{ username: 'alice' }, collection, { publishers: [] }]) } } as unknown as typeof globalThis,
+    });
+
+    await collectLibrary(e);
+
+    expect(saved).toEqual([expect.objectContaining({ source: 'mangacollec', pages: [JSON.stringify(collection)] })]);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(alerts).toEqual([]);
+  });
+
+  test.each([
+    ['holds no collection', () => Promise.resolve([{ username: 'alice' }, null])],
+    ['failed to load', () => Promise.reject(new Error('404'))],
+  ])('goes on to the other ways when what the page keeps %s', async (_, responses) => {
+    const { env: e, saved, alerts } = env({
+      location: { hostname: 'www.mangacollec.com', pathname: '/user/alice/collection', href: 'https://www.mangacollec.com/user/alice/collection' },
+      fetch: vi.fn(() => Promise.resolve(new Response('', { status: 401 }))),
+      storage: [],
+      global: { fetch: vi.fn(), APP$BOOT: { responses: responses() } } as unknown as typeof globalThis,
+    });
+
+    await collectLibrary(e);
+
+    expect(saved).toEqual([]);
+    // Says what the reader can do next, in words that hold for the bookmark and for the app.
+    expect(alerts[0]).toContain('mangacollec.com/user/ton-pseudo/collection');
+  });
+
   /** #456: on Mangacollec, the session in the page's storage reads the reader's collection. */
   test("reads a Mangacollec collection with the session the site keeps, and saves it as is", async () => {
     // A stand-in session, deliberately without entropy: a random-looking literal would read
@@ -691,5 +730,145 @@ describe('the in-app collector', () => {
     const file: CollectedFile = { format: 'librarius-collect', version: COLLECTOR_VERSION, source: 'babelio', collectedAt: '2026-11-21T10:00:00Z', pages: ['<ul></ul>'] };
     postToApp(file);
     expect(postMessage).toHaveBeenCalledWith({ detail: file });
+  });
+});
+
+/** #839: the bookmark a reader runs on their Mangacollec page, in their own browser. */
+describe('bookmarkletHref', () => {
+  test('is the collector, self-contained, saving through the send button', () => {
+    const href = bookmarkletHref();
+    expect(href.split(':', 1)[0]).toBe('javascript');
+    const code = decodeURIComponent(href.slice(href.indexOf(':') + 1));
+    // It must parse on its own: a reference to this module would break once serialized.
+    expect(() => new Function(code)).not.toThrow();
+    expect(code).toContain('Envoyer à Pagivore');
+    // Aimed at the Pagivore that built it, production or staging.
+    expect(code).toContain(JSON.stringify(window.location.origin));
+  });
+
+  test('holds no line break: some browsers refuse such an address (#487)', () => {
+    expect(decodeURIComponent(bookmarkletHref())).not.toMatch(/[\r\n]/);
+  });
+});
+
+/** #799, #839: the bookmark hands the collection to the Pagivore tab it opens. */
+describe('pagivoreSaver', () => {
+  const origin = 'https://pagivore.fr';
+  const file: CollectedFile = {
+    format: 'librarius-collect',
+    version: COLLECTOR_VERSION,
+    source: 'mangacollec',
+    collectedAt: '2026-12-23T12:00:00.000Z',
+    pages: ['{"editions":[],"volumes":[],"possessions":[]}'],
+  };
+
+  /** The source site's tab: `open` gives the Pagivore tab, whose messages arrive on `win`. */
+  function sourceTab(opened: { postMessage: ReturnType<typeof vi.fn> } | null) {
+    const target = new EventTarget();
+    const open = vi.fn(() => opened);
+    const win = Object.assign(target, { open, document }) as unknown as Window;
+    const answer = (from: string, data: unknown, source: unknown = opened) =>
+      target.dispatchEvent(new MessageEvent('message', { origin: from, data, source: source as Window }));
+    return { win, open, answer };
+  }
+  const send = () => screen.getByRole('button', { name: 'Envoyer à Pagivore' });
+  const saveFile = () => screen.queryByRole('button', { name: 'Enregistrer le fichier' });
+
+  let downloads: string[];
+  beforeEach(() => {
+    downloads = [];
+    vi.useFakeTimers();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:collected');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  test('opens Pagivore on the tap, sends the file once it is ready, then says so', () => {
+    const pagivore = { postMessage: vi.fn() };
+    const { win, open, answer } = sourceTab(pagivore);
+
+    pagivoreSaver(origin, win)(file);
+    expect(open).not.toHaveBeenCalled(); // Nothing opens before the reader's tap.
+
+    send().click();
+    expect(open).toHaveBeenCalledWith('https://pagivore.fr/settings/data?receive=1', 'pagivore-import');
+
+    answer(origin, { type: 'pagivore-ready' });
+    expect(pagivore.postMessage).toHaveBeenCalledWith({ type: 'pagivore-collected', file }, origin);
+
+    answer(origin, { type: 'pagivore-received' });
+    expect(screen.getByText(/Collection envoyée/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    // It arrived: the file is never offered on top.
+    vi.advanceTimersByTime(60_000);
+    expect(saveFile()).not.toBeInTheDocument();
+  });
+
+  test('sends nothing to a window that is not the Pagivore tab it opened', () => {
+    const pagivore = { postMessage: vi.fn() };
+    const { win, answer } = sourceTab(pagivore);
+
+    pagivoreSaver(origin, win)(file);
+    send().click();
+    answer('https://evil.example', { type: 'pagivore-ready' });
+    answer(origin, { type: 'pagivore-ready' }, { postMessage: vi.fn() });
+
+    expect(pagivore.postMessage).not.toHaveBeenCalled();
+  });
+
+  /** Pagivore asked to sign in first: the reader comes back and sends again. */
+  test('can be sent again, once', () => {
+    const pagivore = { postMessage: vi.fn() };
+    const { win, open, answer } = sourceTab(pagivore);
+
+    pagivoreSaver(origin, win)(file);
+    send().click();
+    send().click();
+    answer(origin, { type: 'pagivore-ready' });
+
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(pagivore.postMessage).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * On Android, Pagivore's address may open the installed app, which has no link to this tab:
+   * nobody answers. The reader is offered the file instead of waiting for nothing.
+   */
+  test('offers the file when Pagivore does not answer', () => {
+    const { win } = sourceTab({ postMessage: vi.fn() });
+
+    pagivoreSaver(origin, win)(file);
+    send().click();
+    expect(saveFile()).not.toBeInTheDocument();
+    vi.advanceTimersByTime(8_000);
+
+    saveFile()!.click();
+    expect(downloads).toEqual(['librarius-mangacollec.json']);
+  });
+
+  test('offers the file at once when the browser refuses to open the tab', () => {
+    const { win } = sourceTab(null);
+
+    pagivoreSaver(origin, win)(file);
+    send().click();
+
+    saveFile()!.click();
+    expect(downloads).toEqual(['librarius-mangacollec.json']);
+  });
+
+  test('draws one button however often the bookmark is run', () => {
+    const { win } = sourceTab(null);
+
+    pagivoreSaver(origin, win)(file);
+    pagivoreSaver(origin, win)(file);
+
+    expect(screen.getAllByRole('button', { name: 'Envoyer à Pagivore' })).toHaveLength(1);
   });
 });

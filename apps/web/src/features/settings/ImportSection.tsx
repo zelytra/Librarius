@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import {
   usePostApiImportSource,
 } from '../../api/generated/librarius';
 import type { ImportJobDto } from '../../api/generated/librarius';
+import type { CollectedFile } from './collector';
 import { isMangacollecCollection } from './mangacollec';
 import styles from './ImportSection.module.css';
 import buttonStyles from '../../shared/ui/primitives.module.css';
@@ -24,13 +25,10 @@ import { STATS_QUERIES } from '../../shared/statsQueries';
 
 type Source = 'booknode' | 'babelio' | 'mangacollec';
 
-/**
- * The sources a browser can import from. Mangacollec is not one (#836): it exports nothing, its API
- * answers its own clients only, and no page may script another site. The mobile app, whose window
- * runs the collector, imports from it too (#570).
- */
-const WEB_SOURCES: Source[] = ['booknode', 'babelio'];
-const APP_SOURCES: Source[] = [...WEB_SOURCES, 'mangacollec'];
+const SOURCES: Source[] = ['booknode', 'babelio', 'mangacollec'];
+
+// The guide, its pictures and the bookmark it installs load for the readers who need them (#839).
+const MangacollecGuide = lazy(() => import('./MangacollecGuide').then((m) => ({ default: m.MangacollecGuide })));
 
 const cx = (...names: string[]) => names.join(' ');
 
@@ -108,6 +106,27 @@ export function ImportSection() {
   const { mutateAsync: importFromSource, isPending: startingScrape } = usePostApiImportSource();
   const { mutateAsync: importCsv, isPending: startingCsv } = usePostApiImportCsv();
   const { mutateAsync: importCollected, isPending: startingCollected } = usePostApiImportCollected();
+
+  // Opened by the bookmark's « Envoyer à Pagivore » (#799): the Mangacollec tab hands the
+  // collection over. Without a link to that tab, the reader is asked for the file instead.
+  const [receiving] = useState(() => new URLSearchParams(window.location.search).get('receive') === '1');
+  const importReceived = useRef<(file: CollectedFile) => Promise<void>>(async () => {});
+  useEffect(() => {
+    importReceived.current = importFile;
+  });
+  useEffect(() => {
+    if (!receiving || !auth.authed) return;
+    let stop = () => {};
+    let live = true;
+    void import('./receiveCollected').then((m) => {
+      if (live) stop = m.listenForCollected(window, (file) => importReceived.current(file));
+    });
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [receiving, auth.authed]);
+
   // Follows the running import, stopping the poll the moment it is no longer RUNNING.
   const { data: job } = useGetApiImportJobsJobId(jobId ?? '', {
     query: {
@@ -158,15 +177,24 @@ export function ImportSection() {
     }
   }
 
+  /** Imports what the collector read, whichever way it came back. */
+  async function importFile(file: CollectedFile) {
+    reset();
+    try {
+      const started = await importCollected({ data: { source: file.source, pages: file.pages } });
+      if (started.id) setJobId(started.id);
+    } catch (e) {
+      setError(failureMessage(t, e, t('settings.import.unavailable')));
+    }
+  }
+
   /** Signs in to the source in the app's own window, then imports what the collector sent back. */
   async function runInApp() {
     reset();
     try {
       const { collectInApp } = await import('./inAppImport');
       const file = await collectInApp(source);
-      if (!file) return; // The reader closed the window: nothing to import.
-      const started = await importCollected({ data: { source: file.source, pages: file.pages } });
-      if (started.id) setJobId(started.id);
+      if (file) await importFile(file); // Without one, the reader closed the window.
     } catch (e) {
       setError(failureMessage(t, e, t('settings.import.unavailable')));
     }
@@ -221,6 +249,11 @@ export function ImportSection() {
     <>
       <h3 className={styles.title}>{t('settings.import.title')}</h3>
       <p className={styles.intro}>{t('settings.import.description')}</p>
+      {receiving && (!auth.authed || !window.opener) && (
+        <p className={styles.receive} role="status">
+          {t(auth.authed ? 'settings.import.receiveFile' : 'settings.import.receiveSignIn')}
+        </p>
+      )}
 
       {!auth.authed ? (
         <Button variant="secondary" onClick={auth.login}>
@@ -235,7 +268,7 @@ export function ImportSection() {
               setSource(s);
               reset();
             }}
-            options={(native ? APP_SOURCES : WEB_SOURCES).map((id) => ({ id, label: t(`settings.import.sources.${id}`) }))}
+            options={SOURCES.map((id) => ({ id, label: t(`settings.import.sources.${id}`) }))}
           />
           {importsByHandle(source) ? (
             <div className={styles.handleRow}>
@@ -285,6 +318,12 @@ export function ImportSection() {
                 </Button>
               </>
             )
+          )}
+
+          {!native && source === 'mangacollec' && (
+            <Suspense fallback={<Loading size="compact" pending />}>
+              <MangacollecGuide />
+            </Suspense>
           )}
 
           <button onClick={() => fileInput.current?.click()} disabled={busy} className={styles.fileButton}>

@@ -37,7 +37,7 @@ describe('OnboardingFlow', () => {
   test('names every source the import reads', () => {
     renderFlow();
 
-    expect(sheet().getByText(/Booknode, Babelio ou un fichier CSV/)).toBeInTheDocument();
+    expect(sheet().getByText(/Booknode, Babelio, Mangacollec ou un fichier CSV/)).toBeInTheDocument();
   });
 
   test('moves through the three steps in order', async () => {

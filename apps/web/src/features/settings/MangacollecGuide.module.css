@@ -1,0 +1,102 @@
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--fs-13-5);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.ready {
+  composes: text;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  /* One column on a phone, as many as fit on a wide screen. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.number {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
+  font-size: var(--fs-13-5);
+}
+
+.window {
+  composes: text;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 11px 14px;
+  /* 16 px: anything smaller makes Safari zoom the page when the field is touched. */
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.link {
+  text-decoration: none;
+}
+
+.bookmark {
+  composes: link;
+  cursor: grab;
+}
+
+.done {
+  composes: text;
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
+.failed {
+  composes: text;
+  color: var(--danger-ink);
+}

@@ -108,7 +108,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | GET | `/api/stats/value` | What the library (`ownership = OWNED`, publisher's price) and the wishlist (market price, else the reader's estimate) are worth (`ValueDto`, #421) |
 | POST | `/api/import/{source}` | Import by handle — `{ "handle": "…" }`. Only `booknode` fetches anything: `babelio` is registered but answers 400 on every handle, since Babelio publishes no library ([Import](#import)) |
 | POST | `/api/import/csv` | CSV import (the body is the raw content) |
-| POST | `/api/import/mangacollec` | Removed by #503: answers a job that fails, saying it is not available (`MangacollecUserImporter`) |
+| POST | `/api/import/mangacollec` | Removed by #503: answers a job that fails, saying where the import screen shows the steps (`MangacollecUserImporter`, #839) |
 | PUT | `/api/me/avatar` | Profile picture (#500): raw `image/jpeg`, `image/png` or `application/octet-stream` body → 204. 400 empty, 413 over 2 MB or 8000 px a side / 40 MP, 415 not a JPEG/PNG by magic bytes or undecodable. `AvatarService` crops to the centre square and re-encodes a 256 px JPEG |
 | DELETE | `/api/me/avatar` | 204, idempotent |
 | GET | `/api/users/{id}/avatar` | `image/jpeg`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`, `Cache-Control: private, max-age=86400`; 404 none, unknown or across a block |
@@ -937,7 +937,8 @@ is 32 MB. The import runs as a background job like the CSV one. Pages saved from
 **Mangacollec (#448, #456).** The document mangacollec.com loads for a member (normalised arrays: `series`,
 `editions`, `volumes`, `possessions`, `reads`, `boxes`, `box_possessions`…), read as it is
 rather than bound to a DTO. It arrives only as the single page of a collected file
-(`source: mangacollec`, #503): the collector on mangacollec.com keeps the collection the site itself loaded, else replays
+(`source: mangacollec`, #503): the collector on mangacollec.com reads the copy a signed-out public page
+keeps (`APP$BOOT`, #839), else the collection the site itself loaded, else replays
 every header the site's own signed requests carried (a `fetch`/`XMLHttpRequest` hook — the API
 refuses a request without its `X-App-*`/`X-System-*` headers, #714), then a stored token,
 then the cookies, and saves a body only if it has `volumes`, `editions` and

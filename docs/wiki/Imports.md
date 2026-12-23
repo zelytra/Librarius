@@ -42,9 +42,9 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   A page refused **part-way** keeps what the earlier pages read: the job ends `DONE` with those
   titles and a `warning` naming the page it stopped at and asking to import again
   (`IncompleteImportException`, #644) — it no longer passes for the whole library.
-- **The collector** (mobile app only since #836, `features/settings/collector.ts`): a script that
-  runs in the source site's page, in the member's session. Its files carry `version`
-  (`COLLECTOR_VERSION`); a file saved by the bookmarklet the web app once offered still imports.
+- **The collector** (`features/settings/collector.ts`): a script that runs in the source site's
+  page, in the member's browser — injected by the mobile app (#570), or run from a bookmark on the
+  web, for Mangacollec only (#839). Its files carry `version` (`COLLECTOR_VERSION`).
   It walks every page and keeps only the library rows (Babelio's `li.lib-book` items, never the
   site's menus). On Babelio it also
   follows the wish filter — « Wishlist » (`?s1=3`) on the live site (#506), « Pense-bête » on
@@ -57,9 +57,13 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   `lib-status--3` row, or one labelled « Wishlist » / « Pense-bête », is filed on the wishlist.
 - **Mangacollec** (#448, #456, #503): Mangacollec has no export, but its site loads a member's
   whole collection as one JSON document from `api.mangacollec.com/v2/users/me/collection`.
-  The **collector** is the only way in, so the web app does not offer Mangacollec (section
-  below) — the pseudo was removed (#503), and `POST /api/import/mangacollec` answers that it is
-  not available. On mangacollec.com the collector listens to the site's own requests to its API
+  The **collector** is the only way in, from a bookmark on the web (section below) — the pseudo
+  was removed (#503), and `POST /api/import/mangacollec` answers where to go instead.
+  **Signed out**, `/user/<pseudo>/collection` is drawn from answers the site preloads and keeps in
+  `window.APP$BOOT.responses`, a promise of an array that holds the whole collection document. The
+  collector reads it there first (#839): no token, no request. That copy is the page first loaded,
+  so a reader who browsed from another page must reload.
+  **Signed in**, the site preloads nothing. The collector then listens to the site's own requests to its API
   (`fetch` and `XMLHttpRequest`, the hook kept between two clicks). When it hears the site load
   `/v2/users/me/collection` itself, it keeps a copy of that answer and replays nothing (#714).
   Otherwise it asks for a **fresh token** the way the site does (#748): the web app keeps no
@@ -96,20 +100,48 @@ no cover and no reading date; the enrichment finds covers from the ISBN.
 The columns come from public descriptions of the file, not from a real export: its encoding, date
 format and rating scale are still to be checked on one.
 
-## Mangacollec is not offered on the web (#836)
+## Mangacollec on the web: a bookmark, shown step by step (#839)
 
-The PWA is the only supported client, and it has no simple way into Mangacollec. What was
-considered, so that it is not tried again:
+Mangacollec left the web in #836 because readers could not install its bookmarklet. It is back at
+the owner's request, with the steps drawn for the device in hand
+(`features/settings/MangacollecGuide.tsx`, its pictures in `GuideArt.tsx`).
+
+- **The guide** starts on the reader's own device (an iPad calls itself a Mac: `maxTouchPoints`
+  tells them apart). Every step done outside Pagivore has a picture; a step done on the screen has
+  its real button. Phones cannot drag a bookmark: the reader copies the code, bookmarks the page,
+  then replaces that bookmark's address.
+- **The installed app opens other sites in an overlay** (`SFSafariViewController`, a Custom Tab) that
+  has no bookmarks. The guide says how to leave it — the compass, or « Ouvrir dans Chrome » — when
+  Pagivore runs installed, or when the steps read are another device's.
+- **On Android, a bookmark is run from the address bar**, by typing its name: opened from the
+  bookmarks list, it does not act on the current page.
+- **`bookmarkletHref()`** serializes `collectLibrary` with `pagivoreSaver` on one line, aimed at the
+  Pagivore that built it. Both functions are self-contained, and hold no `//` comment.
+- **« Envoyer à Pagivore »** opens `/settings/data?receive=1` from the tap. That screen posts
+  `pagivore-ready` to its opener, the bookmark answers with the file, the screen imports it through
+  `POST /api/import/collected` and replies `pagivore-received` (`receiveCollected.ts`). The screen
+  accepts messages from `https://(www.)mangacollec.com` only, the bookmark from Pagivore's origin and
+  from the tab it opened only.
+- **Signed out of Pagivore**, the screen asks to sign in, then to send again: Keycloak's round trip
+  loses the link to the other tab.
+- **When nobody answers** — the tab was refused, or Android opened the installed app, which has no
+  link to the browser — the bookmark offers « Enregistrer le fichier » after 8 s, and the screen
+  says to pick it with « Importer un fichier ».
+
+What was considered instead, so that it is not tried again:
 
 | Way | Why not |
 |---|---|
-| By pseudo, from the server | the public page `/user/<pseudo>/collection` is an empty shell; the data comes from an API that refuses clients without the site's own headers and has a proof-of-work challenge. Pagivore does not imitate its client |
+| By pseudo, from the server | the HTML of `/user/<pseudo>/collection` is an empty shell; the data comes from an API that refuses clients without the site's own headers and has a proof-of-work challenge. Pagivore does not imitate its client |
 | An export of the site's | there is none |
-| A button on their page | no browser lets a page script another site; an installed PWA opens it in an overlay it does not control |
-| The bookmarklet (#799) | too hard to install on a phone, and out of reach in that overlay. Removed at the owner's request |
+| Copying the page's text into Pagivore | the list draws only the 10 to 20 editions on screen, and its text tells neither which volumes are held in a partial series nor two series of the same name apart |
+| A button on their page | no browser lets a page script another site |
 | A browser run on our server and shown in Pagivore | members' passwords would go through our server, and each session costs hundreds of MB. Refused by the owner |
 
-What would bring it back is an access granted by Mangacollec.
+The site does not load a collection in an automated browser, so no end-to-end test reads it live:
+check by hand after a change to the collector. The steps follow Apple's and Google's help pages; they
+are still to be walked through on a real iPhone and a real Android phone, as is a bookmark run while
+signed in to Mangacollec.
 
 ## In the mobile app: signing in inside the app (#570)
 

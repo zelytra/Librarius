@@ -90,12 +90,13 @@ class MangacollecImporterTest {
                 "{\"editions\":[],\"volumes\":[],\"possessions\":[]}"));
     }
 
-    /** #503, #836: no import by pseudo, and nothing the member is sent to that no longer exists. */
+    /** #503, #839: no import by pseudo; the member is sent to the steps the import screen shows. */
     @Test
     void anImportByPseudoIsRefusedWithoutPointingAtABookmark() {
         ImportException refused = assertThrows(ImportException.class,
                 () -> new MangacollecUserImporter().fetch("alice"));
         org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("Mangacollec"));
         org.junit.jupiter.api.Assertions.assertFalse(refused.getMessage().contains("favori"));
+        org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("Données et compte"));
     }
 }
