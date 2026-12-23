@@ -20,6 +20,25 @@ Both push with the `GITHUB_TOKEN` (`packages: write` permission).
 `latest` means **the head of `main`**, i.e. what staging runs — not the last release. Ask
 for a version by its number, never by `latest`.
 
+### When Maven Central refuses the build
+
+Maven Central limits downloads per address, and some of the runners GitHub hosts share an
+address it refuses (`HTTP 429`) for minutes at a time
+([#849](https://github.com/zelytra/Librarius/issues/849)). The API image is built so that
+this rarely matters:
+
+- Maven and the dependencies have **their own layer**, invalidated by `pom.xml`, `mvnw`,
+  `.mvn/` and a new base image only. The sources are then compiled offline (`-o`).
+- When that layer has to be built again, `curl` tries the Maven download again for about
+  4 minutes and logs the reason of each refusal.
+- Each image has its own build cache scope in the workflows (`scope=api`, `scope=web`).
+  With a shared scope, one build overwrites the cache of the other.
+
+A runner refused for longer than that still fails the build: run the failed job again, it
+usually lands on another address. An artifact reported missing "in offline mode" is another
+matter: the two goals of the dependency layer did not download it, and they have to be
+completed in `Dockerfile.jvm`.
+
 ### Pulling the images
 
 **Both packages are public and the chart carries no pull secret**: `imagePullSecrets` is

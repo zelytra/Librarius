@@ -65,8 +65,9 @@ jobs:
           tags: |
             ghcr.io/zelytra/librarius-${{ matrix.name }}:latest
             ghcr.io/zelytra/librarius-${{ matrix.name }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # One cache scope per image, or each build overwrites the cache of the other (#849).
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   deploy:
     name: helm deploy (librarius.zelytra.fr)
