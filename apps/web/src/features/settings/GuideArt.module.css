@@ -1,0 +1,47 @@
+/* The guide's pictures (#839): drawn with the theme's own tokens, so they follow every theme. */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.art text {
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.label { fill: var(--ink); }
+.strong { fill: var(--ink); font-weight: 700; }
+.soft { fill: var(--ink-soft); }
+.on { fill: var(--on-accent-fill); font-weight: 700; }
+
+.panel { fill: var(--surface); stroke: var(--line); }
+.field { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+/* Outlined: the chip tint alone all but vanishes on the dark theme's surface. */
+.cover rect { fill: var(--chip); stroke: var(--line); stroke-width: 1.5; }
+.rule { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.accent { fill: var(--accent-fill); }
+
+.target {
+  fill: var(--accent-soft);
+  stroke: var(--accent-deep);
+  stroke-width: 2.5;
+}
+
+.glyph,
+.glyphOn,
+.arrow {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyphOn { stroke: var(--on-accent-fill); }
+.arrow { stroke: var(--accent-deep); stroke-width: 2.5; }
+.starOn { fill: var(--accent-deep); }
+.dots { fill: var(--ink); }

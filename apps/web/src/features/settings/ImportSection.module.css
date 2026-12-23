@@ -42,6 +42,18 @@
   margin: 0;
 }
 
+/* Opened by the Mangacollec bookmark, and one step is still the reader's (#839). */
+.receive {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--fs-13-5);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .fileButton {
   /* A text action still needs a finger-sized target. */
   min-height: 44px;

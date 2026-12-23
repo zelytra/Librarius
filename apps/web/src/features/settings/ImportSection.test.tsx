@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
 import { resetAuth, setAuthenticated } from '../../test/oidcMock';
@@ -177,13 +177,104 @@ describe('ImportSection', () => {
     await waitFor(() => expect(calls).toEqual([{ route: 'csv', body: "Titre;Statut\nL'Étranger;Pense-bête\n" }]));
   });
 
-  /** #836: nothing to install, nothing to drag: what cannot be imported without it is not offered. */
-  test('offers no bookmark, nor Mangacollec, which has no other way in', () => {
+  /**
+   * #839: Mangacollec has no export, so its import is a bookmark, explained step by step. The
+   * other sources have a simpler way in and never speak of one (#836).
+   */
+  test('leads to the illustrated guide for Mangacollec, and to a bookmark for no other source', async () => {
     const { container } = renderWithProviders(<ImportSection />);
+    for (const source of ['Booknode', 'Babelio']) {
+      await userEvent.click(screen.getByRole('button', { name: source }));
+      expect(container.textContent).not.toMatch(/favori/i);
+    }
 
-    expect(container.textContent).not.toMatch(/favori|collecte|Mangacollec/);
-    expect(screen.queryByRole('button', { name: 'Mangacollec' })).not.toBeInTheDocument();
-    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
+
+    expect(await screen.findByLabelText('Pseudo Mangacollec')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Pseudo Booknode')).not.toBeInTheDocument();
+    // The server cannot read it from a pseudo: nothing here pretends to.
+    expect(screen.queryByRole('button', { name: 'Importer' })).not.toBeInTheDocument();
+  });
+
+  /** #799, #839: opened by the bookmark's « Envoyer à Pagivore », the screen imports what it is sent. */
+  describe('opened by the bookmark', () => {
+    const file = {
+      format: 'librarius-collect',
+      version: 2,
+      source: 'mangacollec',
+      collectedAt: '2026-12-23T12:00:00.000Z',
+      pages: ['{"editions":[],"volumes":[],"possessions":[]}'],
+    };
+    let opener: { postMessage: ReturnType<typeof vi.fn> } | null;
+    const openedBy = (value: typeof opener) => {
+      opener = value;
+      Object.defineProperty(window, 'opener', { value, configurable: true, writable: true });
+    };
+
+    beforeEach(() => {
+      openedBy({ postMessage: vi.fn() });
+      window.history.pushState({}, '', '/settings/data?receive=1');
+    });
+    afterEach(() => {
+      openedBy(null);
+      window.history.pushState({}, '', '/');
+    });
+
+    const send = (origin: string) =>
+      window.dispatchEvent(
+        new MessageEvent('message', { origin, data: { type: 'pagivore-collected', file }, source: opener as unknown as Window }),
+      );
+
+    test('imports the collection the Mangacollec tab sends, then tells it', async () => {
+      const calls = captureImports();
+      renderWithProviders(<ImportSection />);
+
+      await waitFor(() => expect(opener!.postMessage).toHaveBeenCalledWith({ type: 'pagivore-ready' }, '*'));
+      send('https://www.mangacollec.com');
+
+      await waitFor(() =>
+        expect(calls).toEqual([{ route: 'collected', body: JSON.stringify({ source: 'mangacollec', pages: file.pages }) }]));
+      expect(await screen.findByText('3 titre(s) importé(s) · 1 déjà présent(s).')).toBeInTheDocument();
+      expect(opener!.postMessage).toHaveBeenCalledWith({ type: 'pagivore-received' }, 'https://www.mangacollec.com');
+    });
+
+    test('imports nothing another site sends', async () => {
+      const calls = captureImports();
+      renderWithProviders(<ImportSection />);
+
+      await waitFor(() => expect(opener!.postMessage).toHaveBeenCalled());
+      send('https://evil.example');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(calls).toEqual([]);
+    });
+
+    test('asks to sign in first, then to send again, when there is no session', () => {
+      setAuthenticated(false);
+      renderWithProviders(<ImportSection />);
+
+      expect(screen.getByText(/touche à nouveau « Envoyer à Pagivore »/)).toBeInTheDocument();
+      expect(opener!.postMessage).not.toHaveBeenCalled();
+    });
+
+    /** Android may open the installed app, which the Mangacollec tab cannot reach. */
+    test('asks for the file when it has no link to the tab that sent it', () => {
+      openedBy(null);
+      renderWithProviders(<ImportSection />);
+
+      expect(screen.getByText(/« Enregistrer le fichier »/)).toBeInTheDocument();
+    });
+  });
+
+  test('waits for no collection when it was not opened by the bookmark', async () => {
+    const opener = { postMessage: vi.fn() };
+    Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
+    renderWithProviders(<ImportSection />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(opener.postMessage).not.toHaveBeenCalled();
+    expect(screen.queryByText(/« Enregistrer le fichier »/)).not.toBeInTheDocument();
+    Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
   });
 
   /** A file saved with an older bookmark keeps importing: its reader has no other copy of it. */
