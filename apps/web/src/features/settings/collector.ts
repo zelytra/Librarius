@@ -605,7 +605,7 @@ export function bookmarkletHref(): string {
  * screen says it is ready, the file is posted to it, to Pagivore's origin only, and the button
  * says it arrived. The tab opens on the tap rather than at the start: a tab sent to the
  * background is throttled on phones, and the collection would crawl. When no tab can open, the
- * file is downloaded as before. Serialized into {@link bookmarkletHref}, so it reads nothing from
+ * file is downloaded as before; when one opens but never answers, the file is offered (#836). Serialized into {@link bookmarkletHref}, so it reads nothing from
  * this module.
  */
 export function pagivoreSaver(origin: string, win: Window = window): (file: CollectedFile) => void {
@@ -621,23 +621,43 @@ export function pagivoreSaver(origin: string, win: Window = window): (file: Coll
         'font:700 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)',
     );
     doc.body.appendChild(button);
+    const download = () => {
+      const link = doc.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
+      link.download = 'librarius-' + file.source + '.json';
+      doc.body.appendChild(link);
+      link.click();
+      link.remove();
+      button.textContent = 'Fichier téléchargé : importe-le dans Pagivore (Réglages → Importer)';
+    };
+    /* Android may open the address in the installed Pagivore, which cannot answer this tab */
+    /* (#836): past a delay the file is offered too, the sending staying possible. */
+    let fallback: HTMLButtonElement | null = null;
+    const offerFile = () => {
+      if (fallback) return;
+      button.textContent = 'Renvoyer à Pagivore';
+      fallback = doc.createElement('button');
+      fallback.type = 'button';
+      fallback.textContent = 'Enregistrer le fichier';
+      fallback.setAttribute('style', (button.getAttribute('style') ?? '').replace('bottom:24px', 'bottom:104px'));
+      fallback.addEventListener('click', download);
+      doc.body.appendChild(fallback);
+    };
     button.addEventListener('click', () => {
       const target = win.open(origin + '/settings/data?receive=1', 'pagivore-import');
       if (!target) {
-        const link = doc.createElement('a');
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
-        link.download = 'librarius-' + file.source + '.json';
-        doc.body.appendChild(link);
-        link.click();
-        link.remove();
-        button.textContent = 'Fichier téléchargé : importe-le dans Pagivore (Réglages → Importer)';
+        download();
         return;
       }
+      const waiting = setTimeout(offerFile, 8000);
       button.textContent = 'Envoi à Pagivore…';
       const onMessage = (event: MessageEvent) => {
         if (event.origin !== origin || event.source !== target) return;
         const type = (event.data as { type?: unknown } | null)?.type;
         if (type === 'pagivore-ready') {
+          clearTimeout(waiting);
+          fallback?.remove();
+          fallback = null;
           target.postMessage({ type: 'pagivore-collected', file }, origin);
         } else if (type === 'pagivore-received') {
           button.textContent = 'Bibliothèque envoyée : l’import continue dans Pagivore';

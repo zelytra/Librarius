@@ -408,7 +408,8 @@ public class ImportService {
         // title marked read (or given up), and as the day it was added otherwise.
         int readDateCol = indexOf(header, "date read", "date de lecture", "lu le", "date de fin",
                 "finished", "date lu");
-        int addedDateCol = indexOf(header, "date added", "date d'ajout", "ajouté le", "acquis le");
+        int addedDateCol = indexOf(header, "date added", "date d'ajout", "ajouté le", "acquis le",
+                "date d'entrée dans babelio");
         int dateCol = indexOf(header, "date");
         int isbnCol = indexOf(header, "isbn13", "isbn-13", "isbn", "ean");
         int pagesCol = indexOf(header, "number of pages", "pages", "nombre de pages", "nb pages");
@@ -428,6 +429,7 @@ public class ImportService {
                 continue;
             }
             String shelf = cell(cols, statusCol);
+            boolean wished = isWishStatus(shelf);
             LibraryStatus status = mapCsvStatus(shelf);
             LocalDate explicitReadAt = ImportDates.parse(cell(cols, readDateCol));
             if (explicitReadAt != null && status == LibraryStatus.TO_READ) {
@@ -439,9 +441,10 @@ public class ImportService {
             LocalDate readAt = firstNonNull(explicitReadAt, finished ? bareDate : null);
             LocalDate addedAt = firstNonNull(ImportDates.parse(cell(cols, addedDateCol)),
                     finished ? null : bareDate);
-            books.add(new ImportedBook(title, cell(cols, authorCol), null, status, shelf,
+            books.add(new ImportedBook(title, cell(cols, authorCol), null, status, wished ? null : shelf,
                     parseRating(cell(cols, ratingCol)), addedAt, readAt,
-                    parseIsbn13(cell(cols, isbnCol)), parsePages(cell(cols, pagesCol))));
+                    parseIsbn13(cell(cols, isbnCol)), parsePages(cell(cols, pagesCol)),
+                    null, null, wished));
         }
         return books;
     }
@@ -563,6 +566,14 @@ public class ImportService {
                 .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         return folded.length() > 32 ? folded.substring(0, 32) : folded;
+    }
+
+    /**
+     * Whether a status says the book is wanted rather than held: « Wishlist », or the older
+     * « Pense-bête » Babelio's export still writes (#836).
+     */
+    private static boolean isWishStatus(String raw) {
+        return raw != null && Set.of("wishlist", "pense-bete").contains(categoryCode(raw));
     }
 
     private static LibraryStatus mapCsvStatus(String raw) {

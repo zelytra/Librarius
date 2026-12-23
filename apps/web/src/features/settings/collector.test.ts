@@ -778,4 +778,39 @@ describe('pagivoreSaver', () => {
     expect(href).toContain('Envoyer à Pagivore');
     expect(href).toContain(JSON.stringify(window.location.origin));
   });
+
+  /** #836: Android opens the address in the installed PWA, which has no link to this tab. */
+  test('offers the file when Pagivore opens but never answers', () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(window, 'open').mockReturnValue({ postMessage: vi.fn() } as unknown as Window);
+
+    pagivoreSaver(origin)(file);
+    screen.getByRole('button', { name: 'Envoyer à Pagivore' }).click();
+    expect(screen.queryByRole('button', { name: 'Enregistrer le fichier' })).not.toBeInTheDocument();
+    vi.advanceTimersByTime(8000);
+
+    expect(screen.getByRole('button', { name: 'Renvoyer à Pagivore' })).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Enregistrer le fichier' }).click();
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  test('takes the file offer back once Pagivore answers, a slow sign-in included', () => {
+    vi.useFakeTimers();
+    const target = { postMessage: vi.fn() } as unknown as Window;
+    vi.spyOn(window, 'open').mockReturnValue(target);
+
+    pagivoreSaver(origin)(file);
+    screen.getByRole('button', { name: 'Envoyer à Pagivore' }).click();
+    vi.advanceTimersByTime(8000);
+    window.dispatchEvent(new MessageEvent('message', { origin, data: { type: 'pagivore-ready' }, source: target }));
+
+    expect(target.postMessage).toHaveBeenCalledWith({ type: 'pagivore-collected', file }, origin);
+    expect(screen.queryByRole('button', { name: 'Enregistrer le fichier' })).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });

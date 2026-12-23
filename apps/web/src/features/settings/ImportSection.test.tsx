@@ -119,23 +119,104 @@ describe('ImportSection', () => {
   });
 
   /**
-   * Babelio has no handle path at all — its library is shown to its signed-in owner only — so
-   * it leads to the collector that reads it from the reader's own browser.
+   * Babelio has no handle path — its library is shown to its signed-in owner only — but it
+   * exports it (#836): the screen leads to that file, which no bookmark is needed for.
    */
-  test('opens the Babelio library from a button, then says to tap the bookmark', async () => {
+  test('leads to the export Babelio itself offers', async () => {
     const calls = captureImports();
     renderWithProviders(<ImportSection />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Babelio' }));
 
-    // #799: the screen opens the source page itself; the bookmark does the rest there.
     const open = screen.getByRole('link', { name: 'Ouvrir Babelio' });
     expect(open).toHaveAttribute('href', 'https://www.babelio.com/mabibliotheque.php');
     expect(open).toHaveAttribute('target', '_blank');
-    expect(screen.getByText(/touche ton favori « Pagivore »/)).toBeInTheDocument();
+    expect(screen.getByText(/« Exporter ma bibliothèque »/)).toBeInTheDocument();
+    expect(screen.getByText(/« Exporter ma wishlist »/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Choisir les fichiers Babelio' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Pseudo Babelio')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Importer' })).not.toBeInTheDocument();
     expect(calls).toEqual([]);
+  });
+
+  test('imports the library and wishlist exports together, as one list', async () => {
+    const calls = captureImports();
+    const { container } = renderWithProviders(<ImportSection />);
+    await userEvent.click(screen.getByRole('button', { name: 'Babelio' }));
+
+    await userEvent.upload(fileInputOf(container), [
+      new File(['Titre;Statut\nDune;Lu\n'], 'Biblio_export1.csv', { type: 'text/csv' }),
+      new File(['Titre;Statut\r\nFondation;Pense-bête\r\n'], 'Biblio_export2.csv', { type: 'text/csv' }),
+    ]);
+
+    await waitFor(() =>
+      expect(calls).toEqual([{ route: 'csv', body: 'Titre;Statut\nDune;Lu\nFondation;Pense-bête\r\n' }]));
+  });
+
+  test('imports nothing from two CSV files that do not have the same columns', async () => {
+    const calls = captureImports();
+    const { container } = renderWithProviders(<ImportSection />);
+
+    await userEvent.upload(fileInputOf(container), [
+      new File(['Titre;Statut\nDune;Lu\n'], 'a.csv', { type: 'text/csv' }),
+      new File(['Title,Author\nDune,Herbert\n'], 'b.csv', { type: 'text/csv' }),
+    ]);
+
+    expect(await screen.findByText(/Importe-les un par un/)).toBeInTheDocument();
+    expect(calls).toEqual([]);
+  });
+
+  /** A file a French site wrote in its own encoding keeps its accents. */
+  test('reads a CSV that is not in UTF-8', async () => {
+    const calls = captureImports();
+    const { container } = renderWithProviders(<ImportSection />);
+    const latin1 = Uint8Array.from('Titre;Statut\nL\u2019Étranger;Pense-bête\n'.replace('\u2019', "'"), (c) => c.charCodeAt(0));
+
+    await userEvent.upload(fileInputOf(container), new File([latin1], 'Biblio_export.csv', { type: 'text/csv' }));
+
+    await waitFor(() => expect(calls).toEqual([{ route: 'csv', body: "Titre;Statut\nL'Étranger;Pense-bête\n" }]));
+  });
+
+  /** #836: an installed PWA opens a site in an overlay with no bookmarks — say how to get out. */
+  describe('on a phone', () => {
+    const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+    const on = (userAgent: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+    afterEach(() => vi.restoreAllMocks());
+
+    test('opens Mangacollec in Safari itself on an iPhone, with the iPhone steps only', async () => {
+      on(IPHONE);
+      renderWithProviders(<ImportSection />);
+      await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
+
+      const open = screen.getByRole('link', { name: 'Ouvrir Mangacollec' });
+      expect(open).toHaveAttribute('href', 'x-safari-https://www.mangacollec.com/collection');
+      expect(open).not.toHaveAttribute('target');
+      expect(screen.getByText(/Ajouter un signet/)).toBeInTheDocument();
+      expect(screen.queryByText(/Ouvrir dans Chrome/)).not.toBeInTheDocument();
+    });
+
+    test('says to leave the overlay for Chrome on Android, with the Android steps only', async () => {
+      on(ANDROID);
+      renderWithProviders(<ImportSection />);
+      await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
+
+      expect(screen.getByRole('link', { name: 'Ouvrir Mangacollec' }))
+        .toHaveAttribute('href', 'https://www.mangacollec.com/collection');
+      expect(screen.getAllByText(/Ouvrir dans Chrome/).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/Ajouter un signet/)).not.toBeInTheDocument();
+    });
+
+    test('shows the bookmark steps unfolded for Mangacollec, which has no other way in', async () => {
+      on(IPHONE);
+      renderWithProviders(<ImportSection />);
+      const steps = () => screen.getByText('Installer le favori Pagivore (une fois)').closest('details');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
+      expect(steps()).toHaveAttribute('open');
+      await userEvent.click(screen.getByRole('button', { name: 'Babelio' }));
+      expect(steps()).not.toHaveAttribute('open');
+    });
   });
 
   test('says how to bring the Booknode reading months in', () => {
@@ -264,6 +345,7 @@ describe('ImportSection', () => {
       'href',
       'https://www.mangacollec.com/collection',
     );
+    expect(screen.getByText(/touche ton favori « Pagivore »/)).toBeInTheDocument();
   });
 
   test('sends a Mangacollec collection as the site wrote it, whatever the file is called', async () => {
@@ -344,6 +426,15 @@ describe('ImportSection', () => {
       expect(screen.getByText(/touche à nouveau « Envoyer à Pagivore »/)).toBeInTheDocument();
       expect(opener.postMessage).not.toHaveBeenCalled();
     });
+  });
+
+  /** Android may open the address in the installed PWA, which no source tab can talk to (#836). */
+  test('says to pick the saved file when the source tab cannot be reached', () => {
+    window.history.pushState({}, '', '/settings/data?receive=1');
+    renderWithProviders(<ImportSection />);
+
+    expect(screen.getByText(/touche « Enregistrer le fichier »/)).toBeInTheDocument();
+    window.history.pushState({}, '', '/');
   });
 
   test('waits for no library when it was not opened by the collector', () => {

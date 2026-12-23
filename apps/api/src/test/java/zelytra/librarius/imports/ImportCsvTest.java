@@ -132,4 +132,46 @@ class ImportCsvTest {
         assertEquals(new ImportTitle("Edgedancer (The Stormlight Archive, #2.5)", null, null),
                 ImportTitle.parse("Edgedancer (The Stormlight Archive, #2.5)"));
     }
+
+    /**
+     * Babelio's own export (#836), « Exporter ma bibliothèque » and « Exporter ma wishlist »: a
+     * wished book keeps the site's older word, « Pense-bête ». It is wanted, not held.
+     */
+    @Test
+    void readsABabelioExportAndFilesItsWishesOnTheWishlist() {
+        String csv = """
+                "ISBN";"Titre";"Auteur";"Editeur";"Date de publication";"Date d'entrée dans Babelio";"Statut";"Note"
+                "9782266320481";"Dune";"Frank Herbert";"Pocket";"2021-03-11";"2024-05-02";"Lu";"4"
+                "9782070360024";"L'Étranger";"Albert Camus";"Gallimard";"1971-12-01";"03/06/2024";"A lire";"0"
+                "9782253006329";"Vingt mille lieues sous les mers";"Jules Verne";"Le Livre de Poche";"";"2024-07-01";"Pense-bête";""
+                """;
+        List<ImportedBook> books = ImportService.parseCsv(csv);
+
+        assertEquals(3, books.size());
+        assertEquals("Dune", books.get(0).title());
+        assertEquals("9782266320481", books.get(0).isbn13());
+        assertEquals(LibraryStatus.READ, books.get(0).status());
+        assertEquals(Integer.valueOf(4), books.get(0).rating());
+        // The day it joined Babelio, never a reading date the file does not hold.
+        assertEquals(LocalDate.of(2024, 5, 2), books.get(0).acquiredAt());
+        assertEquals(null, books.get(0).readAt());
+        assertEquals(LibraryStatus.TO_READ, books.get(1).status());
+        assertEquals(LocalDate.of(2024, 6, 3), books.get(1).acquiredAt());
+        assertEquals(null, books.get(1).rating());
+        assertEquals(List.of(false, false, true), books.stream().map(ImportedBook::wished).toList());
+        // A state of the book, not a list of the reader's: no category comes out of it.
+        assertEquals(null, books.get(2).shelf());
+    }
+
+    @Test
+    void aWishlistStatusIsAWishWhateverItsSpelling() {
+        String csv = """
+                Titre;Statut
+                Dune;Wishlist
+                Fondation;pense-bete
+                Hyperion;Romance
+                """;
+        assertEquals(List.of(true, true, false),
+                ImportService.parseCsv(csv).stream().map(ImportedBook::wished).toList());
+    }
 }

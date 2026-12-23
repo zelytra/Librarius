@@ -779,7 +779,7 @@
     },
     "import": {
       "title": "Import my library",
-      "description": "From Booknode, Babelio or Mangacollec — by username, or with the collector in your browser — or from a CSV file (Goodreads…).",
+      "description": "From Booknode with your username, Babelio with its export, Mangacollec with the Pagivore bookmark, or a CSV file (Goodreads…).",
       "signIn": "Sign in to import",
       "submit": "Import",
       "csv": "Import a CSV file",
@@ -800,16 +800,29 @@
         "step1": "On a computer, drag it to your bookmarks bar:",
         "button": "Pagivore: collect",
         "copy": "Copy the bookmark",
-        "copied": "Bookmark copied: paste it as the bookmark's address.",
+        "copied": "Bookmark copied",
         "notCollected": "This file was not produced by the Pagivore collector.",
         "outdated": "This file comes from an older bookmark: it is imported all the same, but replace your bookmark with the one above for next time.",
         "history": "Booknode: the bookmark reads your reading history too, for the month of each read.",
-        "iphone": "iPhone: copy the bookmark, bookmark this page, then replace its address with the copied code.",
-        "android": "Android: copy the bookmark, bookmark this page, then paste the code as its URL. Run it by typing « Pagivore » in the address bar.",
+        "iphone": {
+          "title": "On an iPhone",
+          "add": "Copy the bookmark. In Safari, tap Share then “Add Bookmark”, name it Pagivore and save.",
+          "edit": "Open your bookmarks, tap Edit then Pagivore, and replace the address with the copied code."
+        },
+        "android": {
+          "title": "On Android",
+          "add": "Copy the bookmark. In Chrome, tap ⋮ then ☆ to bookmark the page.",
+          "edit": "Tap Edit, name it Pagivore and replace the URL with the copied code."
+        },
         "receiveSignIn": "Sign in to Pagivore, then go back to the site and tap « Envoyer à Pagivore » again.",
         "open": "Open {{site}}",
-        "then": "Then tap your « Pagivore » bookmark, and « Envoyer à Pagivore ».",
-        "install": "Install the Pagivore bookmark (once)"
+        "then": {
+          "computer": "Once signed in, tap your « Pagivore » bookmark, then « Envoyer à Pagivore ».",
+          "iphone": "Once signed in in Safari, open your bookmarks and tap « Pagivore », then « Envoyer à Pagivore ».",
+          "android": "Once signed in, tap ⋮ then “Open in Chrome”. Type Pagivore in the address bar and tap your « Pagivore » bookmark, then « Envoyer à Pagivore »."
+        },
+        "install": "Install the Pagivore bookmark (once)",
+        "receiveFile": "If your library does not arrive, go back to the site, tap « Enregistrer le fichier », then choose that file here."
       },
       "inApp": {
         "title": "From the site, inside the app",
@@ -822,7 +835,14 @@
       "progressDetail": "{{done}} of {{total}} titles processed · {{imported}} added",
       "doneTitle": "Import complete",
       "partialTitle": "Import incomplete",
-      "failedTitle": "The import did not go through"
+      "failedTitle": "The import did not go through",
+      "differentColumns": "These files do not have the same columns. Import them one at a time.",
+      "babelio": {
+        "library": "On Babelio, signed in, open « Paramètres » and tap « Exporter ma bibliothèque ».",
+        "wishlist": "For your wishlist, open « Mes livres » and tap « Exporter ma wishlist ».",
+        "files": "Come back to Pagivore and choose the downloaded files, all at once.",
+        "choose": "Choose the Babelio files"
+      }
     },
     "export": {
       "title": "Export my data",
