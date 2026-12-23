@@ -15,6 +15,34 @@ versioning pipeline lands before the first release is cut.
 
 <!-- releases:start -->
 
+## [1.1.0] - 2026-12-23
+
+### Features
+
+- better comic search, and mail from Keycloak once a relay is given (#831)
+- members add a book's cover from a picture (#198) (#835)
+- import Babelio from its own export, and drop the import bookmark (#837)
+- **web**: import Mangacollec with an illustrated guide for each device (#840)
+
+### Fixes
+
+- **web**: keep the Mangacollec import in the browser on a phone (#842)
+- **web**: open the Mangacollec collection in the browser from its button (#844)
+- **api**: find the covers of a Babelio import by ISBN (#846)
+- **api**: put the authors of a Babelio import in reading order (#848)
+- **ci**: keep the API image build going when Maven Central refuses the runner (#850)
+- **ci**: give the api workflow a Maven cache of its own (#852)
+
+### Documentation
+
+- shorter agent instructions, read by subject instead of up front (#833)
+
+### Chores
+
+- **release**: align the chart and changelog with v1.0.5
+
+[Full comparison](https://github.com/zelytra/Librarius/compare/v1.0.5...v1.1.0)
+
 ## [1.0.5] - 2026-12-21
 
 ### Features
