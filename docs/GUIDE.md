@@ -399,8 +399,10 @@ Dans Réglages → Importer, choisis Mangacollec, puis **iPhone**, **Android** o
 chaque étape est montrée avec une image. Le favori ne s'installe qu'une fois. Ensuite, il suffit
 d'ouvrir ta collection, de lancer le favori et de toucher **« Envoyer à Pagivore »**.
 
-- Sur téléphone, **colle** l'adresse de ta collection dans la barre de Safari ou de Chrome. Un
-  lien touché ouvrirait l'application Mangacollec, si tu l'as.
+- Sur téléphone, « Ouvrir ma collection » doit ouvrir Safari ou Chrome. Si ce n'est pas le cas,
+  ouvre-le toi-même et écris l'adresse affichée sous le bouton.
+- Sur Android, si Pagivore est installé, la page s'ouvre dans une fenêtre à part, sans tes favoris :
+  touche les trois points, puis « Ouvrir dans Chrome ».
 - Si Pagivore te demande de te connecter, connecte-toi, reviens sur Mangacollec et touche
   « Envoyer à Pagivore » à nouveau.
 - Si rien n'arrive, touche **« Enregistrer le fichier »** sur Mangacollec, puis choisis ce fichier
