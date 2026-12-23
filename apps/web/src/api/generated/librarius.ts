@@ -1375,6 +1375,10 @@ export interface UpdateMeDto {
   country?: string;
 }
 
+export interface UploadedCoverDto {
+  url?: string;
+}
+
 export interface ValueDto {
   currency?: string;
   library?: number;
@@ -3975,6 +3979,78 @@ export const usePostApiCatalogEdits = <TError = void,
         TContext
       > => {
       return useMutation(getPostApiCatalogEditsMutationOptions(options), queryClient);
+    }
+
+export const getPostApiCatalogEditsCoversUrl = () => {
+
+
+
+
+  return `/api/catalog-edits/covers`
+}
+
+/**
+ * @summary Upload Cover
+ */
+export const postApiCatalogEditsCovers = async (postApiCatalogEditsCoversBody: Blob, options?: Parameters<typeof apiClient>[1]): Promise<UploadedCoverDto> => {
+
+  return apiClient<UploadedCoverDto>(getPostApiCatalogEditsCoversUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'image/jpeg' }, options?.headers),
+    body: postApiCatalogEditsCoversBody
+  }
+);}
+
+
+
+
+
+export const getPostApiCatalogEditsCoversMutationKey = () => ['postApiCatalogEditsCovers'] as const;
+
+export const getPostApiCatalogEditsCoversMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiCatalogEditsCovers>>, TError,PostApiCatalogEditsCoversMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiCatalogEditsCovers>>, TError,PostApiCatalogEditsCoversMutationVariables, TContext> => {
+
+const mutationKey = getPostApiCatalogEditsCoversMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiCatalogEditsCovers>>, PostApiCatalogEditsCoversMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiCatalogEditsCovers(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiCatalogEditsCoversMutationResult = NonNullable<Awaited<ReturnType<typeof postApiCatalogEditsCovers>>>
+    export type PostApiCatalogEditsCoversMutationBody = Blob
+    export type PostApiCatalogEditsCoversMutationError = void
+    export type PostApiCatalogEditsCoversMutationVariables = {data: Blob}
+
+    /** @summary Upload Cover */
+export const usePostApiCatalogEditsCovers = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiCatalogEditsCovers>>, TError,PostApiCatalogEditsCoversMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiCatalogEditsCovers>>,
+        TError,
+        PostApiCatalogEditsCoversMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostApiCatalogEditsCoversMutationOptions(options), queryClient);
     }
 
 export const getGetApiCatalogEditsFieldsUrl = (params: GetApiCatalogEditsFieldsParams,) => {

@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.ws.rs.BadRequestException;
 import zelytra.librarius.author.AuthorService;
+import zelytra.librarius.covers.UploadedCoverService;
 import zelytra.librarius.domain.CatalogEditTarget;
 import zelytra.librarius.domain.Edition;
 import zelytra.librarius.domain.Kind;
@@ -47,6 +48,9 @@ public class CatalogFields {
     @Inject
     zelytra.librarius.domain.repository.SeriesRepository seriesRepository;
 
+    @Inject
+    UploadedCoverService covers;
+
     /** The pseudo-field of a series that names the series it duplicates (#782). */
     public static final String DUPLICATE_OF = "duplicateOf";
 
@@ -79,7 +83,7 @@ public class CatalogFields {
         edition.put("format", new Field<>(e -> e.format, text(32), (e, v) -> e.format = v));
         edition.put("releaseDate", new Field<>(e -> str(e.releaseDate), CatalogFields::date,
                 (e, v) -> e.releaseDate = v == null ? null : LocalDate.parse(v)));
-        edition.put("coverUrl", new Field<>(e -> e.coverUrl, CatalogFields::imageUrl, (e, v) -> e.coverUrl = v));
+        edition.put("coverUrl", new Field<>(e -> e.coverUrl, this::imageUrl, (e, v) -> e.coverUrl = v));
         edition.put("listPrice", new Field<>(e -> price(e.listPrice), CatalogFields::price, CatalogFields::writePrice));
 
         series.put("title", new Field<>(s -> s.title, required(text(512)), this::writeSeriesTitle));
@@ -90,7 +94,7 @@ public class CatalogFields {
         series.put("status", new Field<>(s -> s.status == null ? null : s.status.name(), CatalogFields::seriesStatus,
                 (s, v) -> s.status = v == null ? null : SeriesStatus.valueOf(v)));
         series.put("synopsis", new Field<>(s -> s.synopsis, text(10_000), (s, v) -> s.synopsis = v));
-        series.put("coverUrl", new Field<>(s -> s.coverUrl, CatalogFields::imageUrl, (s, v) -> s.coverUrl = v));
+        series.put("coverUrl", new Field<>(s -> s.coverUrl, this::imageUrl, (s, v) -> s.coverUrl = v));
         // « Cette série est un doublon de… » (#782): the title of the series this one merges into.
         // It reads as nothing — a series is nobody's duplicate until a proposal says so — and is
         // checked, proposed alone and never reverted by CatalogEditService.
@@ -326,11 +330,17 @@ public class CatalogFields {
         return value == null ? null : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
-    /** A cover is an image a browser loads: http(s) only, never {@code javascript:} or {@code data:}. */
-    private static String imageUrl(String raw) {
+    /**
+     * A cover is an image a browser loads: one uploaded here (#198), or http(s) only, never
+     * {@code javascript:} or {@code data:}.
+     */
+    private String imageUrl(String raw) {
         String value = blankToNull(raw);
         if (value == null) {
             return null;
+        }
+        if (covers.exists(value)) {
+            return value;
         }
         if (value.length() > 1024 || !value.matches("(?i)https?://[^\\s]+")) {
             throw new BadRequestException("Not an image address: " + value);

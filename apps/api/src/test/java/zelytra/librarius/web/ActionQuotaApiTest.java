@@ -26,7 +26,8 @@ class ActionQuotaApiTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "librarius.quota.errors.per-hour", "2",
-                    "librarius.quota.export.per-hour", "1");
+                    "librarius.quota.export.per-hour", "1",
+                    "librarius.quota.cover.per-hour", "1");
         }
     }
 
@@ -54,5 +55,15 @@ class ActionQuotaApiTest {
         String token = keycloak.getAccessToken("alice");
         given().auth().oauth2(token).queryParam("format", "csv").when().get("/api/export").then().statusCode(200);
         given().auth().oauth2(token).queryParam("format", "csv").when().get("/api/export").then().statusCode(429);
+    }
+
+    @Test
+    void appliesToCoverUploadsToo() throws Exception {
+        String token = keycloak.getAccessToken("bob");
+        byte[] cover = AvatarApiTest.image("jpeg", 20, 30);
+        given().auth().oauth2(token).contentType("image/jpeg").body(cover)
+                .when().post("/api/catalog-edits/covers").then().statusCode(201);
+        given().auth().oauth2(token).contentType("image/jpeg").body(cover)
+                .when().post("/api/catalog-edits/covers").then().statusCode(429);
     }
 }

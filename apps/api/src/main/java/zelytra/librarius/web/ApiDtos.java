@@ -1393,6 +1393,10 @@ public final class ApiDtos {
         }
     }
 
+    /** Where a cover just uploaded is served (#198): what a proposal gives as {@code coverUrl}. */
+    public record UploadedCoverDto(String url) {
+    }
+
     /**
      * What the edit form starts from: every editable field's current value, in the canonical form
      * a proposal sends back ({@code null} when unset), the sale links of an edition, and whether
