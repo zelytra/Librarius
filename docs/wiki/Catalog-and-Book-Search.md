@@ -180,10 +180,21 @@ offers an undo on each.
 
 ## Filling in imported titles
 
-Booknode and Babelio give a title, an author and a cover — no ISBN, length or publisher.
+Booknode gives a title, an author and a cover; Babelio's export a title, an author and an ISBN.
 `ImportEnricher` (scheduled, `librarius.imports.enrich.every`, 60 editions a run) looks each
-such edition up in the catalog and fills only what is missing, when the candidate is
-provably the same book. Until a library is filled in, the statistics estimate pages read from
+such edition up in the catalog and fills only what is missing:
+
+1. **by ISBN** when the edition has one (#845): the records it returns are that book, whatever
+   wording they give its title;
+2. **by title and author** when there is no ISBN, or when a cover or a length is still missing. The
+   candidate must be provably the same book. If the best one, French first, has no image, the cover
+   of another printing is taken.
+
+The address `CatalogService` guesses from an ISBN when no catalogue has an image (`GUESSED_COVER`) is
+never stored: most often a 404, it made the edition look complete. One an earlier version stored is
+replaced as soon as a real cover is found.
+
+Until a library is filled in, the statistics estimate pages read from
 the known lengths and say so ("≈").
 
 ## Upcoming releases

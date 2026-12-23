@@ -2,6 +2,7 @@ package zelytra.librarius.domain.repository;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
+import zelytra.librarius.catalog.CatalogService;
 import zelytra.librarius.domain.Edition;
 
 import java.time.LocalDate;
@@ -67,11 +68,12 @@ public class EditionRepository implements PanacheRepositoryBase<Edition, UUID> {
     }
 
     /**
-     * Imported or hand-entered editions the catalog may still complete — missing a cover, an
-     * ISBN or a length — that were never looked up, or not since {@code retryBefore}. Never
-     * tried first, then the longest-waiting: an edition the catalog does not know goes to the
-     * back instead of holding the head of the queue on every run. Only editions with no
-     * provider reference: a catalog edition already came with whatever its provider knew.
+     * Imported or hand-entered editions the catalog may still complete — missing a cover (or
+     * holding one only guessed from the ISBN), an ISBN or a length — that were never looked up,
+     * or not since {@code retryBefore}. Never tried first, then the longest-waiting: an edition
+     * the catalog does not know goes to the back instead of holding the head of the queue on
+     * every run. Only editions with no provider reference: a catalog edition already came with
+     * whatever its provider knew.
      */
     public List<Edition> needingEnrichment(java.time.OffsetDateTime retryBefore, int limit) {
         return getEntityManager()
@@ -79,11 +81,13 @@ public class EditionRepository implements PanacheRepositoryBase<Edition, UUID> {
                         select e from Edition e
                           join fetch e.work w
                         where e.provider is null
-                          and (e.pageCount is null or e.coverUrl is null or e.isbn13 is null)
+                          and (e.pageCount is null or e.coverUrl is null or e.isbn13 is null
+                               or e.coverUrl like :guessedCover)
                           and (e.enrichAttemptedAt is null or e.enrichAttemptedAt < :retryBefore)
                         order by e.enrichAttemptedAt asc nulls first, e.createdAt desc, e.id asc
                         """, Edition.class)
                 .setParameter("retryBefore", retryBefore)
+                .setParameter("guessedCover", CatalogService.GUESSED_COVER + "%")
                 .setMaxResults(limit)
                 .getResultList();
     }
@@ -99,13 +103,15 @@ public class EditionRepository implements PanacheRepositoryBase<Edition, UUID> {
                         select e from Edition e
                           join fetch e.work w
                         where e.provider is null
-                          and (e.pageCount is null or e.coverUrl is null or e.isbn13 is null)
+                          and (e.pageCount is null or e.coverUrl is null or e.isbn13 is null
+                               or e.coverUrl like :guessedCover)
                           and (e.enrichAttemptedAt is null or e.enrichAttemptedAt < :retryBefore)
                           and (exists (select 1 from LibraryItem li where li.edition = e and li.userId = :userId)
                                or exists (select 1 from WishlistItem wi where wi.edition = e and wi.userId = :userId))
                         order by e.enrichAttemptedAt asc nulls first, e.createdAt desc, e.id asc
                         """, Edition.class)
                 .setParameter("retryBefore", retryBefore)
+                .setParameter("guessedCover", CatalogService.GUESSED_COVER + "%")
                 .setParameter("userId", userId)
                 .setMaxResults(limit)
                 .getResultList();

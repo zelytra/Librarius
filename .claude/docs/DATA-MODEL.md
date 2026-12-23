@@ -459,7 +459,8 @@ this migration ships the generic block only.
 `edition.enrich_attempted_at`, stamped by the import enricher on every lookup, matched or not,
 so an edition the catalog cannot complete goes to the back of the queue for a week instead of
 holding its head: before it, the newest 25 unmatched titles were picked again on every run and
-the rest of a large import was never looked up. It also gives every `READ` item with no
+the rest of a large import was never looked up. (`V64__retry_covers_by_isbn.sql` clears that stamp
+on imported editions with an ISBN and no real cover, so that they are looked up by ISBN, #845.) It also gives every `READ` item with no
 `reading_progress` one at 100 % (page = page count when known), with **no** `finished_at`: the
 import used to record none, so the Detail screen read "not started" on a read book, and the
 reading date it lost is not invented. Imports now record it themselves (`ImportService`).

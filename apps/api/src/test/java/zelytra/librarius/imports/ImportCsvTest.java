@@ -134,6 +134,31 @@ class ImportCsvTest {
     }
 
     /**
+     * The file as Babelio really writes it (#845): a backtick in « Date d`entrée », a time after
+     * the date, the family name first, half stars, and codes of its own where an ISBN is missing.
+     */
+    @Test
+    void readsTheHeaderAndTheValuesOfARealBabelioExport() {
+        String csv = """
+                "ISBN";"Titre";"Auteur";"Editeur";"Date de publication";"Date d`entrée dans Babelio";"Statut";"Note"
+                "9782070360024";"L'Étranger";"Camus Albert";"Folio";"1971-12-01";"2025-06-08 13:59:39";"Lu";"4.5"
+                "SI17662053083";"Les Fleurs du mal";"Baudelaire Charles";"Folio";"2020-10-01";"2025-06-09 09:00:00";"A lire";"0.0"
+                "978B07DR9WGN1";"Candide";"Voltaire";"Folio";"2018-06-13";"2025-06-10 09:00:00";"En cours";"0.0"
+                """;
+        List<ImportedBook> books = ImportService.parseCsv(csv);
+
+        assertEquals(List.of(LocalDate.of(2025, 6, 8), LocalDate.of(2025, 6, 9), LocalDate.of(2025, 6, 10)),
+                books.stream().map(ImportedBook::acquiredAt).toList());
+        assertEquals("9782070360024", books.get(0).isbn13());
+        // A code of Babelio's is no ISBN: nothing may be looked up with it.
+        assertEquals(null, books.get(1).isbn13());
+        assertEquals(null, books.get(2).isbn13());
+        assertEquals(List.of(LibraryStatus.READ, LibraryStatus.TO_READ, LibraryStatus.READING),
+                books.stream().map(ImportedBook::status).toList());
+        assertEquals(null, books.get(1).rating());
+    }
+
+    /**
      * Babelio's own export (#836), « Exporter ma bibliothèque » and « Exporter ma wishlist »: a
      * wished book keeps the site's older word, « Pense-bête ». It is wanted, not held.
      */

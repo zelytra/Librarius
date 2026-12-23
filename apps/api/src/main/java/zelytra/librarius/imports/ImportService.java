@@ -606,7 +606,9 @@ public class ImportService {
 
     private static int indexOf(String[] header, String... names) {
         for (int i = 0; i < header.length; i++) {
-            String h = header[i].toLowerCase(Locale.FRENCH).trim().replace("\"", "");
+            // Babelio writes « Date d`entrée » with a backtick, others with a curly apostrophe (#845).
+            String h = header[i].toLowerCase(Locale.FRENCH).trim().replace("\"", "")
+                    .replace('`', '\'').replace('’', '\'');
             for (String n : names) {
                 if (h.equals(n)) {
                     return i;

@@ -95,10 +95,11 @@ differ are refused. A file that is not valid UTF-8 is read as Windows-1252.
 
 `ImportService.parseCsv` reads its `Statut` (« Pense-bête » or « Wishlist » → the wishlist, with no
 category made from the word), and « Date d'entrée dans Babelio » as the day added. The export holds
-no cover and no reading date; the enrichment finds covers from the ISBN.
+no cover and no reading date; the enrichment finds covers from the ISBN (#845).
 
-The columns come from public descriptions of the file, not from a real export: its encoding, date
-format and rating scale are still to be checked on one.
+Seen on a real export (#845): Windows-1252, a backtick in « Date d`entrée », dates with a time
+("2025-06-08 13:59:39"), ratings out of 5 by halves with "0.0" for none, authors with the family name
+first ("Camus Albert"), and a code of Babelio's own ("SI17662053083") where it has no ISBN.
 
 ## Mangacollec on the web: a bookmark, shown step by step (#839)
 
