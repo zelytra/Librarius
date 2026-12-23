@@ -16,7 +16,9 @@ import zelytra.librarius.domain.repository.EditionRepository;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -29,14 +31,17 @@ import java.util.stream.Collectors;
  *
  * <p>A CSV brings a title and an author and nothing else, and a Booknode scrape a cover at
  * best, so an imported library used to be a wall of blank tiles with "—" for every length. This
- * looks each such edition up in the catalog by title and author, in small batches so one run
- * cannot spend the provider quota, and fills only the fields the edition lacks from the match.
+ * looks each such edition up in the catalog, in small batches so one run cannot spend the
+ * provider quota, and fills only the fields the edition lacks from the match: by its ISBN when
+ * the import gave one (#845) — Babelio's export has that and no cover — then by title and author
+ * for the cover or the length still missing.
  *
  * <p>Best-effort, and careful: a length or a cover taken from the wrong book is worse than
- * none, so a candidate must be the same book — the same volume of the same series, or the
- * same title by a credited author. Every edition looked up is stamped, matched or not, and
- * only retried after {@link #RETRY_AFTER}: before that stamp existed, the newest titles the
- * catalog did not know were picked again on every run and the rest of a large import never was.
+ * none, so a candidate found by title must be the same book — the same volume of the same
+ * series, or the same title by a credited author. Every edition looked up is stamped, matched
+ * or not, and only retried after {@link #RETRY_AFTER}: before that stamp existed, the newest
+ * titles the catalog did not know were picked again on every run and the rest of a large import
+ * never was.
  *
  * <p>Nothing here is user-scoped — an {@link Edition} is shared catalog data — and the catalog
  * is called outside any transaction, so no database connection is held across the outbound call.
@@ -59,9 +64,12 @@ public class ImportEnricher {
     @Inject
     EditionRepository editions;
 
-    /** One edition's identity, carried out of the read transaction so the lookup holds no connection. */
+    /**
+     * One edition's identity and what it lacks, carried out of the read transaction so the lookup
+     * holds no connection.
+     */
     record Target(UUID id, Kind kind, String title, String author, String seriesTitle,
-            Integer volumeNumber) {
+            Integer volumeNumber, String isbn13, boolean needsCover, boolean needsPages) {
     }
 
     /**
@@ -101,33 +109,70 @@ public class ImportEnricher {
     private static List<Target> targets(List<Edition> found) {
         return found.stream()
                 .map(e -> new Target(e.id, e.work.kind, e.work.title, e.work.authorsText,
-                        e.work.seriesTitle, e.work.volumeNumber))
+                        e.work.seriesTitle, e.work.volumeNumber, e.isbn13,
+                        !CatalogService.isRealCover(e.coverUrl), e.pageCount == null))
                 .toList();
     }
 
     private int enrich(List<Target> batch, OffsetDateTime now) {
         int completed = 0;
         for (Target target : batch) {
-            CatalogResult match = lookup(target);
-            completed += QuarkusTransaction.requiringNew().call(() -> apply(target.id(), match, now));
+            List<CatalogResult> matches = lookup(target);
+            completed += QuarkusTransaction.requiringNew().call(() -> apply(target.id(), matches, now));
         }
         return completed;
     }
 
-    private CatalogResult lookup(Target target) {
+    /** What the catalog knows of the edition, the most trustworthy first. */
+    private List<CatalogResult> lookup(Target target) {
+        List<CatalogResult> matches = new ArrayList<>(byIsbn(target));
+        boolean coverMissing = target.needsCover()
+                && matches.stream().noneMatch(r -> CatalogService.isRealCover(r.coverUrl()));
+        boolean pagesMissing = target.needsPages()
+                && matches.stream().noneMatch(r -> r.pageCount() != null && r.pageCount() > 0);
+        if (target.isbn13() == null || coverMissing || pagesMissing) {
+            matches.addAll(byTitle(target));
+        }
+        return matches;
+    }
+
+    /**
+     * The records of this very ISBN, which names the book whatever wording a catalogue gives its
+     * title. Of every medium: the book catalogues hold the manga published in France too.
+     */
+    private List<CatalogResult> byIsbn(Target target) {
+        if (target.isbn13() == null) {
+            return List.of();
+        }
+        return search(target, Set.of(), new CatalogQuery(null, null, null, null, null, target.isbn13()))
+                .stream()
+                .sorted(Comparator.comparing(r -> !target.isbn13().equals(r.isbn13())))
+                .toList();
+    }
+
+    /** The best candidate that is the same book, then the cover of another printing if it has none. */
+    private List<CatalogResult> byTitle(Target target) {
         if (target.title() == null || target.title().isBlank()) {
-            return null;
+            return List.of();
         }
         Set<Kind> kinds = target.kind() != null ? Set.of(target.kind()) : Set.of();
+        List<CatalogResult> same = search(target, kinds,
+                new CatalogQuery(target.title(), target.author(), null, null, null, null))
+                .stream().filter(r -> sameBook(target, r)).sorted(PREFERRED).toList();
+        List<CatalogResult> matches = new ArrayList<>(same.stream().limit(1).toList());
+        same.stream().filter(r -> CatalogService.isRealCover(r.coverUrl())).findFirst()
+                .map(r -> new CatalogResult(r.kind(), r.title(), null, null, r.coverUrl(), null, null,
+                        null, null, null, null, null))
+                .ifPresent(matches::add);
+        return matches;
+    }
+
+    private List<CatalogResult> search(Target target, Set<Kind> kinds, CatalogQuery query) {
         try {
-            List<CatalogResult> results = catalog.search(kinds,
-                    new CatalogQuery(target.title(), target.author(), null, null, null, null),
-                    CANDIDATES);
-            return results.stream().filter(r -> sameBook(target, r))
-                    .min(PREFERRED).orElse(null);
+            return catalog.search(kinds, query, CANDIDATES);
         } catch (RuntimeException e) {
             Log.warnf("Import enrichment lookup failed for %s: %s", target.id(), e.getMessage());
-            return null;
+            return List.of();
         }
     }
 
@@ -136,9 +181,9 @@ public class ImportEnricher {
      * is French, and "Dune" otherwise took the ISBN and publisher of an American audiobook —
      * then the one carrying a cover; the catalog's own ranking breaks the remaining ties.
      */
-    static final java.util.Comparator<CatalogResult> PREFERRED = java.util.Comparator
+    static final Comparator<CatalogResult> PREFERRED = Comparator
             .comparing((CatalogResult r) -> !isFrench(r.language()))
-            .thenComparing(r -> !notBlank(r.coverUrl()));
+            .thenComparing(r -> !CatalogService.isRealCover(r.coverUrl()));
 
     private static boolean isFrench(String language) {
         return language != null && (language.equalsIgnoreCase("fre") || language.equalsIgnoreCase("fr")
@@ -146,20 +191,27 @@ public class ImportEnricher {
     }
 
     /**
-     * Fills what the edition lacks from the match, and stamps the attempt either way. Only the
-     * empty fields: an edition is shared, and nothing the reader or the import set is replaced.
+     * Fills what the edition lacks from the matches, in their order, and stamps the attempt either
+     * way. Only the empty fields: an edition is shared, and nothing the reader or the import set is
+     * replaced. A cover guessed from the ISBN counts as none (#845): stored, it hid that the book
+     * had no cover, and nothing looked for one again.
      */
-    int apply(UUID editionId, CatalogResult match, OffsetDateTime now) {
+    int apply(UUID editionId, List<CatalogResult> matches, OffsetDateTime now) {
         Edition found = editions.findById(editionId);
         if (found == null) {
             return 0;
         }
         found.enrichAttemptedAt = now;
-        if (match == null) {
-            return 0;
-        }
         boolean changed = false;
-        if (found.coverUrl == null && notBlank(match.coverUrl())) {
+        for (CatalogResult match : matches) {
+            changed |= fill(found, match);
+        }
+        return changed ? 1 : 0;
+    }
+
+    private static boolean fill(Edition found, CatalogResult match) {
+        boolean changed = false;
+        if (!CatalogService.isRealCover(found.coverUrl) && CatalogService.isRealCover(match.coverUrl())) {
             found.coverUrl = match.coverUrl();
             changed = true;
         }
@@ -175,7 +227,7 @@ public class ImportEnricher {
             found.publisher = match.publisher();
             changed = true;
         }
-        return changed ? 1 : 0;
+        return changed;
     }
 
     /**

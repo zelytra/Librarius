@@ -313,6 +313,14 @@ public class CatalogService {
         return (isbnCovers ? withIsbnCover(r) : r).withAlternativeTitles(List.of());
     }
 
+    /** Where {@link #withIsbnCover} points: an address that may well hold no image. */
+    public static final String GUESSED_COVER = "https://covers.openlibrary.org/b/isbn/";
+
+    /** Whether a cover is one a catalogue holds, rather than none or an address guessed from the ISBN. */
+    public static boolean isRealCover(String url) {
+        return url != null && !url.isBlank() && !url.startsWith(GUESSED_COVER);
+    }
+
     /**
      * Gives a result with an ISBN and no cover the one Open Library serves by ISBN. The BnF
      * describes the French legal deposit — exactly the titles this application is for — and
@@ -326,7 +334,7 @@ public class CatalogService {
             return r;
         }
         return new CatalogResult(r.kind(), r.title(), r.authors(), r.year(),
-                "https://covers.openlibrary.org/b/isbn/" + r.isbn13() + "-M.jpg?default=false",
+                GUESSED_COVER + r.isbn13() + "-M.jpg?default=false",
                 r.synopsis(), r.isbn13(), r.publisher(), r.language(), r.releaseDate(),
                 r.seriesTitle(), r.volumeNumber(), r.pageCount(), r.provider(), r.providerRef(),
                 r.popularity());
