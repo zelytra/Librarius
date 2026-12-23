@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
 import { resetAuth, setAuthenticated } from '../../test/oidcMock';
@@ -177,99 +177,16 @@ describe('ImportSection', () => {
     await waitFor(() => expect(calls).toEqual([{ route: 'csv', body: "Titre;Statut\nL'Étranger;Pense-bête\n" }]));
   });
 
-  /** #836: an installed PWA opens a site in an overlay with no bookmarks — say how to get out. */
-  describe('on a phone', () => {
-    const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
-    const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
-    const on = (userAgent: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
-    afterEach(() => vi.restoreAllMocks());
-
-    test('opens Mangacollec in Safari itself on an iPhone, with the iPhone steps only', async () => {
-      on(IPHONE);
-      renderWithProviders(<ImportSection />);
-      await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
-
-      const open = screen.getByRole('link', { name: 'Ouvrir Mangacollec' });
-      expect(open).toHaveAttribute('href', 'x-safari-https://www.mangacollec.com/collection');
-      expect(open).not.toHaveAttribute('target');
-      expect(screen.getByText(/Ajouter un signet/)).toBeInTheDocument();
-      // Dragging it to a bookmarks bar is for a computer.
-      expect(screen.queryByText('Pagivore : collecter')).not.toBeInTheDocument();
-      expect(screen.queryByText(/Ouvrir dans Chrome/)).not.toBeInTheDocument();
-    });
-
-    test('says to leave the overlay for Chrome on Android, with the Android steps only', async () => {
-      on(ANDROID);
-      renderWithProviders(<ImportSection />);
-      await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
-
-      expect(screen.getByRole('link', { name: 'Ouvrir Mangacollec' }))
-        .toHaveAttribute('href', 'https://www.mangacollec.com/collection');
-      expect(screen.getAllByText(/Ouvrir dans Chrome/).length).toBeGreaterThan(0);
-      expect(screen.queryByText(/Ajouter un signet/)).not.toBeInTheDocument();
-    });
-
-    test('shows the bookmark steps unfolded for Mangacollec, which has no other way in', async () => {
-      on(IPHONE);
-      renderWithProviders(<ImportSection />);
-      const steps = () => screen.getByText('Installer le favori Pagivore (une fois)').closest('details');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
-      expect(steps()).toHaveAttribute('open');
-      await userEvent.click(screen.getByRole('button', { name: 'Babelio' }));
-      expect(steps()).not.toHaveAttribute('open');
-    });
-  });
-
-  test('says how to bring the Booknode reading months in', () => {
-    renderWithProviders(<ImportSection />);
-
-    expect(screen.getByText(/historique de lecture/)).toBeInTheDocument();
-  });
-
-  test('offers the collector as a bookmark to drag', async () => {
-    renderWithProviders(<ImportSection />);
-
-    // The collector loads with the screen, on demand: the link gets its address once it has.
-    const link = screen.getByText('Pagivore : collecter').closest('a');
-    await waitFor(() => expect(link?.getAttribute('href')?.split(':', 1)[0]).toBe('javascript'));
-  });
-
-  /** #507: one bookmark for every site, shown once — never one per source to pick wrongly. */
-  test('offers a single collector bookmark, whatever the source', async () => {
-    renderWithProviders(<ImportSection />);
-
-    for (const source of ['Booknode', 'Babelio', 'Mangacollec']) {
-      await userEvent.click(screen.getByRole('button', { name: source }));
-      expect(screen.getAllByText('Pagivore : collecter')).toHaveLength(1);
-    }
-    expect(screen.getByText('Installer le favori Pagivore (une fois)')).toBeInTheDocument();
-  });
-
-  test('imports a file from an older bookmark, and says to replace it', async () => {
-    const calls = captureImports();
+  /** #836: nothing to install, nothing to drag: what cannot be imported without it is not offered. */
+  test('offers no bookmark, nor Mangacollec, which has no other way in', () => {
     const { container } = renderWithProviders(<ImportSection />);
-    const old = { format: 'librarius-collect', version: 1, source: 'babelio', collectedAt: '2026-11-01T10:00:00Z', pages: ['<li class="lib-book"></li>'] };
 
-    await userEvent.upload(fileInputOf(container),
-      new File([JSON.stringify(old)], 'librarius-babelio.json', { type: 'application/json' }));
-
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(await screen.findByText(/ancien favori/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/favori|collecte|Mangacollec/);
+    expect(screen.queryByRole('button', { name: 'Mangacollec' })).not.toBeInTheDocument();
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
   });
 
-  test('says nothing of the bookmark for a file from the current one', async () => {
-    captureImports();
-    const { container } = renderWithProviders(<ImportSection />);
-    const current = { format: 'librarius-collect', version: 2, source: 'babelio', collectedAt: '2026-11-16T10:00:00Z', pages: ['<li class="lib-book"></li>'] };
-
-    await userEvent.upload(fileInputOf(container),
-      new File([JSON.stringify(current)], 'librarius-babelio.json', { type: 'application/json' }));
-
-    await screen.findByText('3 titre(s) importé(s) · 1 déjà présent(s).');
-    expect(screen.queryByText(/ancien favori/)).not.toBeInTheDocument();
-  });
-
+  /** A file saved with an older bookmark keeps importing: its reader has no other copy of it. */
   test('imports the file the collector saved, for the source it was collected on', async () => {
     const calls = captureImports();
     const { container } = renderWithProviders(<ImportSection />);
@@ -317,7 +234,7 @@ describe('ImportSection', () => {
       new File(['{"books":[]}'], 'other.json', { type: 'application/json' }),
     );
 
-    expect(await screen.findByText("Ce fichier n'a pas été produit par la collecte Pagivore.")).toBeInTheDocument();
+    expect(await screen.findByText("Pagivore ne reconnaît pas ce fichier.")).toBeInTheDocument();
     expect(calls).toEqual([]);
   });
 
@@ -336,27 +253,12 @@ describe('ImportSection', () => {
     expect(await screen.findByText('2 titre(s) importé(s) · 0 déjà présent(s).')).toBeInTheDocument();
   });
 
-  /** #503: no pseudo any more — Mangacollec imports through the collector, like Babelio. */
-  test('offers no pseudo for Mangacollec, only the collector', async () => {
-    renderWithProviders(<ImportSection />);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
-
-    expect(screen.queryByLabelText(/Pseudo/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ouvrir Mangacollec' })).toHaveAttribute(
-      'href',
-      'https://www.mangacollec.com/collection',
-    );
-    expect(screen.getByText(/touche ton favori « Pagivore »/)).toBeInTheDocument();
-  });
-
-  test('sends a Mangacollec collection as the site wrote it, whatever the file is called', async () => {
+  test('sends a Mangacollec collection as the site wrote it', async () => {
     const calls = captureImports();
     const { container } = renderWithProviders(<ImportSection />);
     const collection = JSON.stringify({ editions: [], volumes: [], possessions: [], reads: [] });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mangacollec' }));
-    await userEvent.upload(fileInputOf(container), new File([collection], 'collection'));
+    await userEvent.upload(fileInputOf(container), new File([collection], 'collection.json'));
 
     await waitFor(() => expect(calls).toEqual([{ route: 'collected', body: JSON.stringify({ source: 'mangacollec', pages: [collection] }) }]));
     expect(await screen.findByText('3 titre(s) importé(s) · 1 déjà présent(s).')).toBeInTheDocument();
@@ -370,89 +272,6 @@ describe('ImportSection', () => {
 
     expect(screen.getByLabelText('Pseudo Booknode')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Ouvrir/ })).not.toBeInTheDocument();
-  });
-
-  /** #799: opened by the bookmark's « Envoyer à Pagivore », the screen imports what it is sent. */
-  describe('opened by the collector', () => {
-    const file = {
-      format: 'librarius-collect',
-      version: 2,
-      source: 'babelio',
-      collectedAt: '2026-12-09T12:00:00.000Z',
-      pages: ['<li class="lib-book">Dune</li>'],
-    };
-    let opener: { postMessage: ReturnType<typeof vi.fn> };
-
-    beforeEach(() => {
-      opener = { postMessage: vi.fn() };
-      Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
-      window.history.pushState({}, '', '/settings/data?receive=1');
-    });
-    afterEach(() => {
-      Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
-      window.history.pushState({}, '', '/');
-    });
-
-    const send = (origin: string) =>
-      window.dispatchEvent(
-        new MessageEvent('message', { origin, data: { type: 'pagivore-collected', file }, source: opener as unknown as Window }),
-      );
-
-    test('imports the library the source tab sends, then tells it', async () => {
-      const calls = captureImports();
-      renderWithProviders(<ImportSection />);
-
-      await waitFor(() => expect(opener.postMessage).toHaveBeenCalledWith({ type: 'pagivore-ready' }, '*'));
-      send('https://www.babelio.com');
-
-      await waitFor(() => expect(calls).toEqual([{ route: 'collected', body: JSON.stringify({ source: 'babelio', pages: file.pages }) }]));
-      expect(await screen.findByText('3 titre(s) importé(s) · 1 déjà présent(s).')).toBeInTheDocument();
-      expect(opener.postMessage).toHaveBeenCalledWith({ type: 'pagivore-received' }, 'https://www.babelio.com');
-    });
-
-    test('imports nothing another site sends', async () => {
-      const calls = captureImports();
-      renderWithProviders(<ImportSection />);
-
-      await waitFor(() => expect(opener.postMessage).toHaveBeenCalled());
-      send('https://evil.example');
-      await new Promise((resolve) => setTimeout(resolve, 20));
-
-      expect(calls).toEqual([]);
-    });
-
-    test('asks to sign in first, then to send again, when there is no session', () => {
-      setAuthenticated(false);
-      renderWithProviders(<ImportSection />);
-
-      expect(screen.getByText(/touche à nouveau « Envoyer à Pagivore »/)).toBeInTheDocument();
-      expect(opener.postMessage).not.toHaveBeenCalled();
-    });
-  });
-
-  /** Android may open the address in the installed PWA, which no source tab can talk to (#836). */
-  test('says to pick the saved file when the source tab cannot be reached', () => {
-    window.history.pushState({}, '', '/settings/data?receive=1');
-    renderWithProviders(<ImportSection />);
-
-    expect(screen.getByText(/touche « Enregistrer le fichier »/)).toBeInTheDocument();
-    window.history.pushState({}, '', '/');
-  });
-
-  test('waits for no library when it was not opened by the collector', () => {
-    const opener = { postMessage: vi.fn() };
-    Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
-    renderWithProviders(<ImportSection />);
-
-    expect(opener.postMessage).not.toHaveBeenCalled();
-    Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
-  });
-
-  test('explains how to add the bookmark on an iPhone and on Android', () => {
-    renderWithProviders(<ImportSection />);
-
-    expect(screen.getByText(/iPhone/)).toBeInTheDocument();
-    expect(screen.getByText(/Android/)).toBeInTheDocument();
   });
 
   test('offers to sign in rather than to import when there is no session', () => {

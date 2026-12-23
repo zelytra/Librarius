@@ -1,22 +1,21 @@
 /**
- * The library collector: a bookmarklet the reader runs on Booknode or Babelio, in their own
- * browser, on their own open session.
+ * The library collector: a script the mobile app injects on Booknode, Babelio or Mangacollec, in
+ * the window it opened there, on the reader's own open session (#570). The web app has none: no
+ * browser lets a page script another site, and the bookmarklet it once offered was removed as too
+ * hard for readers to install (#836).
  *
- * <p>Why it exists: Babelio shows a member's library only to that member, signed in, and
- * Booknode turns servers away — no server can read either reliably. The reader's browser can:
- * it is already allowed in. The collector walks every page of the library the way the reader
- * would by clicking "next", keeps the rows of each page, and downloads them as one file the
- * reader then imports in Settings. Nothing leaves the browser except that download.
+ * <p>It walks every page of the library the way the reader would by clicking "next", keeps the
+ * rows of each page, and hands them over as one file.
  *
- * <p>{@link collectLibrary} is serialized with `Function.prototype.toString` into the
- * bookmarklet, so it must stay self-contained: every helper is declared inside it, and it reads
+ * <p>{@link collectLibrary} is serialized with `Function.prototype.toString` into the injected
+ * script, so it must stay self-contained: every helper is declared inside it, and it reads
  * nothing from this module. The `env` parameter only exists for the tests.
  */
 
 /** What the collector saves, and what `POST /api/import/collected` takes (plus a format tag). */
 export interface CollectedFile {
   format: 'librarius-collect';
-  /** {@link COLLECTOR_VERSION} for a file of the current bookmark; older bookmarks wrote 1. */
+  /** {@link COLLECTOR_VERSION}; files of the oldest bookmarks wrote 1. */
   version: number;
   source: 'booknode' | 'babelio' | 'mangacollec';
   collectedAt: string;
@@ -59,9 +58,8 @@ export interface CollectorEnv {
 }
 
 /**
- * The version the current bookmark writes in its files (#507). Raised when the collector
- * changes in a way an older bookmark misses, so the import can tell the reader to replace it.
- * The literal inside `collectLibrary` must match: the bookmark is serialized on its own.
+ * The version written in a collected file (#507). The literal inside `collectLibrary` must match:
+ * the function is serialized on its own.
  */
 export const COLLECTOR_VERSION = 2;
 
@@ -120,7 +118,7 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
         : null;
   if (!source) {
     e.alert(
-      'Pagivore : ouvre ta bibliothèque sur Booknode, Babelio ou Mangacollec (connecté à ton compte), puis clique à nouveau sur ce favori.',
+      'Pagivore : ouvre ta bibliothèque sur Booknode, Babelio ou Mangacollec (connecté à ton compte), puis touche à nouveau « Importer dans Pagivore ».',
     );
     return;
   }
@@ -420,12 +418,12 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
       if (!collection) {
         e.alert(
           'Pagivore : impossible de lire ta collection (' + notes.join(', ') + '). ' +
-            'Sur mangacollec.com, connecté à ton compte, ouvre ta collection depuis le menu du site, puis clique à nouveau sur ce favori (ou sur « Importer dans Pagivore »).',
+            'Sur mangacollec.com, connecté à ton compte, ouvre ta collection depuis le menu du site, puis touche à nouveau « Importer dans Pagivore ».',
         );
         return;
       }
       e.save({ format: 'librarius-collect', version: 2, source, collectedAt: new Date().toISOString(), pages: [collection] });
-      say('collection récupérée : touche « Envoyer à Pagivore ».');
+      say('collection récupérée.');
       return;
     }
     /* Booknode's reading history (#651): the one page that says when a book was read — by the */
@@ -474,14 +472,14 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
         return;
       }
       e.save({ format: 'librarius-collect', version: 2, source, collectedAt: new Date().toISOString(), pages: [history] });
-      say('historique collecté : touche « Envoyer à Pagivore ».');
+      say('historique collecté.');
       return;
     }
     let firstUrl = e.location.href;
     if (source === 'booknode') {
       const handle = /\/profil\/([^/?#]+)/.exec(e.location.pathname);
       if (!handle) {
-        e.alert('Pagivore : ouvre ta page de profil Booknode (booknode.com/profil/ton-pseudo), puis clique à nouveau sur ce favori.');
+        e.alert('Pagivore : ouvre ta page de profil Booknode (booknode.com/profil/ton-pseudo), puis touche à nouveau « Importer dans Pagivore ».');
         return;
       }
       firstUrl = 'https://' + host + '/profil/' + handle[1] + '/biblio-table?page=1';
@@ -574,9 +572,9 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     });
     say(
       urls.length +
-        ' pages collectées : touche « Envoyer à Pagivore ».' +
+        ' pages collectées.' +
         (source === 'booknode' && !historyRead
-          ? ' L’historique de lecture n’a pas pu être lu : pour les dates de lecture, ouvre ton historique Booknode et clique à nouveau sur ce favori.'
+          ? ' L’historique de lecture n’a pas pu être lu : pour les dates de lecture, ouvre ton historique Booknode et touche à nouveau « Importer dans Pagivore ».'
           : ''),
     );
   } catch (error) {
@@ -585,88 +583,6 @@ export async function collectLibrary(env?: CollectorEnv, save?: (file: Collected
     (frame as HTMLIFrameElement | null)?.remove();
     setTimeout(() => banner.remove(), 8000);
   }
-}
-
-/**
- * The bookmarklet: the collector, serialized and run on the page it is clicked on, saving through
- * {@link pagivoreSaver} aimed at the Pagivore that built it (#799) — the library goes straight
- * to this site's import screen rather than into a downloaded file.
- */
-export function bookmarkletHref(): string {
-  // One line: some browsers drop or refuse a bookmark whose address holds a line break (#487).
-  const oneLine = (code: string) => code.replace(/\s*[\r\n]+\s*/g, ' ');
-  const saver = '(' + oneLine(pagivoreSaver.toString()) + ')(' + JSON.stringify(window.location.origin) + ')';
-  return 'javascript:' + encodeURIComponent('(' + oneLine(collectLibrary.toString()) + ')(undefined, ' + saver + ')');
-}
-
-/**
- * The bookmark's save (#799): a button pinned over the source page, « Envoyer à Pagivore ». The
- * tap — a gesture, so the browser lets a tab open — opens Pagivore's import screen; once that
- * screen says it is ready, the file is posted to it, to Pagivore's origin only, and the button
- * says it arrived. The tab opens on the tap rather than at the start: a tab sent to the
- * background is throttled on phones, and the collection would crawl. When no tab can open, the
- * file is downloaded as before; when one opens but never answers, the file is offered (#836). Serialized into {@link bookmarkletHref}, so it reads nothing from
- * this module.
- */
-export function pagivoreSaver(origin: string, win: Window = window): (file: CollectedFile) => void {
-  return (file: CollectedFile) => {
-    const doc = win.document;
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Envoyer à Pagivore';
-    button.setAttribute(
-      'style',
-      'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);min-height:48px;' +
-        'padding:12px 22px;border:0;border-radius:24px;background:#7d8f73;color:#fff;' +
-        'font:700 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)',
-    );
-    doc.body.appendChild(button);
-    const download = () => {
-      const link = doc.createElement('a');
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
-      link.download = 'librarius-' + file.source + '.json';
-      doc.body.appendChild(link);
-      link.click();
-      link.remove();
-      button.textContent = 'Fichier téléchargé : importe-le dans Pagivore (Réglages → Importer)';
-    };
-    /* Android may open the address in the installed Pagivore, which cannot answer this tab */
-    /* (#836): past a delay the file is offered too, the sending staying possible. */
-    let fallback: HTMLButtonElement | null = null;
-    const offerFile = () => {
-      if (fallback) return;
-      button.textContent = 'Renvoyer à Pagivore';
-      fallback = doc.createElement('button');
-      fallback.type = 'button';
-      fallback.textContent = 'Enregistrer le fichier';
-      fallback.setAttribute('style', (button.getAttribute('style') ?? '').replace('bottom:24px', 'bottom:104px'));
-      fallback.addEventListener('click', download);
-      doc.body.appendChild(fallback);
-    };
-    button.addEventListener('click', () => {
-      const target = win.open(origin + '/settings/data?receive=1', 'pagivore-import');
-      if (!target) {
-        download();
-        return;
-      }
-      const waiting = setTimeout(offerFile, 8000);
-      button.textContent = 'Envoi à Pagivore…';
-      const onMessage = (event: MessageEvent) => {
-        if (event.origin !== origin || event.source !== target) return;
-        const type = (event.data as { type?: unknown } | null)?.type;
-        if (type === 'pagivore-ready') {
-          clearTimeout(waiting);
-          fallback?.remove();
-          fallback = null;
-          target.postMessage({ type: 'pagivore-collected', file }, origin);
-        } else if (type === 'pagivore-received') {
-          button.textContent = 'Bibliothèque envoyée : l’import continue dans Pagivore';
-          win.removeEventListener('message', onMessage);
-        }
-      };
-      win.addEventListener('message', onMessage);
-    });
-  };
 }
 
 /**
@@ -683,7 +599,7 @@ export function postToApp(file: CollectedFile): void {
 /**
  * The script the app injects into every page of the in-app window (#570): it pins one
  * « Importer dans Pagivore » button over the page — once, however often it is injected — and
- * the button starts the bookmarklet's own collector, saving through {@link postToApp}. The
+ * the button starts the collector, saving through {@link postToApp}. The
  * label is French, like the collector's own messages: it is drawn inside a French site's page,
  * out of reach of the app's translations.
  *

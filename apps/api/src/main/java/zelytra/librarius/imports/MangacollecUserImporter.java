@@ -5,9 +5,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 
 /**
- * Mangacollec by pseudo is gone (#503): it only ever worked for a public profile, and the
- * site's API stopped answering it. A collection is the reader's own, read in their browser
- * with their session by the collector; a request by pseudo is told where to go instead.
+ * Mangacollec by pseudo is gone (#503): the public page of a member carries no data, and the
+ * site's API answers its own clients only (#836). The source stays registered so that a request
+ * for it gets a reason.
  */
 @ApplicationScoped
 public class MangacollecUserImporter implements LibraryImporter {
@@ -19,8 +19,7 @@ public class MangacollecUserImporter implements LibraryImporter {
 
     @Override
     public List<ImportedBook> fetch(String handle) {
-        throw new ImportException("L'import Mangacollec par pseudo n'est plus disponible. Utilise le favori "
-                + "« Pagivore : collecter » sur mangacollec.com, connecté à ton compte : il lit ta collection "
-                + "avec ta propre session.");
+        throw new ImportException("L'import Mangacollec n'est pas disponible : le site ne permet ni "
+                + "l'export d'une collection, ni sa lecture par une autre application.");
     }
 }

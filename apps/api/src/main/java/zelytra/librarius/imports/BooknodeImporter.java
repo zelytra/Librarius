@@ -74,7 +74,7 @@ public class BooknodeImporter implements LibraryImporter {
                         e.getMessage());
                 throw new IncompleteImportException(all, "Booknode a cessé de répondre à la page " + page
                         + " sur " + pages + " : seuls les titres des pages précédentes ont été importés. "
-                        + "Pour le reste, utilise la collecte depuis ton navigateur, ci-dessous : "
+                        + "Relance l'import plus tard pour le reste : "
                         + "les titres déjà là ne seront pas importés deux fois.");
             }
         }
@@ -171,7 +171,7 @@ public class BooknodeImporter implements LibraryImporter {
     /**
      * What the reader is told when the first page cannot be read. The cases are told apart
      * because they call for different things: a profile that does not exist needs another
-     * pseudo, while Booknode turning the server away needs the browser collector — under one
+     * pseudo, while Booknode turning the server away only needs a later try — under one
      * message, neither the reader nor whoever reads the report could tell which it was.
      */
     static String failureMessage(String handle, Exception failure) {
@@ -181,13 +181,12 @@ public class BooknodeImporter implements LibraryImporter {
                     + "l'adresse de ton profil, booknode.com/profil/ton-pseudo.";
         }
         if (status == 403 || status == 429 || status == 503) {
-            return "Booknode refuse les requêtes de notre serveur (HTTP " + status + "). Utilise la "
-                    + "collecte depuis ton navigateur, ci-dessous : elle lit ta bibliothèque avec ta "
-                    + "propre session et fonctionne toujours.";
+            return "Booknode refuse les requêtes de notre serveur (HTTP " + status + "). Réessaie "
+                    + "plus tard.";
         }
         return "Impossible de lire la bibliothèque Booknode de « " + handle + " »"
                 + (status > 0 ? " (HTTP " + status + ")" : "") + ". Vérifie que le profil est public, "
-                + "ou utilise la collecte depuis ton navigateur, ci-dessous.";
+                + "puis réessaie.";
     }
 
     private static String profileUrl(String handle, int page) {

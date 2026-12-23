@@ -17,7 +17,7 @@ const TITLES: Record<Source, string> = { booknode: 'Booknode', babelio: 'Babelio
  * signs in as they would anywhere, and injects the collector into every page they load. It
  * resolves with the file the collector posts back — and closes the window — or with `null`
  * when the reader closes the window first. Native only: a browser cannot script another origin,
- * and keeps the bookmarklet.
+ * and has no such import.
  */
 export async function collectInApp(source: Source): Promise<CollectedFile | null> {
   return new Promise((resolve) => {

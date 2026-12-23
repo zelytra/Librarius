@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { bookmarkletHref, collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, pagivoreSaver, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
+import { collectLibrary, COLLECTOR_VERSION, inAppCollectorScript, isCollectedFile, postToApp, type CollectedFile, type CollectorEnv, type CollectorRequest } from './collector';
 
 /** A Booknode library page: rows, and the pagination naming the last page. */
 function booknodePage(titles: string[], last: number): string {
@@ -323,7 +323,7 @@ describe('collectLibrary', () => {
   });
 });
 
-describe('bookmarkletHref', () => {
+describe('collectLibrary on Mangacollec', () => {
   /** #456: on Mangacollec, the session in the page's storage reads the reader's collection. */
   test("reads a Mangacollec collection with the session the site keeps, and saves it as is", async () => {
     // A stand-in session, deliberately without entropy: a random-looking literal would read
@@ -447,7 +447,7 @@ describe('bookmarkletHref', () => {
 
     await collectLibrary(first.env);
     expect(first.saved).toHaveLength(0);
-    expect(first.alerts[0]).toContain('clique à nouveau');
+    expect(first.alerts[0]).toContain('touche à nouveau');
 
     // The site, going on with its life: an axios-style request, then a fetch.
     const xhr = new (site.XMLHttpRequest as unknown as typeof FakeXhr)();
@@ -610,22 +610,6 @@ describe('bookmarkletHref', () => {
     expect(fetch.mock.calls.map(([url]) => url)).not.toContain('https://api.mangacollec.com/v2/user/alice/collection');
     expect(saved).toHaveLength(0);
   });
-
-  test('is the collector, self-contained, run on the page', () => {
-    // The scheme and the code, split apart: what follows the colon is the collector itself.
-    const [scheme, encoded] = [bookmarkletHref().split(':', 1)[0], bookmarkletHref().slice(bookmarkletHref().indexOf(':') + 1)];
-    expect(scheme).toBe('javascript');
-    const code = decodeURIComponent(encoded);
-    // It must parse on its own: a reference to this module would break once serialized.
-    expect(() => new Function(code)).not.toThrow();
-    // Run at once, saving through the send button aimed at this Pagivore (#799).
-    expect(code).toMatch(/\)\(undefined, \(function pagivoreSaver[^]*\)\("https?:\/\/[^"]+"\)\)$/);
-  });
-
-  test('is a bookmark address with no line break in it', () => {
-    // The scheme is checked by the test above; this one is about the line breaks only.
-    expect(decodeURIComponent(bookmarkletHref())).not.toMatch(/[\r\n]/);
-  });
 });
 
 describe('isCollectedFile', () => {
@@ -696,121 +680,16 @@ describe('the in-app collector', () => {
     alert.mockRestore();
   });
 
+  /** #836: there is no bookmark any more — nothing the script says may send the reader to one. */
+  test('never mentions a bookmark', () => {
+    expect(inAppCollectorScript()).not.toMatch(/favori|Envoyer à Pagivore/);
+  });
+
   test('posts the collected file to the app', () => {
     const postMessage = vi.fn();
     (window as { mobileApp?: unknown }).mobileApp = { postMessage };
     const file: CollectedFile = { format: 'librarius-collect', version: COLLECTOR_VERSION, source: 'babelio', collectedAt: '2026-11-21T10:00:00Z', pages: ['<ul></ul>'] };
     postToApp(file);
     expect(postMessage).toHaveBeenCalledWith({ detail: file });
-  });
-});
-
-/** #799: the bookmark sends the library to the Pagivore tab it opens, instead of a download. */
-describe('pagivoreSaver', () => {
-  const origin = 'https://pagivore.fr';
-  const file: CollectedFile = {
-    format: 'librarius-collect',
-    version: COLLECTOR_VERSION,
-    source: 'babelio',
-    collectedAt: '2026-12-09T12:00:00.000Z',
-    pages: ['<li class="lib-book">Dune</li>'],
-  };
-
-  /** The source site's tab: `open` gives the Pagivore tab, whose messages arrive on `win`. */
-  function sourceTab(opened: { postMessage: ReturnType<typeof vi.fn> } | null) {
-    const target = new EventTarget();
-    const open = vi.fn(() => opened);
-    const win = Object.assign(target, { open, document }) as unknown as Window;
-    const answer = (from: string, data: unknown, source: unknown = opened) =>
-      target.dispatchEvent(new MessageEvent('message', { origin: from, data, source: source as Window }));
-    return { win, open, answer };
-  }
-
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  test('offers a button that opens Pagivore, sends the file once it is ready, then says so', async () => {
-    const pagivore = { postMessage: vi.fn() };
-    const { win, open, answer } = sourceTab(pagivore);
-
-    pagivoreSaver(origin, win)(file);
-    const button = screen.getByRole('button', { name: /Envoyer à Pagivore/ });
-    expect(open).not.toHaveBeenCalled(); // Nothing opens before the reader's tap.
-
-    button.click();
-    expect(open).toHaveBeenCalledWith('https://pagivore.fr/settings/data?receive=1', 'pagivore-import');
-
-    answer(origin, { type: 'pagivore-ready' });
-    expect(pagivore.postMessage).toHaveBeenCalledWith({ type: 'pagivore-collected', file }, origin);
-
-    answer(origin, { type: 'pagivore-received' });
-    await waitFor(() => expect(button.textContent).toMatch(/envoyée/));
-  });
-
-  test('sends nothing to a window that is not the Pagivore tab it opened', () => {
-    const pagivore = { postMessage: vi.fn() };
-    const { win, answer } = sourceTab(pagivore);
-
-    pagivoreSaver(origin, win)(file);
-    screen.getByRole('button', { name: /Envoyer à Pagivore/ }).click();
-    answer('https://evil.example', { type: 'pagivore-ready' });
-    answer(origin, { type: 'pagivore-ready' }, { postMessage: vi.fn() });
-
-    expect(pagivore.postMessage).not.toHaveBeenCalled();
-  });
-
-  test('downloads the file when the browser refuses to open the tab', () => {
-    const { win } = sourceTab(null);
-    const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    URL.createObjectURL = vi.fn(() => 'blob:collected');
-
-    pagivoreSaver(origin, win)(file);
-    screen.getByRole('button', { name: /Envoyer à Pagivore/ }).click();
-
-    expect(clicked).toHaveBeenCalledTimes(1);
-    expect(clicked.mock.instances[0]).toMatchObject({ download: 'librarius-babelio.json' });
-    clicked.mockRestore();
-  });
-
-  test('is what the bookmark saves with, aimed at the Pagivore that built it', () => {
-    const href = decodeURIComponent(bookmarkletHref());
-    expect(href).toContain('Envoyer à Pagivore');
-    expect(href).toContain(JSON.stringify(window.location.origin));
-  });
-
-  /** #836: Android opens the address in the installed PWA, which has no link to this tab. */
-  test('offers the file when Pagivore opens but never answers', () => {
-    vi.useFakeTimers();
-    const createObjectURL = vi.fn(() => 'blob:x');
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL }));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    vi.spyOn(window, 'open').mockReturnValue({ postMessage: vi.fn() } as unknown as Window);
-
-    pagivoreSaver(origin)(file);
-    screen.getByRole('button', { name: 'Envoyer à Pagivore' }).click();
-    expect(screen.queryByRole('button', { name: 'Enregistrer le fichier' })).not.toBeInTheDocument();
-    vi.advanceTimersByTime(8000);
-
-    expect(screen.getByRole('button', { name: 'Renvoyer à Pagivore' })).toBeInTheDocument();
-    screen.getByRole('button', { name: 'Enregistrer le fichier' }).click();
-    expect(createObjectURL).toHaveBeenCalledTimes(1);
-    expect(click).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
-  });
-
-  test('takes the file offer back once Pagivore answers, a slow sign-in included', () => {
-    vi.useFakeTimers();
-    const target = { postMessage: vi.fn() } as unknown as Window;
-    vi.spyOn(window, 'open').mockReturnValue(target);
-
-    pagivoreSaver(origin)(file);
-    screen.getByRole('button', { name: 'Envoyer à Pagivore' }).click();
-    vi.advanceTimersByTime(8000);
-    window.dispatchEvent(new MessageEvent('message', { origin, data: { type: 'pagivore-ready' }, source: target }));
-
-    expect(target.postMessage).toHaveBeenCalledWith({ type: 'pagivore-collected', file }, origin);
-    expect(screen.queryByRole('button', { name: 'Enregistrer le fichier' })).not.toBeInTheDocument();
-    vi.useRealTimers();
   });
 });

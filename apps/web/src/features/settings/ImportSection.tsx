@@ -17,11 +17,7 @@ import {
   usePostApiImportSource,
 } from '../../api/generated/librarius';
 import type { ImportJobDto } from '../../api/generated/librarius';
-// The collector, the in-app window and the receiving end load on demand: they are most of this
-// screen's code, and the bookmark's source alone is several kilobytes (#799).
-import type { CollectedFile } from './collector';
 import { isMangacollecCollection } from './mangacollec';
-import { phoneOf, realBrowserHref } from './sourceLink';
 import styles from './ImportSection.module.css';
 import buttonStyles from '../../shared/ui/primitives.module.css';
 import { STATS_QUERIES } from '../../shared/statsQueries';
@@ -29,13 +25,12 @@ import { STATS_QUERIES } from '../../shared/statsQueries';
 type Source = 'booknode' | 'babelio' | 'mangacollec';
 
 /**
- * Where each source shows its signed-in member their library: Babelio exports it from there
- * (#836), the bookmark is tapped there on Mangacollec, which exports nothing.
+ * The sources a browser can import from. Mangacollec is not one (#836): it exports nothing, its API
+ * answers its own clients only, and no page may script another site. The mobile app, whose window
+ * runs the collector, imports from it too (#570).
  */
-const SOURCE_PAGES: Partial<Record<Source, string>> = {
-  babelio: 'https://www.babelio.com/mabibliotheque.php',
-  mangacollec: 'https://www.mangacollec.com/collection',
-};
+const WEB_SOURCES: Source[] = ['booknode', 'babelio'];
+const APP_SOURCES: Source[] = [...WEB_SOURCES, 'mangacollec'];
 
 const cx = (...names: string[]) => names.join(' ');
 
@@ -43,9 +38,8 @@ const cx = (...names: string[]) => names.join(' ');
 const POLL_MS = 1500;
 
 /**
- * Booknode publishes its members' libraries, so one can be fetched from a handle alone.
- * Babelio and Mangacollec do not (#503): a member's shelves need their session, so both lead
- * to the collector, which reads the library in the reader's own browser.
+ * Booknode publishes its members' libraries, so one can be fetched from a handle alone. Babelio
+ * shows a library to its signed-in owner only (#503), and exports it as a file (#836).
  */
 function importsByHandle(source: Source): boolean {
   return source === 'booknode';
@@ -110,64 +104,10 @@ export function ImportSection() {
   const [wishedNote, setWishedNote] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const { mutateAsync: importFromSource, isPending: startingScrape } = usePostApiImportSource();
   const { mutateAsync: importCsv, isPending: startingCsv } = usePostApiImportCsv();
   const { mutateAsync: importCollected, isPending: startingCollected } = usePostApiImportCollected();
-  const [copied, setCopied] = useState(false);
-
-  // The collector's link. React refuses a `javascript:` URL in `href` — rightly, for anything
-  // built from data — so this one, a constant of our own code, is set on the element directly.
-  // Loaded when the screen opens, so « Copier » writes it within the tap, as iOS requires.
-  const bookmarklet = useRef<HTMLAnchorElement>(null);
-  const [bookmarkletCode, setBookmarkletCode] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void import('./collector').then((m) => live && setBookmarkletCode(m.bookmarkletHref()));
-    return () => {
-      live = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (bookmarkletCode) bookmarklet.current?.setAttribute('href', bookmarkletCode);
-  });
-
-  // Opened by the bookmark's « Envoyer à Pagivore » (#799): the source tab hands the library over.
-  const [receiving] = useState(() => new URLSearchParams(window.location.search).get('receive') === '1');
-  const importReceived = useRef<(file: CollectedFile) => Promise<void>>(async () => {});
-  importReceived.current = async (file) => {
-    reset();
-    try {
-      const started = await importCollected({ data: { source: file.source, pages: file.pages } });
-      if (started.id) setJobId(started.id);
-    } catch (e) {
-      setError(failureMessage(t, e, t('settings.import.unavailable')));
-    }
-  };
-  useEffect(() => {
-    if (!receiving || !auth.authed) return;
-    let stop = () => {};
-    let live = true;
-    void import('./receiveCollected').then((m) => {
-      if (live) stop = m.listenForCollected(window, (file) => importReceived.current(file));
-    });
-    return () => {
-      live = false;
-      stop();
-    };
-  }, [receiving, auth.authed]);
-
-  async function copyBookmarklet() {
-    if (!bookmarkletCode) return;
-    try {
-      await navigator.clipboard.writeText(bookmarkletCode);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   // Follows the running import, stopping the poll the moment it is no longer RUNNING.
   const { data: job } = useGetApiImportJobsJobId(jobId ?? '', {
     query: {
@@ -193,23 +133,9 @@ export function ImportSection() {
     setJobId(null); // Stop polling; the job has finished.
   }, [job, queryClient, t]);
 
-  // In the app the source site opens in a window of its own (#570): no bookmark to install.
+  // In the app the source site opens in a window of its own (#570).
   const native = Capacitor.isNativePlatform();
-  const phone = phoneOf();
   const site = t(`settings.import.sources.${source}`);
-  const sourcePage = SOURCE_PAGES[source];
-  const sourceHref = sourcePage && realBrowserHref(sourcePage);
-  const openSite = sourceHref && (
-    <a
-      href={sourceHref}
-      // A tab of its own, except for Safari's own address, which leaves this page as it is.
-      {...(sourceHref === sourcePage && { target: '_blank', rel: 'noreferrer' })}
-      className={cx(buttonStyles.button, buttonStyles.primary, styles.openSite)}
-    >
-      <Icon name="library_books" size={18} color="var(--on-accent-fill)" />
-      {t('settings.import.collector.open', { site })}
-    </a>
-  );
 
   const running = jobId != null;
   const busy = running || startingScrape || startingCsv || startingCollected;
@@ -219,7 +145,6 @@ export function ImportSection() {
     setWishedNote(null);
     setWarning(null);
     setError(null);
-    setNotice(null);
   }
 
   async function runScrape() {
@@ -248,7 +173,7 @@ export function ImportSection() {
   }
 
   /**
-   * One picker for every file a reader may hold: the collector's `.json`, pages of their library
+   * One picker for every file a reader may hold: a collected `.json`, pages of their library
    * saved from the browser (`.html`, several at once), or CSV exports.
    */
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
@@ -267,14 +192,12 @@ export function ImportSection() {
         started = await importCollected({ data: { source: 'mangacollec', pages: [text] } });
       } else if (json !== undefined || name.endsWith('.json')) {
         const parsed: unknown = json ?? JSON.parse(text);
-        const { isCollectedFile, COLLECTOR_VERSION } = await import('./collector');
+        const { isCollectedFile } = await import('./collector');
         if (!isCollectedFile(parsed)) {
-          setError(t('settings.import.collector.notCollected'));
+          setError(t('settings.import.unknownFile'));
           return;
         }
         started = await importCollected({ data: { source: parsed.source, pages: parsed.pages } });
-        // A file from an older bookmark still imports; the reader is told to replace it (#507).
-        if (parsed.version !== COLLECTOR_VERSION) setNotice(t('settings.import.collector.outdated'));
       } else if (name.endsWith('.html') || name.endsWith('.htm')) {
         const pages = await Promise.all(files.map((f) => f.text()));
         started = await importCollected({ data: { source, pages } });
@@ -300,29 +223,19 @@ export function ImportSection() {
       <p className={styles.intro}>{t('settings.import.description')}</p>
 
       {!auth.authed ? (
-        <>
-          {/* Signing in leaves this page: the reader sends the library again once back. */}
-          {receiving && <p className={styles.note}>{t('settings.import.collector.receiveSignIn')}</p>}
-          <Button variant="secondary" onClick={auth.login}>
-            <Icon name="login" size={18} color="var(--ink-soft)" />
-            {t('settings.import.signIn')}
-          </Button>
-        </>
+        <Button variant="secondary" onClick={auth.login}>
+          <Icon name="login" size={18} color="var(--ink-soft)" />
+          {t('settings.import.signIn')}
+        </Button>
       ) : (
         <div className={styles.form}>
-          {/* The installed PWA took the address over: no source tab to hear from (#836). */}
-          {receiving && !window.opener && <p className={styles.note}>{t('settings.import.collector.receiveFile')}</p>}
           <Segmented<Source>
             value={source}
             onChange={(s) => {
               setSource(s);
               reset();
             }}
-            options={[
-              { id: 'booknode', label: t('settings.import.sources.booknode') },
-              { id: 'babelio', label: t('settings.import.sources.babelio') },
-              { id: 'mangacollec', label: t('settings.import.sources.mangacollec') },
-            ]}
+            options={(native ? APP_SOURCES : WEB_SOURCES).map((id) => ({ id, label: t(`settings.import.sources.${id}`) }))}
           />
           {importsByHandle(source) ? (
             <div className={styles.handleRow}>
@@ -350,61 +263,28 @@ export function ImportSection() {
               </Button>
             </div>
           ) : (
-            <>
-              {source === 'babelio' && (
-                <>
-                  {openSite}
-                  <ol className={styles.steps}>
-                    <li>{t('settings.import.babelio.library')}</li>
-                    <li>{t('settings.import.babelio.wishlist')}</li>
-                    <li>{t('settings.import.babelio.files')}</li>
-                  </ol>
-                  <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={busy}>
-                    <Icon name="upload_file" size={18} color="var(--ink-soft)" />
-                    {t('settings.import.babelio.choose')}
-                  </Button>
-                </>
-              )}
-              {/* One bookmark for every source (#507), installed once. */}
-              {/* Unfolded where it is the only way in; the key folds it back on another source. */}
-              <details key={source} className={styles.collector} open={source === 'mangacollec'}>
-                <summary className={styles.collectorTitle}>{t('settings.import.collector.install')}</summary>
-                {!phone && (
-                  <p className={styles.note}>
-                    {t('settings.import.collector.step1')}{' '}
-                    <a ref={bookmarklet} className={styles.bookmarklet} onClick={(e) => e.preventDefault()} draggable>
-                      <Icon name="bookmark_add" size={16} color="var(--on-accent-fill)" />
-                      {t('settings.import.collector.button')}
-                    </a>
-                  </p>
-                )}
-                <button type="button" onClick={() => void copyBookmarklet()} className={styles.copyButton}>
-                  <Icon name="bookmark_added" size={15} color="var(--accent-deep)" />
-                  {t(copied ? 'settings.import.collector.copied' : 'settings.import.collector.copy')}
-                </button>
-                {(['iphone', 'android'] as const)
-                  .filter((p) => !phone || p === phone)
-                  .map((p) => (
-                    <div key={p}>
-                      <h4 className={styles.collectorTitle}>{t(`settings.import.collector.${p}.title`)}</h4>
-                      <ol className={styles.steps}>
-                        <li>{t(`settings.import.collector.${p}.add`)}</li>
-                        <li>{t(`settings.import.collector.${p}.edit`)}</li>
-                      </ol>
-                    </div>
-                  ))}
-                {/* Booknode says when a book was read only on its history page (#651). */}
-                {source === 'booknode' && <p className={styles.note}>{t('settings.import.collector.history')}</p>}
-              </details>
-              {/* A page cannot read another site (#799): it opens the library there, and the
-                  bookmark, tapped on that page, collects it and sends it back. */}
-              {source === 'mangacollec' && (
-                <>
-                  {openSite}
-                  <p className={styles.note}>{t(`settings.import.collector.then.${phone ?? 'computer'}`)}</p>
-                </>
-              )}
-            </>
+            source === 'babelio' && (
+              <>
+                <a
+                  href="https://www.babelio.com/mabibliotheque.php"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cx(buttonStyles.button, buttonStyles.primary, styles.openSite)}
+                >
+                  <Icon name="library_books" size={18} color="var(--on-accent-fill)" />
+                  {t('settings.import.babelio.open')}
+                </a>
+                <ol className={styles.steps}>
+                  <li>{t('settings.import.babelio.library')}</li>
+                  <li>{t('settings.import.babelio.wishlist')}</li>
+                  <li>{t('settings.import.babelio.files')}</li>
+                </ol>
+                <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={busy}>
+                  <Icon name="upload_file" size={18} color="var(--ink-soft)" />
+                  {t('settings.import.babelio.choose')}
+                </Button>
+              </>
+            )
           )}
 
           <button onClick={() => fileInput.current?.click()} disabled={busy} className={styles.fileButton}>
@@ -415,8 +295,7 @@ export function ImportSection() {
             ref={fileInput}
             type="file"
             multiple
-            // Mangacollec's collection is saved with no extension: no filter for it.
-            accept={source === 'mangacollec' ? undefined : '.json,.csv,.html,.htm,application/json,text/csv,text/plain,text/html'}
+            accept=".json,.csv,.html,.htm,application/json,text/csv,text/plain,text/html"
             onChange={onFile}
             aria-label={t('settings.import.file')}
             className={styles.hiddenInput}
@@ -424,11 +303,6 @@ export function ImportSection() {
 
           {/* A large library takes a while: the screen says it is working, and counts up as
               titles land, rather than looking frozen behind one long request. */}
-          {notice && (
-            <p className={styles.note} role="status">
-              {notice}
-            </p>
-          )}
           {running && <ImportProgress job={job} />}
           {!running && message && (
             <div className={styles.outcomeSuccess} role="status">

@@ -201,7 +201,7 @@
     "steps": {
       "import": {
         "title": "Tu as déjà une bibliothèque ?",
-        "description": "Importe-la depuis Booknode, Babelio, Mangacollec ou un fichier CSV : tes titres arrivent en un clic, sans rien retaper.",
+        "description": "Importe-la depuis Booknode, Babelio ou un fichier CSV : tes titres arrivent en un clic, sans rien retaper.",
         "action": "Importer ma bibliothèque"
       },
       "discover": {
@@ -779,7 +779,7 @@
     },
     "import": {
       "title": "Importer ma bibliothèque",
-      "description": "Depuis Booknode avec ton pseudo, Babelio avec son export, Mangacollec avec le favori Pagivore, ou un fichier CSV (Goodreads…).",
+      "description": "Depuis Booknode avec ton pseudo, Babelio avec son export, ou un fichier CSV (Goodreads…).",
       "signIn": "Se connecter pour importer",
       "submit": "Importer",
       "csv": "Importer un fichier CSV",
@@ -795,35 +795,7 @@
       "resultWished": "Dont {{wished}} ajouté(s) à ta liste d’envies.",
       "unavailable": "Import indisponible pour le moment.",
       "unreadableFile": "Fichier illisible.",
-      "file": "Importer un fichier (collecte, Mangacollec, CSV ou pages enregistrées)",
-      "collector": {
-        "step1": "Sur ordinateur, glisse-le dans ta barre de favoris :",
-        "button": "Pagivore : collecter",
-        "copy": "Copier le favori",
-        "copied": "Favori copié",
-        "notCollected": "Ce fichier n'a pas été produit par la collecte Pagivore.",
-        "outdated": "Ce fichier vient d'un ancien favori : l'import se fait quand même, mais remplace ton favori par celui ci-dessus pour les prochaines fois.",
-        "history": "Booknode : le favori lit aussi ton historique de lecture, pour le mois de chaque lecture.",
-        "iphone": {
-          "title": "Sur iPhone",
-          "add": "Copie le favori, puis ouvre Safari. Touche Partager puis « Ajouter un signet », nomme-le Pagivore et enregistre.",
-          "edit": "Ouvre tes signets, touche Modifier puis Pagivore, et remplace l’adresse par le code copié."
-        },
-        "android": {
-          "title": "Sur Android",
-          "add": "Copie le favori, puis ouvre Chrome. Touche ⋮ puis ☆ pour ajouter la page aux favoris.",
-          "edit": "Touche Modifier, nomme-le Pagivore et remplace l’URL par le code copié."
-        },
-        "receiveSignIn": "Connecte-toi à Pagivore, puis reviens sur le site et touche à nouveau « Envoyer à Pagivore ».",
-        "open": "Ouvrir {{site}}",
-        "then": {
-          "computer": "Une fois connecté, touche ton favori « Pagivore », puis « Envoyer à Pagivore ».",
-          "iphone": "Une fois connecté dans Safari, ouvre tes signets et touche ton favori « Pagivore », puis « Envoyer à Pagivore ».",
-          "android": "Une fois connecté, touche ⋮ puis « Ouvrir dans Chrome ». Tape Pagivore dans la barre d’adresse et touche ton favori « Pagivore », puis « Envoyer à Pagivore »."
-        },
-        "install": "Installer le favori Pagivore (une fois)",
-        "receiveFile": "Si ta bibliothèque n’arrive pas, reviens sur le site, touche « Enregistrer le fichier », puis choisis ce fichier ici."
-      },
+      "file": "Importer un fichier (CSV ou pages enregistrées)",
       "inApp": {
         "title": "Depuis le site, dans l’app",
         "description": "Connecte-toi au site dans la fenêtre qui s’ouvre, ouvre ta bibliothèque, puis touche « Importer dans Pagivore », sur le bord droit de l’écran : l’import démarre tout seul.",
@@ -841,8 +813,10 @@
         "library": "Dans Babelio, connecté à ton compte, ouvre « Paramètres » et touche « Exporter ma bibliothèque ».",
         "wishlist": "Pour tes envies, ouvre « Mes livres » et touche « Exporter ma wishlist ».",
         "files": "Reviens dans Pagivore et choisis les fichiers téléchargés, tous à la fois.",
-        "choose": "Choisir les fichiers Babelio"
-      }
+        "choose": "Choisir les fichiers Babelio",
+        "open": "Ouvrir Babelio"
+      },
+      "unknownFile": "Pagivore ne reconnaît pas ce fichier."
     },
     "export": {
       "title": "Exporter mes données",

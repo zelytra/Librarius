@@ -33,7 +33,7 @@ const content: LegalContent = {
       {
         heading: 'Imports depuis d’autres sites',
         paragraphs: [
-          "Les imports Booknode, Babelio et Mangacollec lisent ta propre bibliothèque, dans ton propre navigateur et avec ta propre session, puis t'en font enregistrer un fichier que tu importes. Aucun serveur de Pagivore ne se connecte à ces sites à ta place.",
+          "L'import Booknode lit, depuis le serveur de Pagivore, ce que ton profil public affiche pour le pseudo que tu donnes. Les autres imports lisent un fichier que tu as toi-même exporté. Pagivore ne te demande jamais ton mot de passe sur ces sites et ne s'y connecte pas à ta place.",
           "Tu restes tenu de respecter les conditions d'utilisation de ces sites. Ces imports sont proposés pour récupérer tes propres données ; ils peuvent cesser de fonctionner si ces sites changent.",
         ],
       },
