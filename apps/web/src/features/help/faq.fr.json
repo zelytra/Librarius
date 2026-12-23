@@ -33,8 +33,8 @@
       "a": "Essaie avec l’ISBN (13 chiffres au dos), ou seulement le titre sans le sous-titre. S’il n’est dans aucun catalogue, « Ajouter manuellement », en bas des résultats, te laisse le saisir toi-même."
     },
     "import": {
-      "q": "Comment récupérer ma bibliothèque Booknode, Babelio ou Mangacollec ?",
-      "a": "Dans Réglages › Données et compte, choisis ta source : par pseudo pour Booknode, ou avec la collecte depuis ton navigateur pour Babelio et Mangacollec. Un fichier CSV (Goodreads par exemple) marche aussi. Un import ne crée jamais de doublon."
+      "q": "Comment récupérer ma bibliothèque Booknode ou Babelio ?",
+      "a": "Dans Réglages › Données et compte, choisis ta source : ton pseudo pour Booknode, ou les fichiers que Babelio te laisse exporter. Un fichier CSV (Goodreads par exemple) marche aussi. Un import ne crée jamais de doublon."
     },
     "scanCamera": {
       "q": "Le scanner ne lit pas le code-barres.",

@@ -378,54 +378,22 @@ directement, et ton **historique de lecture** avec elle — chaque livre lu reç
 l'as lu (Booknode ne donne pas le jour). Le profil doit être **public**, sinon il n'y a rien à lire et l'application
 te le dit.
 
-### Collecte depuis ton navigateur (Booknode et Babelio)
+### Depuis Babelio
 
-Babelio ne montre ta bibliothèque qu'à toi, connecté, et Booknode refuse parfois notre
-serveur. La **collecte** contourne les deux en passant par ton propre navigateur :
+Babelio te laisse télécharger ta bibliothèque :
 
-1. Dans Réglages → Importer, glisse le bouton **« Librarius : collecter »** dans ta barre de
-   favoris (sur mobile : « copier le code du favori », puis crée un favori avec ce code).
-   C'est **le même favori pour Booknode, Babelio et Mangacollec** : si tu en as un plus ancien,
-   remplace-le par celui-ci.
-2. Ouvre ta bibliothèque — ta page de profil Booknode, « Mes livres » sur Babelio ou ta
-   collection Mangacollec, connecté — et clique sur ce favori. Il parcourt toutes les pages et
-   télécharge un fichier `librarius-….json`. Sur Babelio, il récupère aussi ta **wishlist**,
-   qui arrive dans ta liste d'envies.
-3. Reviens dans Réglages et importe ce fichier.
-4. **Dates de lecture Booknode** : le tableau de ta bibliothèque Booknode ne dit pas quand tu
-   as lu un livre ; ton **historique de lecture** (`booknode.com/profil/ton-pseudo/historique`)
-   le dit, au mois près. Le favori le lit **dans le même clic** que ta bibliothèque — il déplie
-   chaque année — et le fichier unique porte les deux : chaque livre lu reçoit le mois où tu l'as
-   lu. Si Booknode bloque cette lecture, le favori le dit : ouvre alors ton historique, clique à
-   nouveau sur le favori et importe ce second fichier. Il compte dans le bon mois et la bonne année des statistiques, sa fiche
-   affiche « Lu en novembre 2026 », et le calendrier le range dans le mois sans le poser sur un
-   jour. Une date que tu as saisie toi-même n'est jamais remplacée, et l'historique n'ajoute
-   aucun livre à ta bibliothèque.
+1. Dans Réglages → Importer, choisis Babelio et touche **« Ouvrir Babelio »**, puis connecte-toi.
+2. Ouvre « Paramètres » et touche **« Exporter ma bibliothèque »**. Pour tes envies, ouvre
+   « Mes livres » et touche **« Exporter ma wishlist »**.
+3. Reviens et touche **« Choisir les fichiers Babelio »** : tu peux prendre les deux à la fois.
 
-Rien n'est envoyé ailleurs qu'à Librarius, et seulement quand tu importes le fichier. Les
-couvertures, ISBN et nombres de pages manquants sont complétés ensuite, en arrière-plan.
+Tes « Pense-bête » arrivent dans ta liste d'envies. Le fichier ne contient ni couvertures ni
+dates de lecture ; les couvertures sont complétées ensuite grâce à l'ISBN.
 
-### Dans l'application mobile : sans favori
+### Et Mangacollec ?
 
-Dans l'app, pas de favori à installer. Dans Réglages → Importer, choisis le site, puis touche
-**« Se connecter à … et importer »** : le site s'ouvre dans une fenêtre de l'app. Connecte-toi
-comme d'habitude, ouvre ta bibliothèque, puis touche **« Importer dans Librarius »** en bas de
-la page. La fenêtre se ferme et l'import démarre tout seul. Si tu fermes la fenêtre avant, rien
-n'est importé.
-
-### Depuis Mangacollec
-
-Utilise le favori **« Librarius : collecter »** (le même que pour Babelio) : sur
-mangacollec.com, connecté, ouvre ta collection depuis le menu du site, clique sur le favori,
-puis importe le fichier `librarius-mangacollec.json` qu'il télécharge. Si c'est le premier
-clic après avoir chargé la page, il peut te demander d'ouvrir ta collection et de cliquer à
-nouveau : il lit ta collection avec la session que le site utilise lui-même, sans rien rendre
-public. L'import par pseudo n'existe plus.
-
-Chaque tome possédé ou lu arrive rangé dans sa série, avec son ISBN, sa couverture et sa date
-d'ajout. Un tome lu mais pas possédé est marqué « Lu » et « Non possédé » ; un coffret prend
-le format « Coffret », une édition Deluxe ou Perfect le format « Collector ». Mangacollec ne
-donne pas les auteurs : ils sont retrouvés ensuite grâce à l'ISBN.
+Mangacollec ne permet pas d'exporter sa collection, et ne laisse aucune autre application la
+lire. L'import n'est donc pas proposé.
 
 ### Depuis un fichier CSV
 
@@ -441,7 +409,7 @@ La Peur du sage;Patrick Rothfuss;en cours
 
 Ce qui est attendu :
 
-- **Encodage UTF-8**, une ligne par titre.
+- **Une ligne par titre**, en UTF-8 de préférence.
 - **Le séparateur est deviné sur la première ligne** : point-virgule si elle en contient
   un, virgule sinon. Un champ qui contient le séparateur se met entre guillemets.
 - **La ligne d'en-tête est facultative** mais recommandée. Sans en-tête reconnaissable, la

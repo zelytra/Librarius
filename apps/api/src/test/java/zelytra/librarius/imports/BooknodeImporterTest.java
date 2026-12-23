@@ -154,7 +154,7 @@ class BooknodeImporterTest {
 
         assertEquals(new BooknodeImporter().parse(fixture()).size(), stopped.books().size());
         assertTrue(stopped.getMessage().contains("page 2 sur 97"), stopped.getMessage());
-        assertTrue(stopped.getMessage().contains("collecte depuis ton navigateur"), stopped.getMessage());
+        assertTrue(stopped.getMessage().contains("Relance l'import"), stopped.getMessage());
     }
 
     /** A one-page library holding the two titles the history fixtures date. */

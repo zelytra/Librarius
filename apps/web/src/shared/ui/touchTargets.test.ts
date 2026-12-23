@@ -78,7 +78,7 @@ describe('touch targets', () => {
     ['« Recherche avancée »', discover, '.advancedToggle'],
     ['the settings text actions', settings, '.dashboardLink'],
     ['« Vider ma bibliothèque » / « Supprimer mon compte »', dangerZone, '.reveal'],
-    ['the bookmarklet copy button', importSection, '.copyButton'],
+    ['« Importer un fichier »', importSection, '.fileButton'],
     ['« Passer la visite guidée »', onboarding, '.skip'],
   ])('%s is at least 44 px high', (_, css, selector) => {
     expect(px(rule(css, selector), 'min-height')).toBeGreaterThanOrEqual(44);

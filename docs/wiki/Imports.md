@@ -40,18 +40,13 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   already held and never add one. The finish is stored with
   `reading_progress.finished_month_only` (V56).
   A page refused **part-way** keeps what the earlier pages read: the job ends `DONE` with those
-  titles and a `warning` naming the page it stopped at and pointing to the collector
+  titles and a `warning` naming the page it stopped at and asking to import again
   (`IncompleteImportException`, #644) — it no longer passes for the whole library.
-- **The collector** (Settings → "Librarius : collecter"): **one** bookmarklet for Booknode,
-  Babelio and Mangacollec, shown once above the source choice (#507), that the reader runs in
-  their own signed-in browser. Its files carry `version` (`COLLECTOR_VERSION`, 2 since #507);
-  a file from an older bookmark still imports and Settings says to replace the bookmark. It walks every page,
-  keeps only the library rows (Babelio's `li.lib-book` items, never the site's menus) and
-  **sends them straight to Pagivore** (#799): a « Envoyer à Pagivore » button appears at the foot
-  of the source page, and its tap opens Pagivore's import screen (`/settings/data?receive=1`),
-  which starts `POST /api/import/collected` itself — no file to download nor to pick. When the
-  browser refuses to open the tab, it downloads `librarius-<source>.json` as before. It is the
-  only way into Babelio, which shows a library to its signed-in owner only. On Babelio it also
+- **The collector** (mobile app only since #836, `features/settings/collector.ts`): a script that
+  runs in the source site's page, in the member's session. Its files carry `version`
+  (`COLLECTOR_VERSION`); a file saved by the bookmarklet the web app once offered still imports.
+  It walks every page and keeps only the library rows (Babelio's `li.lib-book` items, never the
+  site's menus). On Babelio it also
   follows the wish filter — « Wishlist » (`?s1=3`) on the live site (#506), « Pense-bête » on
   older layouts (#477) — only a filter **of the library page itself**
   (same path, another query, a link or an htmx `hx-get`), never another page whose label
@@ -62,9 +57,9 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   `lib-status--3` row, or one labelled « Wishlist » / « Pense-bête », is filed on the wishlist.
 - **Mangacollec** (#448, #456, #503): Mangacollec has no export, but its site loads a member's
   whole collection as one JSON document from `api.mangacollec.com/v2/users/me/collection`.
-  The **collector** is the only way in — the pseudo was removed (#503): it only ever worked
-  for a public profile, and `POST /api/import/mangacollec` now answers with the way to the
-  collector. On mangacollec.com the collector listens to the site's own requests to its API
+  The **collector** is the only way in, so the web app does not offer Mangacollec (section
+  below) — the pseudo was removed (#503), and `POST /api/import/mangacollec` answers that it is
+  not available. On mangacollec.com the collector listens to the site's own requests to its API
   (`fetch` and `XMLHttpRequest`, the hook kept between two clicks). When it hears the site load
   `/v2/users/me/collection` itself, it keeps a copy of that answer and replays nothing (#714).
   Otherwise it asks for a **fresh token** the way the site does (#748): the web app keeps no
@@ -82,59 +77,46 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   (`volumes`, `editions`, `possessions`/`reads`) and, when nothing works, its alert names each
   attempt and its HTTP status (`session renouvelée`, `session du site`, `jeton enregistré`).
   When the reader is not signed in, it asks them to open their collection from the site's menu
-  and click again. The file's single page is the document itself, imported with
+  and tap again. The file's single page is the document itself, imported with
   `POST /api/import/collected` like the others.
   A raw collection document saved by hand is still accepted by the file picker, recognised by
   its content (`features/settings/mangacollec.ts`).
 
-## On a phone, in the PWA: the bookmark sends the library (#799)
+## Babelio: its own export (#836)
 
-A PWA cannot do what the app does (#570): no browser lets a page script another site. The owner
-wanted the same few taps for Babelio and Mangacollec, so the bookmark is the way in on a phone
-too, and it no longer ends in a file:
+Babelio lets a member download their library as a CSV, so the screen leads there. « Paramètres » → « Exporter ma bibliothèque », and
+« Mes livres » → « Exporter ma wishlist » for the wishes. The files are picked together and sent
+as one `POST /api/import/csv`: the later ones lose their header line, and files whose columns
+differ are refused. A file that is not valid UTF-8 is read as Windows-1252.
 
-1. **Once**: Settings → Import → « Installer le favori Pagivore (une fois) », a folded block:
-   « Copier le favori », then a bookmark made from it, one line for Safari on an iPhone and one
-   for Chrome on Android (no bookmarks bar to drag to on a phone).
-2. **Each import**: pick Babelio or Mangacollec, tap « Ouvrir Babelio » / « Ouvrir Mangacollec »
-   (the library page, `mabibliotheque.php` or `/collection`, in a new tab), tap the bookmark there,
-   then « Envoyer à Pagivore ».
+`ImportService.parseCsv` reads its `Statut` (« Pense-bête » or « Wishlist » → the wishlist, with no
+category made from the word), and « Date d'entrée dans Babelio » as the day added. The export holds
+no cover and no reading date; the enrichment finds covers from the ISBN.
 
-The collector, the in-app window and the receiving end load on demand, in a chunk of their own:
-the Data settings chunk stays inside its budget.
+The columns come from public descriptions of the file, not from a real export: its encoding, date
+format and rating scale are still to be checked on one.
 
-How the hand-over works:
+## Mangacollec is not offered on the web (#836)
 
-- `bookmarkletHref()` serializes the collector with `pagivoreSaver(origin)` as its save, aimed at
-  the Pagivore origin that built the bookmark (production or staging).
-- The tab opens on the reader's tap, after the collection, never at its start: a tab sent to
-  the background is throttled on phones, and a Babelio walk spans several pages. The tap is also
-  the gesture that lets the browser open a tab at all.
-- The import screen (`receiveCollected.ts`) posts `pagivore-ready` to its opener; the source tab
-  answers, to Pagivore's origin only and only from the tab it opened, with
-  `{type: 'pagivore-collected', file}`; the screen imports it and answers `pagivore-received`.
-- The screen accepts a message only from `https://` Babelio, Booknode or Mangacollec (with or
-  without `www.`), only a valid collected file, only once, and only signed in. Signed out, it
-  asks the reader to sign in, then to tap « Envoyer à Pagivore » again — the button stays on the
-  source page.
-- On an iPhone the Pagivore tab opens in **Safari**, not in the installed PWA, whose storage is
-  its own: the reader signs in to Pagivore in Safari once. The import lands in the account, so
-  the PWA shows it.
-- Mangacollec sends `Cross-Origin-Opener-Policy: same-origin-allow-popups`, which keeps the link
-  between the two tabs; Babelio and Booknode send none.
+The PWA is the only supported client, and it has no simple way into Mangacollec. What was
+considered, so that it is not tried again:
 
-**Why not a sign-in through the server.** Babelio's login form would let the API sign in with
-the reader's password, but `api.mangacollec.com/session` answers `403 Forbidden` to any client
-that is not its site or its apps, before it checks a password. One method for both meant the
-bookmark.
+| Way | Why not |
+|---|---|
+| By pseudo, from the server | the public page `/user/<pseudo>/collection` is an empty shell; the data comes from an API that refuses clients without the site's own headers and has a proof-of-work challenge. Pagivore does not imitate its client |
+| An export of the site's | there is none |
+| A button on their page | no browser lets a page script another site; an installed PWA opens it in an overlay it does not control |
+| The bookmarklet (#799) | too hard to install on a phone, and out of reach in that overlay. Removed at the owner's request |
+| A browser run on our server and shown in Pagivore | members' passwords would go through our server, and each session costs hundreds of MB. Refused by the owner |
+
+What would bring it back is an access granted by Mangacollec.
 
 ## In the mobile app: signing in inside the app (#570)
 
-The collector asks a reader to install a bookmarklet, which phone browsers make awkward and
-the native app cannot run at all. In the app, Settings offers **« Se connecter à … et
-importer »** instead: the source site opens in a window the app owns, the reader signs in as
+In the app, Settings offers **« Se connecter à … et
+importer »**: the source site opens in a window the app owns, the reader signs in as
 usual, opens their library, and taps the **« Importer dans Librarius »** button pinned over
-the page. The same collector then runs in that page and hands the file straight back to the
+the page. The collector then runs in that page and hands the file straight back to the
 app, which imports it with `POST /api/import/collected` — no bookmark, no download, no file
 picker.
 
@@ -144,7 +126,7 @@ How the options compared:
 |---|---|---|---|
 | `@capacitor/browser` (Custom Tabs, `SFSafariViewController`) — already a dependency | no: the system browser runs no script of ours | no | ✗ |
 | A popup or iframe from the web app | no: the third-party origin is cross-origin | no | ✗ |
-| A browser extension | yes | yes | heavier than the bookmarklet it would replace, one per browser, a store review each |
+| A browser extension | yes | yes | one to build per browser, a store review each |
 | A native plugin of our own around a `WebView` | yes | yes | native code on two platforms to write and keep |
 | **`@capgo/inappbrowser`** (MIT, Capacitor ≥ 8) | **yes**: `executeScript` in the page | **yes**: `window.mobileApp.postMessage` → `messageFromWebview` | **chosen** |
 
@@ -157,15 +139,12 @@ What the code does (`features/settings/inAppImport.ts`):
   `collectLibrary` with `postToApp` as the save, so the file is posted to the app instead of
   downloaded. A `MutationObserver` puts the button back whenever the page removes it (a page
   that rebuilds its body, #715), and it comes back once a collection ends without a file, so a
-  single-page site such as Mangacollec can be tapped again (#714). The collector is the bookmarklet's, unchanged: one code path for both.
+  single-page site such as Mangacollec can be tapped again (#714).
 - The first `messageFromWebview` that holds a collected file closes the window and resolves
   with it; closing the window first resolves with nothing, and the screen stays as it was.
 - Nothing about the session leaves the window: the collector reads the pages, the app only
   receives the rows it would have downloaded. The sites' terms of use apply as they do to
-  the bookmarklet — the import reads the reader's own library, at a reader's pace.
-- On the web the bookmarklet stays: no browser lets a page script another origin, and an
-  extension was judged not worth it (table above). On a phone it sends the library to Pagivore
-  rather than a file (section above, #799).
+  the member — the import reads the reader's own library, at a reader's pace.
 
 Not yet run on a device: the flow is locked by tests with the plugin faked, and needs a try on
 Android and iOS against the live sites — in particular the size of a large Mangacollec

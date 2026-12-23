@@ -108,7 +108,7 @@ Reference contract: `openapi/openapi.yaml` (generated at build time).
 | GET | `/api/stats/value` | What the library (`ownership = OWNED`, publisher's price) and the wishlist (market price, else the reader's estimate) are worth (`ValueDto`, #421) |
 | POST | `/api/import/{source}` | Import by handle — `{ "handle": "…" }`. Only `booknode` fetches anything: `babelio` is registered but answers 400 on every handle, since Babelio publishes no library ([Import](#import)) |
 | POST | `/api/import/csv` | CSV import (the body is the raw content) |
-| POST | `/api/import/mangacollec` | Removed by #503: answers a job that fails with the way to the collector (`MangacollecUserImporter`), like Babelio |
+| POST | `/api/import/mangacollec` | Removed by #503: answers a job that fails, saying it is not available (`MangacollecUserImporter`) |
 | PUT | `/api/me/avatar` | Profile picture (#500): raw `image/jpeg`, `image/png` or `application/octet-stream` body → 204. 400 empty, 413 over 2 MB or 8000 px a side / 40 MP, 415 not a JPEG/PNG by magic bytes or undecodable. `AvatarService` crops to the centre square and re-encodes a 256 px JPEG |
 | DELETE | `/api/me/avatar` | 204, idempotent |
 | GET | `/api/users/{id}/avatar` | `image/jpeg`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`, `Cache-Control: private, max-age=86400`; 404 none, unknown or across a block |
@@ -917,17 +917,16 @@ export, and the Settings screen says so before anything is submitted rather than
 400 explain it ([#193](https://github.com/zelytra/Librarius/issues/193)). An unknown source
 answers 400 as well.
 
-**The collector (`POST /api/import/collected`).** The path that works whatever a site does to
-servers. Babelio shows a library only to its signed-in owner, and Booknode refuses requests
-from a server it does not like. The reader's browser can read both, so Settings offers a
-bookmarklet (`features/settings/collector.ts`) that runs on the site, in the reader's session:
+**The collector (`POST /api/import/collected`).** A script the mobile app runs on the source
+site, in the member's session (`features/settings/collector.ts`). The web app no longer offers it
+(#836), but still imports a file it once saved:
 
 - it walks every page of their library, Booknode's `biblio-table` or the Babelio page they are
   on, paged by its own numbered links;
 - it decodes each page in the charset it declares (Babelio serves ISO-8859-1);
-- it keeps the rows of each page and downloads a `librarius-<source>.json` file.
+- it keeps the rows of each page and hands them over as one file.
 
-Settings then posts that file's `source` and `pages` here. The pages are read with the
+The import screen then posts that file's `source` and `pages` here. The pages are read with the
 scrape's own parser for Booknode, and for Babelio with `BabelioPageParser`, which keys on the
 site's stable links (`/livres/<slug>/<id>`, `/auteur/<slug>/<id>`) rather than on a layout.
 It reads the status, a `rateit` star value and a reading date when a row carries them, and

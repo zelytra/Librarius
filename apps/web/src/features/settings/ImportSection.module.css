@@ -179,7 +179,7 @@
   color: var(--ink-soft);
 }
 
-/* The collector: three steps, and the button to drag into the bookmarks bar. */
+/* The app's own import: a title, a line and the sign-in button (#570). */
 .collector {
   margin-top: 4px;
   padding: 12px 14px;
@@ -204,39 +204,6 @@
   font-size: var(--fs-12-5);
   color: var(--ink-soft);
   line-height: 1.4;
-}
-
-.bookmarklet {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 4px;
-  padding: 5px 10px;
-  border-radius: var(--radius-chip);
-  background: var(--accent-fill);
-  color: var(--on-accent-fill);
-  font-weight: 700;
-  text-decoration: none;
-  cursor: grab;
-}
-
-.copyButton {
-  /* A text action still needs a finger-sized target (#813), grown into the space around it
-     so the screen does not move. */
-  min-height: 44px;
-  margin-bottom: -4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--accent-deep);
-  font: inherit;
-  font-size: var(--fs-12-5);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* « Ouvrir Babelio » is a link dressed as the primary button (#799): no link underline. */

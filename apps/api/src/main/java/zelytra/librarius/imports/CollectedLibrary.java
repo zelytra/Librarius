@@ -62,7 +62,7 @@ public class CollectedLibrary {
         }
         books = datedByHistory(books, history);
         if (books.isEmpty()) {
-            throw new ImportException("Aucun livre reconnu dans ce fichier. Lance la collecte depuis "
+            throw new ImportException("Aucun livre reconnu dans ce fichier. Il doit venir de "
                     + "la page de ta bibliothèque, connecté à ton compte.");
         }
         return books;

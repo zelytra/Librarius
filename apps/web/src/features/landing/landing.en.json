@@ -91,15 +91,15 @@
   },
   "import": {
     "title": "Bring your library along",
-    "body": "No need to type it all again: your Booknode or Babelio library comes over in one click, with your statuses, ratings and reading dates. Missing covers and ISBNs fill themselves in.",
+    "body": "No need to type it all again: your Booknode or Babelio library comes over with your statuses and ratings. Missing covers and ISBNs fill themselves in.",
     "sources": {
       "booknode": "Booknode",
       "babelio": "Babelio",
       "csv": "Goodreads and CSV"
     },
-    "step1": "Drag the collect button to your bookmarks.",
-    "step2": "Open your Booknode or Babelio library and click it.",
-    "step3": "Import the file it gives you: your books are there, shelved by series."
+    "step1": "Booknode: give your username, we do the rest.",
+    "step2": "Babelio, Goodreads: export your library, then choose the file.",
+    "step3": "Your books are there, shelved by series."
   },
   "footer": "{{name}} · your library, volume by volume",
   "meta": {

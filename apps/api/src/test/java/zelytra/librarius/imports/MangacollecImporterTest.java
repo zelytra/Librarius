@@ -90,11 +90,12 @@ class MangacollecImporterTest {
                 "{\"editions\":[],\"volumes\":[],\"possessions\":[]}"));
     }
 
-    /** #503: no import by pseudo — the reader is pointed at the collector instead. */
+    /** #503, #836: no import by pseudo, and nothing the member is sent to that no longer exists. */
     @Test
-    void anImportByPseudoIsRefusedAndPointsAtTheCollector() {
+    void anImportByPseudoIsRefusedWithoutPointingAtABookmark() {
         ImportException refused = assertThrows(ImportException.class,
                 () -> new MangacollecUserImporter().fetch("alice"));
-        org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("Pagivore : collecter"));
+        org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("Mangacollec"));
+        org.junit.jupiter.api.Assertions.assertFalse(refused.getMessage().contains("favori"));
     }
 }

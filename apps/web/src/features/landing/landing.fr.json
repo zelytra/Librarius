@@ -91,15 +91,15 @@
   },
   "import": {
     "title": "Arrive avec ta bibliothèque",
-    "body": "Pas besoin de tout retaper : ta bibliothèque Booknode ou Babelio arrive en un clic, avec tes statuts, tes notes et tes dates de lecture. Les couvertures et les ISBN manquants se complètent tout seuls.",
+    "body": "Pas besoin de tout retaper : ta bibliothèque Booknode ou Babelio arrive avec tes statuts et tes notes. Les couvertures et les ISBN manquants se complètent tout seuls.",
     "sources": {
       "booknode": "Booknode",
       "babelio": "Babelio",
       "csv": "Goodreads et CSV"
     },
-    "step1": "Glisse le bouton de collecte dans tes favoris.",
-    "step2": "Ouvre ta bibliothèque Booknode ou Babelio et clique dessus.",
-    "step3": "Importe le fichier obtenu : tes livres sont là, rangés par série."
+    "step1": "Booknode : donne ton pseudo, on s’occupe du reste.",
+    "step2": "Babelio, Goodreads : exporte ta bibliothèque, puis choisis le fichier.",
+    "step3": "Tes livres sont là, rangés par série."
   },
   "footer": "{{name}} · ta bibliothèque, tome par tome",
   "meta": {

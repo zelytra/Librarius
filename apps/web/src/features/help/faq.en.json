@@ -33,8 +33,8 @@
       "a": "Try the ISBN (13 digits on the back), or the title alone without its subtitle. If no catalog has it, “Add manually”, under the results, lets you type it in yourself."
     },
     "import": {
-      "q": "How do I bring my Booknode, Babelio or Mangacollec library?",
-      "a": "In Settings › Data and account, pick your source: by username for Booknode, or with the in-browser collector for Babelio and Mangacollec. A CSV file (from Goodreads, for instance) works too. An import never creates a duplicate."
+      "q": "How do I bring my Booknode or Babelio library?",
+      "a": "In Settings › Data and account, pick your source: your username for Booknode, or the files Babelio lets you export. A CSV file (from Goodreads, for instance) works too. An import never creates a duplicate."
     },
     "scanCamera": {
       "q": "The scanner does not read the barcode.",
