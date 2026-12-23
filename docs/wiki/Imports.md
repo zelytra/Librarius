@@ -50,8 +50,7 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   **sends them straight to Pagivore** (#799): a « Envoyer à Pagivore » button appears at the foot
   of the source page, and its tap opens Pagivore's import screen (`/settings/data?receive=1`),
   which starts `POST /api/import/collected` itself — no file to download nor to pick. When the
-  browser refuses to open the tab, it downloads `librarius-<source>.json` as before. It is the
-  only way into Babelio, which shows a library to its signed-in owner only. On Babelio it also
+  browser refuses to open the tab, it downloads `librarius-<source>.json` as before. Babelio's own export (below) is its main way in. On Babelio it also
   follows the wish filter — « Wishlist » (`?s1=3`) on the live site (#506), « Pense-bête » on
   older layouts (#477) — only a filter **of the library page itself**
   (same path, another query, a link or an htmx `hx-get`), never another page whose label
@@ -87,18 +86,39 @@ also says how many of the imported titles went to the wishlist (`wished`), and c
   A raw collection document saved by hand is still accepted by the file picker, recognised by
   its content (`features/settings/mangacollec.ts`).
 
-## On a phone, in the PWA: the bookmark sends the library (#799)
+## Babelio: its own export (#836)
 
-A PWA cannot do what the app does (#570): no browser lets a page script another site. The owner
-wanted the same few taps for Babelio and Mangacollec, so the bookmark is the way in on a phone
-too, and it no longer ends in a file:
+Babelio lets a member download their library as a CSV, so the screen leads there first; the
+bookmark still works on Babelio, folded below. « Paramètres » → « Exporter ma bibliothèque », and
+« Mes livres » → « Exporter ma wishlist » for the wishes. The files are picked together and sent
+as one `POST /api/import/csv`: the later ones lose their header line, and files whose columns
+differ are refused. A file that is not valid UTF-8 is read as Windows-1252.
 
-1. **Once**: Settings → Import → « Installer le favori Pagivore (une fois) », a folded block:
-   « Copier le favori », then a bookmark made from it, one line for Safari on an iPhone and one
-   for Chrome on Android (no bookmarks bar to drag to on a phone).
-2. **Each import**: pick Babelio or Mangacollec, tap « Ouvrir Babelio » / « Ouvrir Mangacollec »
-   (the library page, `mabibliotheque.php` or `/collection`, in a new tab), tap the bookmark there,
-   then « Envoyer à Pagivore ».
+`ImportService.parseCsv` reads its `Statut` (« Pense-bête » or « Wishlist » → the wishlist, with no
+category made from the word), and « Date d'entrée dans Babelio » as the day added. The export holds
+no cover and no reading date; the enrichment finds covers from the ISBN.
+
+The columns come from public descriptions of the file, not from a real export: its encoding, date
+format and rating scale are still to be checked on one.
+
+## On a phone, in the PWA: Mangacollec's bookmark (#799, #836)
+
+A PWA cannot do what the app does (#570): no browser lets a page script another site, and
+Mangacollec has no export. The bookmark is therefore the way in on a phone too.
+
+An **installed** PWA opens another site in an overlay (`SFSafariViewController` on an iPhone, a
+Custom Tab on Android) that gives no access to bookmarks. The member has to reach the real browser
+(`sourceLink.ts`):
+
+- **iPhone**: the button uses `x-safari-https://`, which opens Safari itself. Apple does not
+  document that scheme; it is used from iOS 17 on, the ordinary address below.
+- **Android**: the overlay's own menu, « Ouvrir dans Chrome ». The steps say so.
+
+The screen shows the steps of the phone in hand, both on a computer:
+
+1. **Once**: « Copier le favori », bookmark any page in the browser, then replace that bookmark's
+   address with the copied code.
+2. **Each import**: « Ouvrir Mangacollec », sign in, tap the bookmark, then « Envoyer à Pagivore ».
 
 The collector, the in-app window and the receiving end load on demand, in a chunk of their own:
 the Data settings chunk stays inside its budget.
@@ -117,6 +137,10 @@ How the hand-over works:
   without `www.`), only a valid collected file, only once, and only signed in. Signed out, it
   asks the reader to sign in, then to tap « Envoyer à Pagivore » again — the button stays on the
   source page.
+- Android may open Pagivore's address in the installed PWA, which has no link to the source tab.
+  When nothing answers within 8 seconds the source page also offers « Enregistrer le fichier »,
+  and Pagivore, opened without a source tab, says to pick that file. A late answer (a sign-in in
+  between) still goes through.
 - On an iPhone the Pagivore tab opens in **Safari**, not in the installed PWA, whose storage is
   its own: the reader signs in to Pagivore in Safari once. The import lands in the account, so
   the PWA shows it.

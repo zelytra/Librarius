@@ -34,7 +34,7 @@
     },
     "import": {
       "q": "How do I bring my Booknode, Babelio or Mangacollec library?",
-      "a": "In Settings › Data and account, pick your source: by username for Booknode, or with the in-browser collector for Babelio and Mangacollec. A CSV file (from Goodreads, for instance) works too. An import never creates a duplicate."
+      "a": "In Settings › Data and account, pick your source: your username for Booknode, the files Babelio lets you export, or the Pagivore bookmark for Mangacollec. A CSV file (from Goodreads, for instance) works too. An import never creates a duplicate."
     },
     "scanCamera": {
       "q": "The scanner does not read the barcode.",
