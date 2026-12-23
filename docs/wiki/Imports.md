@@ -110,15 +110,19 @@ the owner's request, with the steps drawn for the device in hand
   tells them apart). Every step done outside Pagivore has a picture; a step done on the screen has
   its real button. Phones cannot drag a bookmark: the reader copies the code, bookmarks the page,
   then replaces that bookmark's address.
-- **On a phone, nothing links to Mangacollec** (#841). Its iOS app claims `/user*`
-  (`apple-app-site-association`) and its Android app the whole site (`assetlinks.json`): a tapped link
-  to a collection opens the app. The site serves the page at no other address. An address entered in
-  the browser's own bar never opens an app ([Apple TN3155](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links)),
-  so the reader copies it and pastes it there. This also avoids the window an installed Pagivore
-  opens for other sites, which has no bookmarks.
-- **The order of the phone steps** follows from the clipboard, which holds one thing: the code is
-  copied and pasted first, on a bookmark of Pagivore's own site, then the address. Setting up is done
-  once (steps 1 to 4), importing again starts at step 5.
+- **On a phone, « Ouvrir ma collection » names the browser** (#841, #843). The Mangacollec iOS app
+  claims `/user*` (`apple-app-site-association`) and its Android app the whole site
+  (`assetlinks.json`), so a plain link opens the app; the site serves the page at no other address.
+  On iPhone the link uses `x-safari-https://`, which hands the address to Safari itself, out of the
+  window an installed Pagivore opens. Apple does not document that scheme. On Android it is an
+  `intent://` for `com.android.chrome`, which
+  [Chrome keeps for itself](https://chromium.googlesource.com/chromium/src/+/main/components/external_intents/README.md);
+  an installed Pagivore may still open it in a window without bookmarks, and the guide says how to
+  leave it.
+- **If the button fails**, the step shows the address to type: one entered in the browser's own bar
+  never opens an app
+  ([Apple TN3155](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links)).
+  It is typed rather than copied, because the clipboard still holds the bookmark's code.
 - **On Android, a bookmark is run from the address bar**, by typing its name: opened from the
   bookmarks list, it does not act on the current page.
 - **`bookmarkletHref()`** serializes `collectLibrary` with `pagivoreSaver` on one line, aimed at the

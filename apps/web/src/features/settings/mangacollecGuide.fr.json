@@ -6,27 +6,27 @@
     "computer": "Ordinateur"
   },
   "ready": {
-    "iphone": "Favori déjà prêt ? Commence à l’étape 5.",
-    "android": "Favori déjà prêt ? Commence à l’étape 5.",
+    "iphone": "Favori déjà prêt ? Fais seulement les étapes 2, 6 et 7.",
+    "android": "Favori déjà prêt ? Fais seulement les étapes 2, 6 et 7.",
     "computer": "Favori déjà prêt ? Commence à l’étape 3."
   },
   "pseudo": "Pseudo Mangacollec",
   "open": "Ouvrir ma collection",
-  "copy": "Copier le code",
-  "copied": "Code copié",
-  "copyFailed": "La copie a été refusée. Touche à nouveau le bouton.",
-  "copyAddress": "Copier l’adresse",
-  "addressCopied": "Adresse copiée",
+  "copy": "Copier le favori",
+  "copied": "Favori copié",
+  "copyFailed": "La copie a été refusée. Touche à nouveau « Copier le favori ».",
   "bookmark": "Pagivore",
   "steps": {
     "iphone": {
-      "copy": {
-        "title": "Copie le code",
-        "text": "Tu le colleras à l’étape 4."
+      "copy": { "title": "Copie le favori", "text": "C’est un code que tu colleras à l’étape 5." },
+      "open": {
+        "title": "Ouvre ta collection",
+        "text": "Écris ton pseudo, puis touche « Ouvrir ma collection ».",
+        "typed": "Si le bouton n’ouvre pas Safari, ouvre-le toi-même et écris cette adresse : {{page}}"
       },
       "add": {
-        "title": "Ajoute un favori",
-        "text": "Ouvre Safari et va sur {{host}}. Touche Partager, puis « Ajouter aux favoris » et « Enregistrer ». Si tu ne vois pas Partager, ouvre le menu à côté de l’adresse."
+        "title": "Ajoute la page à tes favoris",
+        "text": "Touche Partager, puis « Ajouter aux favoris » et « Enregistrer ». Si tu ne vois pas Partager, ouvre le menu à côté de l’adresse."
       },
       "manage": {
         "title": "Modifie ce favori",
@@ -35,14 +35,6 @@
       "edit": {
         "title": "Colle le code",
         "text": "Remplace le nom par « Pagivore ». Efface toute l’adresse, colle le code à la place, puis touche « Enregistrer »."
-      },
-      "address": {
-        "title": "Copie l’adresse de ta collection",
-        "text": "Reviens ici, écris ton pseudo, puis touche « Copier l’adresse »."
-      },
-      "paste": {
-        "title": "Colle-la dans Safari",
-        "text": "Dans Safari, garde le doigt appuyé sur la barre d’adresse, touche « Coller », puis ouvre la page. Si l’appli Mangacollec t’est proposée, reste dans Safari."
       },
       "run": {
         "title": "Lance le favori",
@@ -54,13 +46,16 @@
       }
     },
     "android": {
-      "copy": {
-        "title": "Copie le code",
-        "text": "Tu le colleras à l’étape 4."
+      "copy": { "title": "Copie le favori", "text": "C’est un code que tu colleras à l’étape 5." },
+      "open": {
+        "title": "Ouvre ta collection",
+        "text": "Écris ton pseudo, puis touche « Ouvrir ma collection ».",
+        "window": "Si Pagivore est installé, la page s’ouvre dans une fenêtre à part. Touche les trois points, en haut à droite, puis « Ouvrir dans Chrome ».",
+        "typed": "Si le bouton n’ouvre pas Chrome, ouvre-le toi-même et écris cette adresse : {{page}}"
       },
       "add": {
-        "title": "Ajoute un favori",
-        "text": "Ouvre Chrome et va sur {{host}}. Touche les trois points, en haut à droite, puis l’étoile."
+        "title": "Ajoute la page à tes favoris",
+        "text": "Touche les trois points, en haut à droite, puis l’étoile."
       },
       "manage": {
         "title": "Modifie ce favori",
@@ -70,17 +65,9 @@
         "title": "Colle le code",
         "text": "Remplace le nom par « Pagivore ». Efface toute l’URL, colle le code à la place, puis reviens en arrière."
       },
-      "address": {
-        "title": "Copie l’adresse de ta collection",
-        "text": "Reviens ici, écris ton pseudo, puis touche « Copier l’adresse »."
-      },
-      "paste": {
-        "title": "Colle-la dans Chrome",
-        "text": "Dans Chrome, garde le doigt appuyé sur la barre d’adresse, touche « Coller », puis ouvre la page. Si l’appli Mangacollec t’est proposée, reste dans Chrome."
-      },
       "run": {
         "title": "Lance le favori",
-        "text": "Sur ta page Mangacollec, touche la barre d’adresse, écris « Pagivore », puis touche la ligne avec l’étoile et « javascript: »."
+        "text": "Sur ta page Mangacollec, touche la barre d’adresse, écris « Pagivore », puis touche la ligne avec l’étoile."
       },
       "send": {
         "title": "Envoie ta collection",
@@ -92,18 +79,9 @@
         "title": "Affiche la barre de favoris",
         "text": "Appuie sur Ctrl + Maj + B, ou sur ⌘ + Maj + B avec un Mac."
       },
-      "drag": {
-        "title": "Glisse ce bouton dans la barre",
-        "text": "Garde le clic appuyé et dépose-le dans la barre de favoris."
-      },
-      "open": {
-        "title": "Ouvre ta collection",
-        "text": "Écris ton pseudo, puis clique sur « Ouvrir ma collection »."
-      },
-      "run": {
-        "title": "Lance le favori",
-        "text": "Sur ta page Mangacollec, clique sur « Pagivore » dans la barre de favoris."
-      },
+      "drag": { "title": "Glisse ce bouton dans la barre", "text": "Garde le clic appuyé et dépose-le dans la barre de favoris." },
+      "open": { "title": "Ouvre ta collection", "text": "Écris ton pseudo, puis clique sur « Ouvrir ma collection »." },
+      "run": { "title": "Lance le favori", "text": "Sur ta page Mangacollec, clique sur « Pagivore » dans la barre de favoris." },
       "send": {
         "title": "Envoie ta collection",
         "text": "Clique sur « Envoyer à Pagivore », en bas de la page. L’import démarre dans Pagivore."
@@ -121,11 +99,12 @@
     "edit": "Modifier",
     "delete": "Supprimer",
     "save": "Enregistrer",
+    "openInChrome": "Ouvrir dans Chrome",
     "newTab": "Nouvel onglet",
+    "find": "Rechercher sur la page",
     "name": "Nom",
     "url": "URL",
     "send": "Envoyer à Pagivore",
-    "shift": "Maj",
-    "paste": "Coller"
+    "shift": "Maj"
   }
 }

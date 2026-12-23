@@ -9,6 +9,8 @@
   font-size: var(--fs-13-5);
   line-height: 1.5;
   color: var(--ink-soft);
+  /* The address to type is one long word. */
+  overflow-wrap: anywhere;
 }
 
 .ready {
@@ -59,6 +61,12 @@
   background: var(--accent-fill);
   color: var(--on-accent-fill);
   font-size: var(--fs-13-5);
+}
+
+.window {
+  composes: text;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .input {
