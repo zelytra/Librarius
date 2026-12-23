@@ -132,4 +132,22 @@ public class AuthorRepository implements PanacheRepositoryBase<Author, UUID> {
         }
         return found;
     }
+
+    /**
+     * Removes, among the authors carrying these folded keys, those nothing holds any more: no work
+     * credits them, no reader follows them, and no provider named them.
+     */
+    public void deleteUnused(Collection<String> keys) {
+        if (keys.isEmpty()) {
+            return;
+        }
+        getEntityManager().createQuery("""
+                        delete from Author a
+                        where a.nameKey in :keys and a.provider is null
+                          and not exists (select 1 from Work w join w.authors credited where credited.id = a.id)
+                          and not exists (select 1 from AuthorFollow f where f.authorId = a.id)
+                        """)
+                .setParameter("keys", keys)
+                .executeUpdate();
+    }
 }

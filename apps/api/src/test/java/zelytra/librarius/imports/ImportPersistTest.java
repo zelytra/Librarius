@@ -98,6 +98,124 @@ class ImportPersistTest {
         });
     }
 
+    private static final String BABELIO_HEADER =
+            "\"ISBN\";\"Titre\";\"Auteur\";\"Date d`entrée dans Babelio\";\"Statut\";\"Note\"\n";
+
+    private static String babelioRow(String title, String author, String status) {
+        return "\"\";\"" + title + "\";\"" + author + "\";\"2025-06-08 13:59:39\";\"" + status + "\";\"0.0\"\n";
+    }
+
+    private long authorsNamed(String name) {
+        return QuarkusTransaction.requiringNew().call(() -> em
+                .createQuery("select count(a) from Author a where a.name = :name", Long.class)
+                .setParameter("name", name).getSingleResult());
+    }
+
+    /**
+     * #847: an earlier import kept « Herbert Frank » as the file lists it. The same file read again
+     * turns the name round on the book it finds, and adds no second copy of it.
+     */
+    @Test
+    void importingABabelioFileAgainPutsTheAuthorsRightWithoutDuplicatingABook() {
+        String userId = member();
+        String family = "Fam" + UUID.randomUUID().toString().replace("-", "");
+        String listed = family + " Anna";
+        String owned = "Order Owned " + UUID.randomUUID();
+        String volume = "Order Saga " + UUID.randomUUID();
+        String wished = "Order Wished " + UUID.randomUUID();
+        imports.importFromCsv(userId, "titre;auteur;statut\n" + owned + ";" + listed + ";Lu\n"
+                + volume + " Tome 2;" + listed + ";Lu\n" + wished + ";" + listed + ";Wishlist\n");
+        assertEquals(1, authorsNamed(listed));
+
+        ImportService.ImportResult again = imports.importFromCsv(userId, BABELIO_HEADER
+                + babelioRow(owned, listed, "Lu") + babelioRow(volume + " Tome 2", listed, "Lu")
+                + babelioRow(wished, listed, "Pense-bête"));
+
+        assertEquals(0, again.imported());
+        QuarkusTransaction.requiringNew().run(() -> {
+            List<LibraryItem> items = this.items.listByUser(userId);
+            assertEquals(2, items.size());
+            for (LibraryItem item : items) {
+                assertEquals("Anna " + family, item.edition.work.authorsText);
+                assertEquals(List.of("Anna " + family), item.edition.work.authors.stream().map(a -> a.name).toList());
+                // What else the first import missed comes with it.
+                assertEquals(LocalDate.of(2025, 6, 8), item.acquiredAt);
+            }
+            assertEquals(List.of("Anna " + family), wishes.listForExport(userId).stream()
+                    .map(w -> w.edition.work.authorsText).toList());
+        });
+        // Nobody is left behind under the name the wrong way round.
+        assertEquals(0, authorsNamed(listed));
+    }
+
+    /** The author is somebody else's too: the row stays as long as a book or a reader holds it. */
+    @Test
+    void keepsAnAuthorAnotherBookStillCredits() {
+        String userId = member();
+        String listed = "Fam" + UUID.randomUUID().toString().replace("-", "") + " Bea";
+        String known = "Order Known " + UUID.randomUUID();
+        imports.importFromCsv(userId, "titre;auteur;statut\n" + known + ";" + listed + ";Lu\n");
+        imports.importFromCsv(member(), "titre;auteur;statut\nOrder Other " + UUID.randomUUID() + ";" + listed + ";Lu\n");
+
+        imports.importFromCsv(userId, BABELIO_HEADER + babelioRow(known, listed, "Lu"));
+
+        assertEquals(1, authorsNamed(listed));
+    }
+
+    /**
+     * A catalog's own spelling is the right one: when it reads as the file lists it, the file is not
+     * evidence that it is reversed. The book is left as it is, and is still the one the file names.
+     */
+    @Test
+    void leavesABookACatalogNamedAndDoesNotImportItTwice() {
+        String userId = member();
+        String listed = "Cat" + UUID.randomUUID().toString().replace("-", "") + " Dora";
+        String owned = "Order Catalog " + UUID.randomUUID();
+        String wanted = "Order Catalog Wish " + UUID.randomUUID();
+        QuarkusTransaction.requiringNew().run(() -> {
+            LibraryItem item = new LibraryItem();
+            item.userId = userId;
+            item.edition = catalog.createManualEdition(fromACatalog(owned, listed), userId);
+            item.status = zelytra.librarius.domain.LibraryStatus.READ;
+            items.persist(item);
+            zelytra.librarius.domain.WishlistItem wish = new zelytra.librarius.domain.WishlistItem();
+            wish.userId = userId;
+            wish.edition = catalog.createManualEdition(fromACatalog(wanted, listed), userId);
+            wishes.persist(wish);
+        });
+
+        ImportService.ImportResult result = imports.importFromCsv(userId, BABELIO_HEADER
+                + babelioRow(owned, listed, "Lu") + babelioRow(wanted, listed, "Pense-bête"));
+
+        assertEquals(0, result.imported());
+        QuarkusTransaction.requiringNew().run(() -> {
+            assertEquals(List.of(listed), items.listByUser(userId).stream()
+                    .map(i -> i.edition.work.authorsText).toList());
+            assertEquals(List.of(listed), wishes.listForExport(userId).stream()
+                    .map(w -> w.edition.work.authorsText).toList());
+        });
+    }
+
+    private static zelytra.librarius.web.ApiDtos.ManualBookDto fromACatalog(String title, String author) {
+        return new zelytra.librarius.web.ApiDtos.ManualBookDto(zelytra.librarius.domain.Kind.BOOK, title, author,
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                "openlibrary", "OL-" + UUID.randomUUID());
+    }
+
+    /** A book of the reader's the file does not name is never touched, whatever its author. */
+    @Test
+    void leavesTheBooksTheFileDoesNotName() {
+        String userId = member();
+        String author = "Zed" + UUID.randomUUID().toString().replace("-", "") + " Carl";
+        String title = "Order Mine " + UUID.randomUUID();
+        imports.importFromCsv(userId, "titre;auteur;statut\n" + title + ";" + author + ";Lu\n");
+
+        imports.importFromCsv(userId, BABELIO_HEADER + babelioRow("Order Else " + UUID.randomUUID(), author, "Lu"));
+
+        QuarkusTransaction.requiringNew().run(() -> assertEquals(author, items.listByUser(userId).stream()
+                .map(i -> i.edition.work).filter(w -> w.title.equals(title)).findFirst().orElseThrow().authorsText));
+    }
+
     /**
      * A library bigger than one batch: written in several transactions — a single one ran past
      * the 60-second transaction timeout on a 2346-title Booknode library and was rolled back

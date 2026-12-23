@@ -29,11 +29,30 @@ import java.time.LocalDate;
  *                   being unknown — Booknode's history names the month alone (#651)
  * @param datesOnly  a row that only dates a title the library already holds, never adds one:
  *                   Booknode's history lists books the reader may have removed since (#651)
+ * @param listedAuthor the author as the source writes them when it puts the family name first and
+ *                   {@link #author} had to be turned round (#847), or null
  */
 public record ImportedBook(String title, String author, String coverUrl, LibraryStatus status,
         String shelf, Integer rating, LocalDate acquiredAt, LocalDate readAt, String isbn13,
         Integer pageCount, String rank, Kind kind, boolean wished, Ownership ownership,
-        BookFormat format, boolean readMonthOnly, boolean datesOnly) {
+        BookFormat format, boolean readMonthOnly, boolean datesOnly, String listedAuthor) {
+
+    /** A row from a source that writes its authors in reading order. */
+    public ImportedBook(String title, String author, String coverUrl, LibraryStatus status,
+            String shelf, Integer rating, LocalDate acquiredAt, LocalDate readAt, String isbn13,
+            Integer pageCount, String rank, Kind kind, boolean wished, Ownership ownership,
+            BookFormat format, boolean readMonthOnly, boolean datesOnly) {
+        this(title, author, coverUrl, status, shelf, rating, acquiredAt, readAt, isbn13, pageCount,
+                rank, kind, wished, ownership, format, readMonthOnly, datesOnly, null);
+    }
+
+    /** The same row from a source that lists the family name first: its author in reading order. */
+    ImportedBook familyNameFirst() {
+        String read = FamilyNameFirst.inReadingOrder(author);
+        return java.util.Objects.equals(read, author) ? this
+                : new ImportedBook(title, read, coverUrl, status, shelf, rating, acquiredAt, readAt, isbn13,
+                        pageCount, rank, kind, wished, ownership, format, readMonthOnly, datesOnly, author);
+    }
 
     /** A row read off a page that tells the day of a reading, when it tells one. */
     public ImportedBook(String title, String author, String coverUrl, LibraryStatus status,

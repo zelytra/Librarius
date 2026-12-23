@@ -5,6 +5,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import zelytra.librarius.author.AuthorNormalizer;
+import zelytra.librarius.author.AuthorService;
 import zelytra.librarius.catalog.CatalogEntryService;
 import zelytra.librarius.domain.Edition;
 import zelytra.librarius.domain.Kind;
@@ -13,6 +15,8 @@ import zelytra.librarius.domain.LibraryStatus;
 import zelytra.librarius.domain.RankCategory;
 import zelytra.librarius.domain.WishlistItem;
 import zelytra.librarius.domain.ReadingProgress;
+import zelytra.librarius.domain.Work;
+import zelytra.librarius.domain.repository.AuthorRepository;
 import zelytra.librarius.domain.repository.LibraryItemRepository;
 import zelytra.librarius.domain.repository.RankCategoryRepository;
 import zelytra.librarius.domain.repository.WishlistItemRepository;
@@ -29,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /** Import orchestration: scraping or CSV -> creation of the owned titles. */
 @ApplicationScoped
@@ -39,6 +44,12 @@ public class ImportService {
 
     @Inject
     CatalogEntryService catalog;
+
+    @Inject
+    AuthorService authorService;
+
+    @Inject
+    AuthorRepository authors;
 
     @Inject
     LibraryItemRepository items;
@@ -135,13 +146,19 @@ public class ImportService {
     }
 
     private Batches prepare(String userId, List<ImportedBook> books) {
+        List<LibraryItem> held = items.listByUser(userId);
+        List<WishlistItem> wishedFor = wishes.listForExport(userId);
+        Map<String, String> turned = authorsTurnedRound(books);
+        turnAuthorsRound(Stream.concat(held.stream().map(it -> it.edition.work),
+                wishedFor.stream().map(wi -> wi.edition.work)).toList(), turned);
+
         Map<String, UUID> existing = new HashMap<>();
-        for (LibraryItem it : items.listByUser(userId)) {
-            existing.putIfAbsent(key(it.edition.work.title, it.edition.work.authorsText), it.id);
+        for (LibraryItem it : held) {
+            keysOf(it.edition.work, turned).forEach(key -> existing.putIfAbsent(key, it.id));
         }
         Set<String> wished = new HashSet<>();
-        for (WishlistItem wi : wishes.listForExport(userId)) {
-            wished.add(key(wi.edition.work.title, wi.edition.work.authorsText));
+        for (WishlistItem wi : wishedFor) {
+            wished.addAll(keysOf(wi.edition.work, turned));
         }
 
         // Reuse the user's existing custom categories and order new ones after them, so a second
@@ -165,6 +182,43 @@ public class ImportService {
             }
         }
         return new Batches(existing, wished, categories, nextOrder, shelfCounts, Math.max(1, books.size() / 300));
+    }
+
+    /** The authors a file lists family name first, in reading order, by the key of the title as listed. */
+    private static Map<String, String> authorsTurnedRound(List<ImportedBook> books) {
+        Map<String, String> turned = new HashMap<>();
+        for (ImportedBook book : books) {
+            if (book.title() != null && book.listedAuthor() != null) {
+                turned.put(key(book.title(), book.listedAuthor()), book.author());
+                turned.put(key(ImportTitle.parse(book.title()).title(), book.listedAuthor()), book.author());
+            }
+        }
+        return turned;
+    }
+
+    /** The keys a title held is found by: its own, and that of the file when it writes the author otherwise. */
+    private static Set<String> keysOf(Work work, Map<String, String> turned) {
+        String key = key(work.title, work.authorsText);
+        String author = turned.get(key);
+        return author == null ? Set.of(key) : Set.of(key, key(work.title, author));
+    }
+
+    /**
+     * Puts right the authors an earlier import of the same file recorded family name first (#847).
+     * The file is the evidence: only a title it lists, under the very line it writes, is changed. A
+     * work taken from a catalog is not: that catalog writes its authors in reading order.
+     * Done before the titles held are read by their key, so that none is imported a second time.
+     */
+    private void turnAuthorsRound(List<Work> works, Map<String, String> turned) {
+        Set<String> replaced = new HashSet<>();
+        for (Work work : works) {
+            String author = turned.get(key(work.title, work.authorsText));
+            if (author != null && work.provider == null) {
+                replaced.add(AuthorNormalizer.key(work.authorsText));
+                authorService.credit(work, author);
+            }
+        }
+        authors.deleteUnused(replaced);
     }
 
     /**
@@ -389,6 +443,9 @@ public class ImportService {
                 .toLowerCase(Locale.FRENCH).trim();
     }
 
+    /** The column only Babelio's export has, which also lists its authors family name first (#847). */
+    private static final String BABELIO_COLUMN = "date d'entrée dans babelio";
+
     /** Lenient CSV parser: recognizes title/author/status columns (FR and EN headers). */
     static List<ImportedBook> parseCsv(String csv) {
         List<ImportedBook> books = new ArrayList<>();
@@ -409,8 +466,9 @@ public class ImportService {
         int readDateCol = indexOf(header, "date read", "date de lecture", "lu le", "date de fin",
                 "finished", "date lu");
         int addedDateCol = indexOf(header, "date added", "date d'ajout", "ajouté le", "acquis le",
-                "date d'entrée dans babelio");
+                BABELIO_COLUMN);
         int dateCol = indexOf(header, "date");
+        boolean babelio = indexOf(header, BABELIO_COLUMN) >= 0;
         int isbnCol = indexOf(header, "isbn13", "isbn-13", "isbn", "ean");
         int pagesCol = indexOf(header, "number of pages", "pages", "nombre de pages", "nb pages");
         boolean hasHeader = titleCol >= 0;
@@ -441,10 +499,11 @@ public class ImportService {
             LocalDate readAt = firstNonNull(explicitReadAt, finished ? bareDate : null);
             LocalDate addedAt = firstNonNull(ImportDates.parse(cell(cols, addedDateCol)),
                     finished ? null : bareDate);
-            books.add(new ImportedBook(title, cell(cols, authorCol), null, status, wished ? null : shelf,
-                    parseRating(cell(cols, ratingCol)), addedAt, readAt,
+            ImportedBook book = new ImportedBook(title, cell(cols, authorCol), null, status,
+                    wished ? null : shelf, parseRating(cell(cols, ratingCol)), addedAt, readAt,
                     parseIsbn13(cell(cols, isbnCol)), parsePages(cell(cols, pagesCol)),
-                    null, null, wished));
+                    null, null, wished);
+            books.add(babelio ? book.familyNameFirst() : book);
         }
         return books;
     }

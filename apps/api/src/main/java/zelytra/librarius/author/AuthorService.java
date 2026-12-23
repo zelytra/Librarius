@@ -106,6 +106,13 @@ public class AuthorService {
         return resolved;
     }
 
+    /** Credits a work anew: the line and the people it names travel together, as when it was created. */
+    public void credit(Work work, String creditLine) {
+        work.authorsText = creditLine;
+        work.authors.clear();
+        work.authors.addAll(resolve(creditLine));
+    }
+
     /** Fewest words a person must carry to be cut out of a credit line with no separator. */
     private static final int MIN_WORDS_PER_AUTHOR = 2;
 

@@ -101,6 +101,15 @@ Seen on a real export (#845): Windows-1252, a backtick in « Date d`entrée », 
 ("2025-06-08 13:59:39"), ratings out of 5 by halves with "0.0" for none, authors with the family name
 first ("Camus Albert"), and a code of Babelio's own ("SI17662053083") where it has no ISBN.
 
+**Authors are turned round** (#847, `FamilyNameFirst`), for a file with Babelio's own date column only:
+"Camus Albert" is Albert Camus, "van Vogt A. E." is A. E. van Vogt. A family name of several words with
+no particle ("García Márquez Gabriel") comes out wrong: the file does not tell it from "Evans Richard
+Paul". The line as listed stays on the row (`ImportedBook.listedAuthor`), so that importing the file
+again corrects the books an earlier import recorded family name first, before looking for what is
+already held: without that, every one of them would be imported a second time. A work that carries a
+catalog reference is left alone, since that catalog wrote its author. Nothing in the database
+says a book came from Babelio, so no migration could do it.
+
 ## Mangacollec on the web: a bookmark, shown step by step (#839)
 
 Mangacollec left the web in #836 because readers could not install its bookmarklet. It is back at
@@ -224,8 +233,9 @@ punctuation-blind (`genre_code`, V6), so "Le Vaisseau d'Amelia" and "Le Vaisseau
 one series. A title an earlier import left standalone joins its series when the library is
 imported again.
 
-**Importing again completes** what is already there instead of skipping it: the tier, the
-kind (the title is moved to an entry of the right kind), the rating, the reading date and the
+**Importing again completes** what is already there instead of skipping it: the author of a Babelio
+file recorded family name first, the tier, the kind (the title is moved to an entry of the right
+kind), the rating, the day added, the reading date and the
 genre a title lacks — never overriding what the reader set. It also takes back a reading date
 an earlier import invented (#645): a finish with no start that falls on the very day the
 source says the title was added is cleared when the source tells no reading date. A title already held, or listed
