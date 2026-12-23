@@ -249,6 +249,13 @@ keycloak:
     idle: 604800
     max: 2592000
     offlineIdle: 7776000
+  # Mail sent by the realm (#589): with a relay, the keycloak-setup Job makes Keycloak verify
+  # the address of every account and offer to reset a forgotten password. Turns itself on when
+  # its Secret exists, like the providers below. Keys: host, port, from, user, password.
+  # Procedure: docs/DEPLOYMENT.md § "Mail from Keycloak".
+  smtp:
+    enabled: false
+    secretName: librarius-keycloak-smtp
   # Sign in with Google and Apple (#177), applied to the live realm by the keycloak-setup
   # Job. Each provider turns itself on when its Secret exists in the namespace — create it,
   # then redeploy; no value to change here. `enabled: true` forces it on (the CI check).

@@ -41,6 +41,17 @@ value containing `@` as a display name — other members see it — so the accou
 realm*) renders the chart with both providers on, runs the rendered Job twice on the pinned
 Keycloak image carrying the Apple jar, and reads the realm and the sign-in page back.
 
+## Mail: verified addresses and password reset
+
+Keycloak verifies the address of a new account and lets a reader reset a forgotten password
+only where it has an SMTP relay (#589): the owner creates the Secret
+`librarius-keycloak-smtp`, and the `keycloak-setup` Job then sets the realm's `smtpServer`,
+`verifyEmail` and `resetPasswordAllowed`. Without the Secret nothing changes: sign-up stays
+open and no mail is sent. The same check script registers an account against a throwaway relay
+and waits for the verification mail. Procedure:
+[`docs/DEPLOYMENT.md`](https://github.com/zelytra/Librarius/blob/main/docs/DEPLOYMENT.md)
+§ "Mail from Keycloak".
+
 ## The admin role
 
 The realm role **`admin`** (#488) opens the admin screens — the members' reports, the
@@ -103,7 +114,7 @@ Keycloak imports `realm-librarius.json` only when the realm does not exist yet, 
 to it never reaches a running deployment on its own. On every deploy, the chart's
 `keycloak-setup` Job applies to the live realm what has to stay true there: the session
 lifetimes (`keycloak.sessions` in `values.yaml`), the user profile (first and last name
-optional), the Google and Apple identity providers whose Secrets exist, the confidential client
+optional), the Google and Apple identity providers and the SMTP relay whose Secrets exist, the confidential client
 `librarius-api-admin`, whose service account (`realm-management` → `manage-users` only)
 lets the api delete a Keycloak login when a reader deletes their account, and the public
 client `librarius-mobile` the installed application signs in with — PKCE `S256`, redirect
