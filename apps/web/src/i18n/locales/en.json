@@ -810,8 +810,8 @@
       "failedTitle": "The import did not go through",
       "differentColumns": "These files do not have the same columns. Import them one at a time.",
       "babelio": {
-        "library": "On Babelio, signed in, open « Paramètres » and tap « Exporter ma bibliothèque ».",
-        "wishlist": "For your wishlist, open « Mes livres » and tap « Exporter ma wishlist ».",
+        "library": "On Babelio, signed in, open « Paramètres » and tap « Exporter ma bibliothèque ».",
+        "wishlist": "For your wishlist, open « Mes livres » and tap « Exporter ma wishlist ».",
         "files": "Come back to Pagivore and choose the downloaded files, all at once.",
         "choose": "Choose the Babelio files",
         "open": "Open Babelio"
