@@ -33,7 +33,7 @@ const content: LegalContent = {
       {
         heading: 'Imports from other sites',
         paragraphs: [
-          'The Booknode import reads, from the Pagivore server, what your public profile shows for the username you give. The other imports read a file you exported yourself. Pagivore never asks for your password on those sites and does not sign in to them on your behalf.',
+          'The Booknode import reads, from the Pagivore server, what your public profile shows for the username you give. The Mangacollec import reads your collection in your own browser, when you run the bookmark you installed. The other imports read a file you exported yourself. Pagivore never asks for your password on those sites and does not sign in to them on your behalf.',
           'You remain bound by those sites’ terms of use. These imports are offered to retrieve your own data; they may stop working if those sites change.',
         ],
       },

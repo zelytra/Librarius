@@ -29,8 +29,8 @@ know what you need.
    becomes a running instance, in short.
 7. **[API](https://github.com/zelytra/Librarius/wiki/API)** — the rules every resource
    follows, and the endpoints by area.
-8. **[Imports](https://github.com/zelytra/Librarius/wiki/Imports)** — Booknode, Babelio, CSV,
-   and how a library is written and completed.
+8. **[Imports](https://github.com/zelytra/Librarius/wiki/Imports)** — Booknode, Babelio,
+   Mangacollec, CSV, and how a library is written and completed.
 9. **[Authentication & sessions](https://github.com/zelytra/Librarius/wiki/Authentication)**
    — Keycloak, long-lived offline sessions, changing the realm.
 10. **[Publishing the Android app](https://github.com/zelytra/Librarius/wiki/Mobile-Android-Play-Store)**
