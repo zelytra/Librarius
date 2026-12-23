@@ -61,12 +61,6 @@
   font-size: var(--fs-13-5);
 }
 
-.window {
-  composes: text;
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .input {
   width: 100%;
   min-height: 44px;

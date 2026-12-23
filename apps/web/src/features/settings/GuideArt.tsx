@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import styles from './GuideArt.module.css';
 
 export type GuideDevice = 'iphone' | 'android' | 'computer';
-export type GuideStep = 'copy' | 'open' | 'add' | 'manage' | 'edit' | 'run' | 'send' | 'bar' | 'drag';
+export type GuideStep = 'copy' | 'add' | 'manage' | 'edit' | 'address' | 'paste' | 'run' | 'send' | 'bar' | 'drag' | 'open';
 
 /**
  * The pictures of the Mangacollec guide (#839): the part of the screen each step happens on, with
@@ -58,16 +58,6 @@ function Glyph({ x, y, name }: { x: number; y: number; name: keyof typeof glyph 
   return <path d={glyph[name]} transform={`translate(${x} ${y})`} className={styles.glyph} />;
 }
 
-/** Safari's own icon, a compass: a dial and a needle. */
-function Compass({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`} className={styles.glyph}>
-      <circle r={10} />
-      <path d="M5 -5L-1.8 -1.8L-5 5L1.8 1.8Z" />
-    </g>
-  );
-}
-
 function Dots({ x, y }: { x: number; y: number }) {
   return (
     <g className={styles.dots}>
@@ -107,7 +97,7 @@ function Field({ y, name, value }: { y: number; name?: string; value: string }) 
 }
 
 /** Safari's favourites, shown under the finger when the address bar is touched. */
-function Favorites({ t, chosen }: { t: TFunction<'mangacollecGuide'>; chosen: string }) {
+function Favorites({ t }: { t: TFunction<'mangacollecGuide'> }) {
   return (
     <>
       <Label x={20} y={26} tone="strong">
@@ -117,7 +107,7 @@ function Favorites({ t, chosen }: { t: TFunction<'mangacollecGuide'>; chosen: st
       <rect x={41} y={44} width={40} height={40} rx={10} className={styles.accent} />
       <path d={glyph.book} transform="translate(61 64)" className={styles.glyphOn} />
       <Label x={61} y={101} anchor="middle">
-        {chosen}
+        {t('bookmark')}
       </Label>
       <g className={styles.cover}>
         {[132, 196, 260].map((x) => (
@@ -169,45 +159,24 @@ function scene(device: GuideDevice, step: GuideStep, t: TFunction<'mangacollecGu
 
   switch (step) {
     case 'copy':
-      return null;
+    case 'address':
     case 'open':
-      if (device === 'iphone') {
-        return (
-          <>
-            <Covers y={18} />
-            <Label x={20} y={92} tone="strong">
-              {t('art.page')}
-            </Label>
-            <Panel x={12} y={108} w={296} h={50} r={25} />
-            <Glyph x={42} y={133} name="back" />
-            <Glyph x={92} y={133} name="forward" />
-            <Glyph x={212} y={133} name="share" />
-            <Target x={250} y={113} w={48} h={40} r={20} />
-            <Compass x={274} y={133} />
-          </>
-        );
-      }
-      if (device === 'android') {
-        return (
-          <>
-            <Glyph x={26} y={28} name="close" />
-            <Label x={48} y={33} tone="soft">
-              {t('art.address')}
-            </Label>
-            <Target x={276} y={10} w={34} h={36} r={12} />
-            <Dots x={293} y={28} />
-            <Panel x={96} y={52} w={212} h={104} />
-            <Label x={114} y={78}>
-              {t('art.find')}
-            </Label>
-            <Target x={104} y={92} w={196} h={36} />
-            <Label x={114} y={115} tone="strong">
-              {t('art.openInChrome')}
-            </Label>
-          </>
-        );
-      }
       return null;
+    case 'paste': {
+      // Safari keeps its address bar at the bottom of an iPhone, Chrome at the top.
+      const bar = device === 'iphone' ? 126 : 14;
+      const menu = device === 'iphone' ? 78 : 54;
+      return (
+        <>
+          <rect x={12} y={bar} width={296} height={28} rx={14} className={styles.field} />
+          <Target x={100} y={menu} w={120} h={36} />
+          <Label x={160} y={menu + 23} anchor="middle" tone="strong">
+            {t('art.paste')}
+          </Label>
+          <Covers y={device === 'iphone' ? 12 : 102} />
+        </>
+      );
+    }
     case 'add':
       return device === 'iphone' ? (
         <>
@@ -233,7 +202,7 @@ function scene(device: GuideDevice, step: GuideStep, t: TFunction<'mangacollecGu
         </>
       ) : (
         <>
-          <Address x={12} y={12} w={256} text={t('art.address')} />
+          <Address x={12} y={12} w={256} text={t('bookmark')} />
           <Dots x={293} y={26} />
           <Panel x={96} y={48} w={212} h={110} />
           <Glyph x={122} y={72} name="forward" />
@@ -252,7 +221,7 @@ function scene(device: GuideDevice, step: GuideStep, t: TFunction<'mangacollecGu
     case 'manage':
       return device === 'iphone' ? (
         <>
-          <Favorites t={t} chosen={t('art.page')} />
+          <Favorites t={t} />
           <Panel x={122} y={54} w={168} h={74} />
           <Target x={128} y={59} w={156} h={32} />
           <Label x={142} y={80} tone="strong">
@@ -261,7 +230,7 @@ function scene(device: GuideDevice, step: GuideStep, t: TFunction<'mangacollecGu
           <Label x={142} y={114}>
             {t('art.delete')}
           </Label>
-          <Address x={12} y={134} w={296} text={t('art.address')} />
+          <Address x={12} y={134} w={296} text={t('bookmark')} />
         </>
       ) : (
         <>
@@ -271,7 +240,7 @@ function scene(device: GuideDevice, step: GuideStep, t: TFunction<'mangacollecGu
           <Panel x={12} y={42} w={296} h={44} />
           <Glyph x={36} y={64} name="star" />
           <Label x={58} y={69}>
-            {t('art.page')}
+            {t('bookmark')}
           </Label>
           <Target x={272} y={46} w={32} h={36} r={12} />
           <Dots x={288} y={64} />
@@ -312,7 +281,7 @@ function scene(device: GuideDevice, step: GuideStep, t: TFunction<'mangacollecGu
       if (device === 'iphone') {
         return (
           <>
-            <Favorites t={t} chosen={t('bookmark')} />
+            <Favorites t={t} />
             <Address x={12} y={130} w={296} text={t('art.address')} />
           </>
         );

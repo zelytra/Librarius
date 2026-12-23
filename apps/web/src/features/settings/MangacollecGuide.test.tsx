@@ -11,11 +11,10 @@ const AGENTS = {
   windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36',
 };
 
-/** The browser in hand; `installed` when Pagivore was opened from its home-screen icon. */
-function on(agent: keyof typeof AGENTS, { touch = 0, installed = false } = {}) {
+/** The browser in hand. */
+function on(agent: keyof typeof AGENTS, { touch = 0 } = {}) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(AGENTS[agent]);
   Object.defineProperty(navigator, 'maxTouchPoints', { value: touch, configurable: true });
-  window.matchMedia = vi.fn((query: string) => ({ matches: installed && query.includes('standalone'), addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
 }
 
 const device = (name: string) => screen.getByRole('button', { name });
@@ -26,12 +25,8 @@ const steps = () => screen.getAllByRole('listitem');
  * steps for the device in hand, each with a picture.
  */
 describe('MangacollecGuide', () => {
-  const matchMedia = window.matchMedia;
   beforeEach(() => on('windows'));
-  afterEach(() => {
-    vi.restoreAllMocks();
-    window.matchMedia = matchMedia;
-  });
+  afterEach(() => vi.restoreAllMocks());
 
   test.each([
     ['iPhone', 'iphone', 5],
@@ -49,8 +44,8 @@ describe('MangacollecGuide', () => {
 
   /** Steps done on this very screen have their real button instead of a drawing of one. */
   test.each([
-    ['iPhone', ['Copie le favori']],
-    ['Android', ['Copie le favori']],
+    ['iPhone', ['Copie le code', 'Copie l’adresse de ta collection']],
+    ['Android', ['Copie le code', 'Copie l’adresse de ta collection']],
     ['Ordinateur', ['Ouvre ta collection']],
   ])('draws a picture for every step done outside Pagivore on %s', async (label, here) => {
     renderWithProviders(<MangacollecGuide />);
@@ -64,25 +59,40 @@ describe('MangacollecGuide', () => {
     expect(undrawn).toEqual(here);
   });
 
-  /** The owner's own dead end: the window an installed Pagivore opens is not Safari. */
-  test('says how to leave the window the installed app opens, on the device in hand', async () => {
-    on('iphone', { touch: 5, installed: true });
-    renderWithProviders(<MangacollecGuide />);
-    expect(screen.getByText(/touche la boussole/i)).toBeInTheDocument();
+  /**
+   * #841: the Mangacollec app takes over every tapped link to a member's page, on iPhone and on
+   * Android. An address pasted in the browser's own bar never opens an app.
+   */
+  test.each(['iPhone', 'Android'])('never links to Mangacollec on %s: the address is copied', async (label) => {
+    const user = userEvent.setup();
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    const { container } = renderWithProviders(<MangacollecGuide />);
+    await user.click(device(label));
+    // Nothing to copy before there is a pseudo.
+    expect(screen.getByRole('button', { name: 'Copier l’adresse' })).toBeDisabled();
 
-    // Reading the steps of another device: how Pagivore is opened there is not known, so it is said.
-    await userEvent.click(device('Android'));
-    expect(screen.getByText(/« Ouvrir dans Chrome »/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Pseudo Mangacollec'), ' ali ce/1 ');
+    await user.click(screen.getByRole('button', { name: 'Copier l’adresse' }));
+
+    expect(write).toHaveBeenCalledExactlyOnceWith('https://www.mangacollec.com/user/ali%20ce%2F1/collection');
+    expect(await screen.findByText('Adresse copiée')).toBeInTheDocument();
+    expect(screen.queryByText('Code copié')).not.toBeInTheDocument();
+    expect(container.querySelector('a[href*="mangacollec.com"]')).toBeNull();
   });
 
-  test('does not speak of that window when Pagivore is already open in the browser', () => {
-    on('iphone', { touch: 5 });
+  /** One clipboard: the code must be pasted before the address replaces it. */
+  test.each(['iPhone', 'Android'])('has the code pasted before the address is copied on %s', async (label) => {
     renderWithProviders(<MangacollecGuide />);
+    await userEvent.click(device(label));
 
-    expect(screen.queryByText(/boussole/i)).not.toBeInTheDocument();
+    const titles = steps().map((step) => within(step).getByRole('heading').textContent ?? '');
+    const at = (words: string) => titles.findIndex((title) => title.includes(words));
+    expect(at('Copie le code')).toBe(0);
+    expect(at('Colle le code')).toBeGreaterThan(0);
+    expect(at('Copie l’adresse')).toBe(at('Colle le code') + 1);
   });
 
-  test('opens the public collection of the pseudo', async () => {
+  test('opens the public collection of the pseudo from a computer', async () => {
     renderWithProviders(<MangacollecGuide />);
     // Nothing to open before there is a pseudo.
     expect(screen.queryByRole('link', { name: 'Ouvrir ma collection' })).not.toBeInTheDocument();
@@ -95,6 +105,14 @@ describe('MangacollecGuide', () => {
     expect(open).toHaveAttribute('target', '_blank');
   });
 
+  /** The first page to bookmark is this very Pagivore, production or staging. */
+  test('names the site to bookmark', async () => {
+    renderWithProviders(<MangacollecGuide />);
+    await userEvent.click(device('iPhone'));
+
+    expect(screen.getByText(new RegExp(`va sur ${window.location.host}`))).toBeInTheDocument();
+  });
+
   test('keeps the pseudo from one device to another', async () => {
     renderWithProviders(<MangacollecGuide />);
     await userEvent.type(screen.getByLabelText('Pseudo Mangacollec'), 'alice');
@@ -103,18 +121,18 @@ describe('MangacollecGuide', () => {
     expect(screen.getByLabelText('Pseudo Mangacollec')).toHaveValue('alice');
   });
 
-  test('copies the bookmark on a phone, and says so', async () => {
+  test('copies the code on a phone, and says so', async () => {
     on('iphone', { touch: 5 });
     const user = userEvent.setup();
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     renderWithProviders(<MangacollecGuide />);
 
-    const copy = await screen.findByRole('button', { name: 'Copier le favori' });
+    const copy = await screen.findByRole('button', { name: 'Copier le code' });
     await user.click(copy);
 
     expect(write).toHaveBeenCalledTimes(1);
     expect(write.mock.calls[0][0].split(':', 1)[0]).toBe('javascript');
-    expect(await screen.findByText('Favori copié')).toBeInTheDocument();
+    expect(await screen.findByText('Code copié')).toBeInTheDocument();
   });
 
   test('says when the phone refused the copy', async () => {
@@ -123,10 +141,10 @@ describe('MangacollecGuide', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
     renderWithProviders(<MangacollecGuide />);
 
-    await user.click(await screen.findByRole('button', { name: 'Copier le favori' }));
+    await user.click(await screen.findByRole('button', { name: 'Copier le code' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/copie/i);
-    expect(screen.queryByText('Favori copié')).not.toBeInTheDocument();
+    expect(screen.queryByText('Code copié')).not.toBeInTheDocument();
   });
 
   test('gives a computer a bookmark to drag, and nothing to copy', async () => {
@@ -134,7 +152,7 @@ describe('MangacollecGuide', () => {
 
     const bookmark = screen.getByText('Pagivore', { selector: 'a' });
     await waitFor(() => expect(bookmark.getAttribute('href')?.split(':', 1)[0]).toBe('javascript'));
-    expect(screen.queryByRole('button', { name: 'Copier le favori' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copier le code' })).not.toBeInTheDocument();
   });
 
   test('tells a returning reader which steps are left', async () => {
@@ -142,6 +160,6 @@ describe('MangacollecGuide', () => {
     expect(screen.getByText(/Favori déjà prêt \? Commence à l’étape 3\./)).toBeInTheDocument();
 
     await userEvent.click(device('iPhone'));
-    expect(screen.getByText(/Favori déjà prêt \? Fais seulement les étapes 2, 6 et 7\./)).toBeInTheDocument();
+    expect(screen.getByText(/Favori déjà prêt \? Commence à l’étape 5\./)).toBeInTheDocument();
   });
 });
