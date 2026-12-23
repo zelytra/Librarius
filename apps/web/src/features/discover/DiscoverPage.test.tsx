@@ -9,8 +9,11 @@ import { resetAuth, setAuthenticated } from '../../test/oidcMock';
 import { addAs } from '../../test/addSheet';
 
 vi.mock('react-oidc-context', () => import('../../test/oidcMock'));
+// The browser's canvas is not in jsdom: the scaling and re-encoding are stood in for.
+vi.mock('../../shared/cover/coverImage', () => ({ prepareCover: vi.fn() }));
 
 const { DiscoverPage } = await import('./DiscoverPage');
+const { prepareCover } = await import('../../shared/cover/coverImage');
 
 function DetailProbe() {
   const location = useLocation();
@@ -574,6 +577,41 @@ describe('DiscoverPage', () => {
         status: 'TO_READ',
         ownership: 'OWNED',
       });
+    });
+
+    /** #198: the cover of a book typed by hand comes from the reader's own picture. */
+    test('sends the chosen picture and adds the book with its address', async () => {
+      const posts = capturedLibraryPosts();
+      vi.mocked(prepareCover).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+      server.use(
+        http.post('*/api/catalog-edits/covers', () => HttpResponse.json({ url: '/api/covers/uploads/c-2' }, { status: 201 })),
+      );
+      renderWithProviders(<DiscoverPage />);
+
+      await openManualForm();
+      await userEvent.type(screen.getByLabelText('Titre'), 'Un titre');
+      await userEvent.upload(screen.getByLabelText('Choisir une image'), new File(['x'], 'c.png', { type: 'image/png' }));
+      expect(await screen.findByRole('img', { name: 'Aperçu de la couverture choisie' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('URL de la couverture')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByText('Ajouter à la bibliothèque'));
+
+      expect(await screen.findByText(/« Un titre » ajouté/)).toBeInTheDocument();
+      expect((posts[0].book as { coverUrl: string }).coverUrl).toBe('/api/covers/uploads/c-2');
+    });
+
+    test('does not add the book when its picture could not be sent', async () => {
+      const posts = capturedLibraryPosts();
+      vi.mocked(prepareCover).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+      server.use(http.post('*/api/catalog-edits/covers', () => HttpResponse.json({}, { status: 500 })));
+      renderWithProviders(<DiscoverPage />);
+
+      await openManualForm();
+      await userEvent.type(screen.getByLabelText('Titre'), 'Un titre');
+      await userEvent.upload(screen.getByLabelText('Choisir une image'), new File(['x'], 'c.png', { type: 'image/png' }));
+      await userEvent.click(screen.getByText('Ajouter à la bibliothèque'));
+
+      expect(await screen.findByText(/L’image n’a pas pu être envoyée/)).toBeInTheDocument();
+      expect(posts).toHaveLength(0);
     });
 
     test('defaults to book, and records the medium chosen instead', async () => {

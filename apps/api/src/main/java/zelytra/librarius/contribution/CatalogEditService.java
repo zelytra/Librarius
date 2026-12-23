@@ -12,6 +12,7 @@ import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
+import zelytra.librarius.covers.UploadedCoverService;
 import zelytra.librarius.domain.AppUser;
 import zelytra.librarius.domain.CatalogEdit;
 import zelytra.librarius.domain.CatalogEditStatus;
@@ -86,6 +87,9 @@ public class CatalogEditService {
 
     @Inject
     CatalogFields fields;
+
+    @Inject
+    UploadedCoverService covers;
 
     @Inject
     StorePageFetcher stores;
@@ -325,6 +329,12 @@ public class CatalogEditService {
         edit.reviewerId = adminId;
         edit.reviewNote = note == null || note.isBlank() ? null : note.trim();
         edit.reviewedAt = OffsetDateTime.now();
+        if (status == CatalogEditStatus.REJECTED || status == CatalogEditStatus.REVERTED) {
+            Change cover = read(edit.changes).get("coverUrl");
+            if (cover != null) {
+                covers.discardIfUnused(cover.after());
+            }
+        }
         if (edit.submitterId != null && !edit.submitterId.equals(adminId)) {
             notifications.edit(adminId, edit.submitterId, edit.id, status.name());
         }

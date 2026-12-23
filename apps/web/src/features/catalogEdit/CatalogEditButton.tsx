@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
@@ -13,6 +13,8 @@ import {
   type CatalogEditTarget,
 } from '../../api/generated/librarius';
 import { apiErrorStatus } from '../../shared/apiClient';
+import { CoverPicture } from '../../shared/cover/CoverPicture';
+import { coverErrorKey, uploadCover } from '../../shared/cover/uploadCover';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { Button } from '../../shared/ui/primitives';
@@ -159,7 +161,11 @@ function EditForm({
     Object.fromEntries(Object.entries(initial).map(([name, value]) => [name, value ?? ''])),
   );
   const [links, setLinks] = useState<string[]>(initialLinks);
-  const [refused, setRefused] = useState<'refused' | 'conflict' | 'failed' | null>(null);
+  // A cover chosen from the reader's pictures (#198), sent with the proposal.
+  const [picture, setPicture] = useState<Blob | null>(null);
+  const [uploading, setUploading] = useState(false);
+  /** The i18n key of why the proposal did not go through. */
+  const [refused, setRefused] = useState<string | null>(null);
   // A trusted member's change applies at once (#631): said before they send it.
   const trusted = Boolean(useGetApiMe().data?.trusted);
   const isEdition = targetType === 'EDITION';
@@ -177,7 +183,7 @@ function EditForm({
   );
   const cleanLinks = links.map((link) => link.trim()).filter(Boolean);
   const linksChanged = isEdition && cleanLinks.join('\n') !== initialLinks.join('\n');
-  const nothingChanged = Object.keys(changed).length === 0 && !linksChanged;
+  const nothingChanged = Object.keys(changed).length === 0 && !linksChanged && !picture;
 
   const { mutate, isPending } = usePostApiCatalogEdits({
     mutation: {
@@ -194,7 +200,7 @@ function EditForm({
       },
       onError: (error: unknown) => {
         const status = apiErrorStatus(error);
-        setRefused(status === 409 ? 'conflict' : status === 400 ? 'refused' : 'failed');
+        setRefused(`catalogEdit:errors.${status === 409 ? 'conflict' : status === 400 ? 'refused' : 'failed'}`);
       },
     },
   });
@@ -217,36 +223,57 @@ function EditForm({
     }
   }
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (nothingChanged) return;
     setRefused(null);
+    let cover: { coverUrl?: string } = {};
+    if (picture) {
+      setUploading(true);
+      try {
+        cover = { coverUrl: await uploadCover(picture) };
+      } catch (error) {
+        setRefused(coverErrorKey(error));
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
     mutate({
       data: {
         targetType,
         targetId,
-        fields: changed,
+        fields: { ...changed, ...cover },
         ...(linksChanged ? { saleLinks: cleanLinks } : {}),
       },
     });
   }
 
   return (
-    <form id={formId} className={styles.form} onSubmit={submit} noValidate>
+    <form id={formId} className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
       {trusted && <p className={styles.trustedNote}>{t('catalogEdit:trustedNote')}</p>}
       {(isEdition ? EDITION_GROUPS : SERIES_GROUPS).map((group) => (
         <fieldset key={group.title} className={styles.group}>
           <legend className={styles.legend}>{t(`catalogEdit:groups.${group.title}`)}</legend>
-          {group.fields.map((field) => (
-            <FieldInput
-              key={field.name}
-              spec={field}
-              label={t(`catalogEdit:fields.${field.name}`)}
-              value={values[field.name] ?? ''}
-              onChange={(value) => setValues((before) => ({ ...before, [field.name]: value }))}
-              suggestions={field.input === 'series' ? seriesTitles : undefined}
-            />
-          ))}
+          {group.fields.map((field) => {
+            const input = (
+              <FieldInput
+                key={field.name}
+                spec={field}
+                label={t(`catalogEdit:fields.${field.name}`)}
+                value={values[field.name] ?? ''}
+                onChange={(value) => setValues((before) => ({ ...before, [field.name]: value }))}
+                suggestions={field.input === 'series' ? seriesTitles : undefined}
+              />
+            );
+            if (field.name !== 'coverUrl') return input;
+            return (
+              <Fragment key={field.name}>
+                <CoverPicture picture={picture} onChange={setPicture} />
+                {!picture && input}
+              </Fragment>
+            );
+          })}
         </fieldset>
       ))}
 
@@ -286,14 +313,14 @@ function EditForm({
 
       {refused && (
         <p role="alert" className={styles.error}>
-          {t(`catalogEdit:errors.${refused}`)}
+          {t(refused)}
         </p>
       )}
 
       <div className={styles.actions}>
-        <Button type="submit" variant="primary" size="block" disabled={nothingChanged || isPending}>
+        <Button type="submit" variant="primary" size="block" disabled={nothingChanged || uploading || isPending}>
           {t('catalogEdit:submit')}
-          <Loading size="compact" pending={isPending} />
+          <Loading size="compact" pending={uploading || isPending} />
         </Button>
         <Button type="button" variant="ghost" size="block" onClick={onClose}>
           {t('common.cancel')}

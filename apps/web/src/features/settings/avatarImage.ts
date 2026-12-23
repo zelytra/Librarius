@@ -1,3 +1,5 @@
+import { canvasJpeg } from '../../shared/canvasJpeg';
+
 /**
  * How the reader framed their picture (#571): `zoom` from 1 (the largest square the picture
  * holds) up, and how far the square is moved from the centre on each axis, from -1 (one edge)
@@ -43,9 +45,7 @@ export async function prepareAvatar(file: File, crop: AvatarCrop = CENTRED): Pro
     const context = canvas.getContext('2d');
     if (!context) throw new Error('no canvas');
     context.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('encode'))), 'image/jpeg', 0.9),
-    );
+    return await canvasJpeg(canvas);
   } finally {
     bitmap.close();
   }

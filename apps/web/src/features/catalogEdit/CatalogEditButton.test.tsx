@@ -1,12 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useLocation } from 'react-router';
 import { renderWithProviders } from '../../test/utils';
 import { http, HttpResponse, server } from '../../test/server';
 import { seriesSummary } from '../../test/fixtures';
 import { Toaster } from '../../shared/ui/Toaster';
+import { prepareCover } from '../../shared/cover/coverImage';
 import { CatalogEditButton } from './CatalogEditButton';
+
+// The browser's canvas is not in jsdom: the scaling and re-encoding are stood in for.
+vi.mock('../../shared/cover/coverImage', () => ({ prepareCover: vi.fn() }));
 
 /**
  * "Proposer une modification" (#618): the form starts from the record's current values, sends
@@ -332,5 +336,82 @@ describe('CatalogEditButton', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la proposition' }));
 
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/series/s-2'));
+  });
+
+  /** #198: a cover is a picture from the phone, not only an address to paste. */
+  describe('a cover from a picture', () => {
+    const picture = () => new File(['x'], 'couverture.webp', { type: 'image/webp' });
+
+    beforeEach(() => {
+      vi.mocked(prepareCover).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+    });
+
+    function acceptsCovers(status = 201) {
+      const sent: (string | null)[] = [];
+      server.use(
+        http.post('*/api/catalog-edits/covers', ({ request }) => {
+          sent.push(request.headers.get('content-type'));
+          return HttpResponse.json(status === 201 ? { url: '/api/covers/uploads/c-1' } : {}, { status });
+        }),
+      );
+      return sent;
+    }
+
+    test('is sent with the proposal, as its cover address', async () => {
+      const posted = serves(FIELDS);
+      const covers = acceptsCovers();
+      const dialog = await open();
+
+      await userEvent.upload(await dialog.findByLabelText('Choisir une image'), picture());
+      expect(await dialog.findByRole('img', { name: 'Aperçu de la couverture choisie' })).toBeInTheDocument();
+      // The picture stands for the address: one or the other, never both.
+      expect(dialog.queryByLabelText("Adresse de l'image de couverture")).not.toBeInTheDocument();
+      expect(covers).toHaveLength(0);
+      await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la proposition' }));
+
+      await waitFor(() => expect(posted).toHaveLength(1));
+      expect(covers).toEqual(['image/jpeg']);
+      expect(posted[0].fields).toEqual({ coverUrl: '/api/covers/uploads/c-1' });
+    });
+
+    test('can be taken back before sending', async () => {
+      serves(FIELDS);
+      const dialog = await open();
+
+      await userEvent.upload(await dialog.findByLabelText('Choisir une image'), picture());
+      await userEvent.click(await dialog.findByRole('button', { name: 'Retirer l’image' }));
+
+      expect(dialog.queryByRole('img')).not.toBeInTheDocument();
+      expect(dialog.getByLabelText("Adresse de l'image de couverture")).toBeInTheDocument();
+      expect(dialog.getByRole('button', { name: 'Envoyer la proposition' })).toBeDisabled();
+    });
+
+    test('says so when the file is not a picture the browser can read', async () => {
+      serves(FIELDS);
+      vi.mocked(prepareCover).mockRejectedValue(new Error('decode'));
+      const dialog = await open();
+
+      await userEvent.upload(await dialog.findByLabelText('Choisir une image'), picture());
+
+      expect(await dialog.findByRole('alert')).toHaveTextContent('Cette image ne peut pas être lue');
+      expect(dialog.getByRole('button', { name: 'Envoyer la proposition' })).toBeDisabled();
+    });
+
+    test.each([
+      [429, 'Trop d’images envoyées en peu de temps'],
+      [413, 'Cette image est trop lourde ou trop grande'],
+      [500, 'L’image n’a pas pu être envoyée'],
+    ])('keeps the form and says why when the server answers %i', async (status, message) => {
+      const posted = serves(FIELDS);
+      acceptsCovers(status);
+      const dialog = await open();
+
+      await userEvent.upload(await dialog.findByLabelText('Choisir une image'), picture());
+      await userEvent.click(await dialog.findByRole('button', { name: 'Envoyer la proposition' }));
+
+      expect(await dialog.findByRole('alert')).toHaveTextContent(message);
+      expect(posted).toHaveLength(0);
+      expect(dialog.getByRole('button', { name: 'Envoyer la proposition' })).toBeEnabled();
+    });
   });
 });

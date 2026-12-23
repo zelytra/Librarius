@@ -1,0 +1,13 @@
+{
+  "label": "Cover",
+  "choose": "Choose a picture",
+  "replace": "Change the picture",
+  "remove": "Remove the picture",
+  "preview": "Preview of the chosen cover",
+  "errors": {
+    "unreadable": "This picture can't be read. Try a JPEG, PNG or WebP file.",
+    "tooBig": "This picture is too heavy or too large.",
+    "quota": "Too many pictures sent in a short time. Try again in an hour.",
+    "failed": "The picture could not be sent. Try again in a moment."
+  }
+}

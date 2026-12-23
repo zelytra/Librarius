@@ -11,16 +11,11 @@ import org.jboss.resteasy.reactive.RestResponse;
 import zelytra.librarius.domain.CoverCache;
 import zelytra.librarius.domain.repository.CoverCacheRepository;
 
-import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
-import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.Color;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -123,8 +118,17 @@ public class CoverService {
         if (image == null || image.getWidth() < 1 || image.getHeight() < 1) {
             return null;
         }
-        int height = Math.min(HEIGHT, image.getHeight());
+        return fit(image, Integer.MAX_VALUE, HEIGHT, QUALITY);
+    }
+
+    /** {@code image} scaled to fit the box, keeping its ratio and never upscaled, as a JPEG. */
+    static byte[] fit(BufferedImage image, int maxWidth, int maxHeight, float quality) {
+        int height = Math.min(maxHeight, image.getHeight());
         int width = Math.max(1, Math.round((float) image.getWidth() * height / image.getHeight()));
+        if (width > maxWidth) {
+            width = maxWidth;
+            height = Math.max(1, Math.round((float) image.getHeight() * width / image.getWidth()));
+        }
         // JPEG has no alpha channel: draw onto an opaque white RGB canvas.
         BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         var g = out.createGraphics();
@@ -135,20 +139,7 @@ public class CoverService {
         } finally {
             g.dispose();
         }
-        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
-        try {
-            ImageWriteParam param = writer.getDefaultWriteParam();
-            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionQuality(QUALITY);
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            try (MemoryCacheImageOutputStream stream = new MemoryCacheImageOutputStream(bytes)) {
-                writer.setOutput(stream);
-                writer.write(null, new IIOImage(out, null, null), param);
-            }
-            return bytes.toByteArray();
-        } finally {
-            writer.dispose();
-        }
+        return ImageUploads.jpeg(out, quality);
     }
 
     private void store(String key, byte[] content) {

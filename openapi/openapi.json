@@ -1031,6 +1031,55 @@
         } ]
       }
     },
+    "/api/catalog-edits/covers" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "image/jpeg" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "binary"
+              }
+            },
+            "image/png" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "binary"
+              }
+            },
+            "application/octet-stream" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "binary"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadedCoverDto"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Upload Cover",
+        "tags" : [ "Catalog Edit Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
     "/api/catalog-edits/fields" : {
       "get" : {
         "parameters" : [ {
@@ -8513,6 +8562,14 @@
           "country" : {
             "type" : "string",
             "maxLength" : 8
+          }
+        }
+      },
+      "UploadedCoverDto" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
           }
         }
       },

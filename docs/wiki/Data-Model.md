@@ -15,6 +15,7 @@ the same novel point at the same catalog row; each still has their own, private 
 | `genre` | A normalised genre, decoupled from whatever free-text wording a provider used |
 | `edition_sale_link` | Where an edition can be bought (V50, #619): one `url` per `store` (`contribution.SaleStore`, a closed list recognised by host), written only by applying a reviewed `catalog_edit`; cascades away with the edition |
 | `catalog_edit` | A member's proposed change to an edition (with its work) or a series (V50, #618): `changes` is a JSONB diff `{"field": {"before", "after"}}` of canonical strings, so an applied edit can be reverted; `status` `PENDING`/`APPLIED`/`REJECTED`/`REVERTED`, `verification` `NOT_RUN`/`PASSED`/`FAILED` with its detail and the store URL read (#620), the reviewer and their note. `submitter_id` and `reviewer_id` are `ON DELETE SET NULL` — the history of a shared catalog outlives an account. A partial unique index keeps one pending proposal per member per record. `applied_by_trust` (V52, #631) marks one applied on its author's trusted standing |
+| `uploaded_cover` | A cover a member sent (V63, #198): a JPEG of 600 px at most the API wrote itself, never the upload, served at `/api/covers/uploads/{id}`. Who sent it is on the `catalog_edit` that carries the address; refused or reverted, the picture is deleted unless a record still shows it |
 
 An `edition` with no known length carries a `page_count_estimate` (V28) — its series' average,
 else a typical length for its kind — that every figure falls back on, and the publisher's

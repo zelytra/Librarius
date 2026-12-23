@@ -451,8 +451,8 @@ What the chart enforces, and `.github/workflows/chart.yml` checks on the rendere
 
 #### Cover proxy rate limit
 
-`GET /api/covers/bnf/{ark}` is anonymous — an `<img>` sends no token — so no per-user quota
-can guard it. With `ingress.coverRateLimit.enabled=true` the chart routes `/api/covers`
+`GET /api/covers/bnf/{ark}` and `/api/covers/uploads/{id}` are anonymous — an `<img>` sends no
+token — so no per-user quota can guard them. With `ingress.coverRateLimit.enabled=true` the chart routes `/api/covers`
 through an Ingress of its own carrying a Traefik `RateLimit` middleware: 100 requests a
 minute per client address, bursts of 200 (a Collection screen loads dozens of covers at
 once). Past that, Traefik answers 429; the rest of the api is unaffected.
