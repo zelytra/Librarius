@@ -1,0 +1,13 @@
+{
+  "label": "Couverture",
+  "choose": "Choisir une image",
+  "replace": "Changer l’image",
+  "remove": "Retirer l’image",
+  "preview": "Aperçu de la couverture choisie",
+  "errors": {
+    "unreadable": "Cette image ne peut pas être lue. Essaie un fichier JPEG, PNG ou WebP.",
+    "tooBig": "Cette image est trop lourde ou trop grande.",
+    "quota": "Trop d’images envoyées en peu de temps. Réessaie dans une heure.",
+    "failed": "L’image n’a pas pu être envoyée. Réessaie dans un instant."
+  }
+}

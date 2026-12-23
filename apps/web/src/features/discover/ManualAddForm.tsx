@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/primitives';
 import { ErrorState, Loading } from '../../shared/ui/states';
 import { Kind, usePostApiLibrary, usePostApiWishlist, type ManualBookDto } from '../../api/generated/librarius';
+import { CoverPicture } from '../../shared/cover/CoverPicture';
+import { coverErrorKey, uploadCover } from '../../shared/cover/uploadCover';
 import { StatusPicker } from '../../shared/ui/StatusPicker';
 import { addsToWishlistOnly } from '../../shared/statuses';
 import { toast } from '../../shared/ui/toast';
@@ -78,7 +80,11 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
   const [publisher, setPublisher] = useState('');
   const [pageCount, setPageCount] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
-  const [failed, setFailed] = useState(false);
+  // A cover chosen from the reader's pictures (#198), sent with the book.
+  const [picture, setPicture] = useState<Blob | null>(null);
+  const [uploading, setUploading] = useState(false);
+  /** The i18n key of why the title could not be added. */
+  const [failed, setFailed] = useState<string | null>(null);
   // The messages show once a send was tried, then follow what is typed.
   const [tried, setTried] = useState(false);
   const [target, setTarget] = useState<AddTarget>(DEFAULT_ADD_TARGET);
@@ -86,15 +92,28 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
   const navigate = useNavigate();
   const { mutateAsync: addToLibrary, isPending: libraryPending } = usePostApiLibrary();
   const { mutateAsync: addToWishlist, isPending: wishPending } = usePostApiWishlist();
-  const isPending = libraryPending || wishPending;
+  const isPending = uploading || libraryPending || wishPending;
 
-  const errors = validate({ title, volumeNumber, isbn13, pageCount, coverUrl });
+  const errors = validate({ title, volumeNumber, isbn13, pageCount, coverUrl: picture ? '' : coverUrl });
   const shown = (field: keyof Draft) => (tried && errors[field] ? t(errors[field]) : undefined);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setTried(true);
     if (Object.keys(errors).length > 0) return;
+    setFailed(null);
+    let cover = optionalText(coverUrl);
+    if (picture) {
+      setUploading(true);
+      try {
+        cover = await uploadCover(picture);
+      } catch (error) {
+        setFailed(coverErrorKey(error));
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
     const trimmed = title.trim();
     const book: ManualBookDto = {
       kind,
@@ -105,9 +124,8 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
       isbn13: optionalText(isbn13),
       publisher: optionalText(publisher),
       pageCount: optionalNumber(pageCount),
-      coverUrl: optionalText(coverUrl),
+      coverUrl: cover,
     };
-    setFailed(false);
     try {
       // Both status families, as the add sheet offers them (#411).
       if (addsToWishlistOnly(target.status, target.ownership)) {
@@ -124,7 +142,7 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
       }
       onAdded(trimmed);
     } catch {
-      setFailed(true);
+      setFailed('discover.errors.addFailed');
       toast.error(t('toasts.failed'));
     }
   }
@@ -163,13 +181,16 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
           error={shown('pageCount')}
         />
       </FieldGrid>
-      <Field
-        label={t('discover.manual.coverUrl')}
-        value={coverUrl}
-        onChange={setCoverUrl}
-        type="url"
-        error={shown('coverUrl')}
-      />
+      <CoverPicture picture={picture} onChange={setPicture} />
+      {!picture && (
+        <Field
+          label={t('discover.manual.coverUrl')}
+          value={coverUrl}
+          onChange={setCoverUrl}
+          type="url"
+          error={shown('coverUrl')}
+        />
+      )}
 
       <StatusPicker
         adding
@@ -183,7 +204,7 @@ export function ManualAddForm({ onCancel, onAdded, initialQuery = '' }: ManualAd
         disabled={isPending}
       />
 
-      {failed && <ErrorState message={t('discover.errors.addFailed')} />}
+      {failed && <ErrorState message={t(failed)} />}
 
       <div className={styles.actions}>
         <Button type="submit" disabled={isPending}>

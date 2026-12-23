@@ -17,6 +17,8 @@ import statsEn from '../features/stats/stats.en.json';
 import statsFr from '../features/stats/stats.fr.json';
 import catalogEditEn from '../features/catalogEdit/catalogEdit.en.json';
 import catalogEditFr from '../features/catalogEdit/catalogEdit.fr.json';
+import coverEn from '../shared/cover/cover.en.json';
+import coverFr from '../shared/cover/cover.fr.json';
 import scanEn from '../features/scan/scan.en.json';
 import scanFr from '../features/scan/scan.fr.json';
 
@@ -196,6 +198,7 @@ describe('keys the code uses', () => {
     ['stats', statsFr, statsEn],
     ['catalogEdit', catalogEditFr, catalogEditEn],
     ['scan', scanFr, scanEn],
+    ['cover', coverFr, coverEn],
   ])('every %s key written as a literal exists in its namespace, in both languages', (ns, frFile, enFile) => {
     const own = { fr: flatten(frFile as Node), en: flatten(enFile as Node) };
     expect([...own.en.keys()].sort()).toEqual([...own.fr.keys()].sort());
