@@ -12,6 +12,10 @@ describe('search in the URL (#435)', () => {
     expect(searchFromUrl(new URLSearchParams('kind=BOOK'))).toBeNull();
   });
 
+  test('keeps poetry as a medium (#855)', () => {
+    expect(searchFromUrl(new URLSearchParams('q=x&kind=POETRY'))?.kind).toEqual(['POETRY']);
+  });
+
   test('ignores a medium it does not know', () => {
     expect(searchFromUrl(new URLSearchParams('q=x&kind=VINYL'))?.kind).toBeUndefined();
   });
