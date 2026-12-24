@@ -9,7 +9,7 @@ import { Kind } from '../../api/generated/librarius';
  * shared beyond the taxonomy itself. Growing it again only means adding a value here and to
  * `KIND_LABEL_KEY`; nothing else in this feature names a kind.
  */
-export const ALL_KINDS: Kind[] = [Kind.BOOK, Kind.MANGA, Kind.COMIC, Kind.GRAPHIC_NOVEL, Kind.AUDIOBOOK];
+export const ALL_KINDS: Kind[] = [Kind.BOOK, Kind.MANGA, Kind.COMIC, Kind.GRAPHIC_NOVEL, Kind.AUDIOBOOK, Kind.POETRY];
 
 /** i18n key of the label for each kind. */
 export const KIND_LABEL_KEY: Record<Kind, string> = {

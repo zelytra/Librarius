@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from 'react-router';
 import { act } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TestProviders } from '../../test/utils';
+import { http, HttpResponse, server } from '../../test/server';
 import { SERIES_KEY, type Selection } from './useSelection';
 import modalStyles from '../ui/Modal.module.css';
 import selectionCss from './Selection.module.css?raw';
@@ -121,6 +122,25 @@ describe('SelectionBar — bulk edit sheet (#747)', () => {
     const apply = await screen.findByRole('button', { name: 'Appliquer' });
     expect(apply.closest(`.${modalStyles.scroll}`)).toBeNull();
     expect(screen.getByRole('dialog')).toContainElement(apply);
+  });
+
+  test('offers « Poésie » among the kinds and sends it (#855)', async () => {
+    const sent: unknown[] = [];
+    server.use(http.post('*/api/library/bulk', async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json({ updated: 2 });
+    }));
+    render(
+      <TestProviders>
+        <SelectionBar selection={selection(['a', 'b'])} />
+      </TestProviders>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Poésie' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
+
+    await vi.waitFor(() => expect(sent).toEqual([expect.objectContaining({ ids: ['a', 'b'], kind: 'POETRY' })]));
   });
 });
 
