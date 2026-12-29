@@ -171,3 +171,27 @@ input[type='number']::-webkit-outer-spin-button {
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(10px);
 }
+
+/* At the top of the page nothing scrolls under the bar yet, and over a coloured header its tint
+   cut a paler rectangle out of the colour (#864): it comes in with the first pixels scrolled. */
+@keyframes sticky-back-tint {
+  from {
+    background: transparent;
+    backdrop-filter: blur(0);
+  }
+
+  to {
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(10px);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .sticky-back {
+    background: transparent;
+    backdrop-filter: none;
+    animation: sticky-back-tint var(--motion-ease-standard) both;
+    animation-timeline: scroll();
+    animation-range: 0 40px;
+  }
+}
