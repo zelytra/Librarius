@@ -39,6 +39,17 @@ async function pickCategory(name: string, trigger: 'Rang' | 'Catégories' = 'Ran
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 }
 
+/** Sort and layout sit behind one button since #862: opens the sheet and returns its queries. */
+async function openDisplay() {
+  await userEvent.click(await screen.findByRole('button', { name: /^Affichage/ }));
+  return within(screen.getByRole('dialog', { name: 'Affichage' }));
+}
+
+/** Closes the sheet, back to the shelf. */
+async function closeDisplay() {
+  await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+}
+
 describe('CollectionPage', () => {
   beforeEach(resetAuth);
 
@@ -197,13 +208,31 @@ describe('CollectionPage', () => {
     expect(await screen.findByText('Pas encore ouvert')).toBeInTheDocument();
   });
 
-  /** #806: with nothing on the pile either, the shelf still invites the reader to add a book. */
-  test('invites the reader to add a book when the library is truly empty', async () => {
+  /**
+   * #806, #863: with nothing on the pile either, the library offers its two ways in — the import
+   * first — and none of the controls that would only push them under the navigation.
+   */
+  test('offers the import and the search, and no control, when the library is truly empty', async () => {
     libraryReturns([]);
     renderWithProviders(<CollectionPage />);
 
-    expect(await screen.findByText('Aucun titre ici.')).toBeInTheDocument();
+    expect(await screen.findByText('Ta bibliothèque est vide.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Importer ma bibliothèque' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ajouter un livre' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Voir ma pile à lire' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Rechercher/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mangas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Affichage/ })).not.toBeInTheDocument();
+  });
+
+  /** #863: an empty shelf in a library that is not keeps its controls — they are the way out. */
+  test('keeps the controls over a shelf that is only empty for this kind', async () => {
+    libraryReturns([ROMAN]);
+    renderWithProviders(<CollectionPage />, { route: '/collection?kind=MANGA' });
+
+    expect(await screen.findByText('Aucun titre ici.')).toBeInTheDocument();
+    expect(screen.queryByText('Ta bibliothèque est vide.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Livres' })).toBeInTheDocument();
   });
 
   /** #552: a run nothing of which has been read stays on the pile; one started shows whole. */
@@ -324,7 +353,7 @@ describe('CollectionPage', () => {
     // By series by default, but with no run there is nothing to group: the count is the
     // same in both views.
     expect(await screen.findByText('2 titres')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Tous les titres'));
+    await userEvent.click((await openDisplay()).getByText('Tous les titres'));
     expect(await screen.findByText('2 titres')).toBeInTheDocument();
   });
 
@@ -398,7 +427,7 @@ describe('CollectionPage', () => {
         HttpResponse.json([...BUILTIN_CATEGORIES, customCategory()])),
       http.get('*/api/library', ({ request }) => {
         ranks.push(new URL(request.url).searchParams.get('rank'));
-        return HttpResponse.json({ items: [], page: 0, size: 24, total: 0 });
+        return HttpResponse.json({ items: [ROMAN], page: 0, size: 24, total: 1 });
       }),
     );
     renderWithProviders(<CollectionPage />);
@@ -440,24 +469,23 @@ describe('CollectionPage', () => {
     await waitFor(() => expect(screen.queryByText('Titre ordinaire')).not.toBeInTheDocument());
   });
 
-  test('removing a title drops it from the list', async () => {
-    // The list is re-read from the server after the mutation, so the handler has to
-    // actually apply the deletion — the screen no longer patches its own state.
-    let items = [ROMAN];
-    server.use(
-      http.get('*/api/library', () =>
-        HttpResponse.json({ items, page: 0, size: 24, total: items.length })),
-      http.delete('*/api/library/:id', ({ params }) => {
-        items = items.filter((it) => it.id !== params.id);
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
+  /**
+   * #859: a bin on every cover, a finger away from the tap that opens the book, deleted the title
+   * — rating, review and dates with it — without a word. One title is removed from its own page,
+   * several through the selection, and both ask first.
+   */
+  test('offers no way of deleting a title from its cover', async () => {
+    libraryReturns([ROMAN]);
+    let deletions = 0;
+    server.use(http.delete('*/api/library/:id', () => {
+      deletions += 1;
+      return new HttpResponse(null, { status: 204 });
+    }));
     renderWithProviders(<CollectionPage />);
 
     await screen.findByText('Le Nom du vent');
-    await userEvent.click(screen.getByLabelText('Retirer'));
-
-    await waitFor(() => expect(screen.queryByText('Le Nom du vent')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /Retirer|Supprimer/ })).not.toBeInTheDocument();
+    expect(deletions).toBe(0);
   });
 
   test('prompts for sign-in when there is no session', async () => {
@@ -523,7 +551,7 @@ describe('CollectionPage', () => {
 
     renderWithProviders(<CollectionPage />);
     await screen.findByText('Le Nom du vent');
-    await userEvent.click(screen.getByText('Titre'));
+    await userEvent.click((await openDisplay()).getByText('Titre'));
 
     await waitFor(() => expect(sorts).toContain('title'));
   });
@@ -539,6 +567,15 @@ describe('CollectionPage', () => {
     await waitFor(() => expect(screen.queryByText('Le Nom du vent')).not.toBeInTheDocument());
   });
 
+  /** Beside the display button, « Rechercher dans ma bibliothèque… » was cut at 390 px (#862). */
+  test('says in the field what the search looks through', async () => {
+    libraryReturns([ROMAN]);
+    renderWithProviders(<CollectionPage />);
+
+    expect(await screen.findByLabelText('Rechercher dans ma bibliothèque…'))
+      .toHaveAttribute('placeholder', 'Titre, auteur, série…');
+  });
+
   // ── Grouped by series (the default view) ──────────────────────────────────────
 
   /**
@@ -546,7 +583,7 @@ describe('CollectionPage', () => {
    * manga alone in the library it is the shelf that opens, and there is no switch to press.
    */
   async function openMangaShelf() {
-    await screen.findByText('Par série');
+    await screen.findByRole('button', { name: /^Affichage/ });
     const tab = screen.queryByText('Mangas');
     if (tab) await userEvent.click(tab);
   }
@@ -579,7 +616,7 @@ describe('CollectionPage', () => {
     renderWithProviders(<CollectionPage />);
     await openMangaShelf();
 
-    await userEvent.click(await screen.findByText('Tous les titres'));
+    await userEvent.click((await openDisplay()).getByText('Tous les titres'));
 
     expect(await screen.findByText('Vinland Saga T3')).toBeInTheDocument();
     expect(screen.getByText('Goodnight Punpun Omnibus')).toBeInTheDocument();
@@ -660,22 +697,19 @@ describe('CollectionPage', () => {
 
   // ── Desktop layout (#173) ────────────────────────────────────────────────────
 
-  describe('the chip and sort rows', () => {
+  describe('the shelf chips', () => {
     afterEach(() => {
       Reflect.deleteProperty(window, 'matchMedia');
     });
 
-    test('below the tablet breakpoint they stay the horizontal scrollers they ship today', async () => {
+    test('below the tablet breakpoint they stay the horizontal scroller they ship today', async () => {
       mockViewportWidth(390);
       libraryReturns([ROMAN]);
       renderWithProviders(<CollectionPage />);
 
       const chipRow = (await screen.findByText('Pile à lire')).closest('[class*="chipRow"]');
-      const sortRow = screen.getByText('Trier').closest('[class*="sortRow"]');
       expect(chipRow?.className).toMatch(/\bscroll-x\b/);
       expect(chipRow?.className).not.toMatch(/rowWide/);
-      expect(sortRow?.className).toMatch(/\bscroll-x\b/);
-      expect(sortRow?.className).not.toMatch(/rowWide/);
     });
 
     test('at the tablet breakpoint they wrap instead of scrolling', async () => {
@@ -684,11 +718,57 @@ describe('CollectionPage', () => {
       renderWithProviders(<CollectionPage />);
 
       const chipRow = (await screen.findByText('Pile à lire')).closest('[class*="chipRow"]');
-      const sortRow = screen.getByText('Trier').closest('[class*="sortRow"]');
       expect(chipRow?.className).toMatch(/rowWide/);
       expect(chipRow?.className).not.toMatch(/\bscroll-x\b/);
-      expect(sortRow?.className).toMatch(/rowWide/);
-      expect(sortRow?.className).not.toMatch(/\bscroll-x\b/);
+    });
+  });
+
+  // ── Sort and layout, behind one button (#862) ────────────────────────────────
+
+  describe('the display sheet', () => {
+    test('keeps sort and layout off the shelf, and says which sort is in force', async () => {
+      libraryReturns([ROMAN]);
+      renderWithProviders(<CollectionPage />, { route: '/collection?sort=author' });
+
+      await screen.findByText('Le Nom du vent');
+      expect(screen.queryByText('Tous les titres')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Genre' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Affichage : Auteur' })).toBeInTheDocument();
+      expect(screen.getByText('· Auteur')).toBeInTheDocument();
+    });
+
+    test('names the sort and the layout in force', async () => {
+      libraryReturns([ROMAN]);
+      renderWithProviders(<CollectionPage />, { route: '/collection?sort=author&view=flat' });
+
+      const sheet = await openDisplay();
+      expect(sheet.getByRole('button', { name: 'Auteur' })).toHaveAttribute('aria-pressed', 'true');
+      expect(sheet.getByRole('button', { name: 'Récents' })).toHaveAttribute('aria-pressed', 'false');
+      expect(sheet.getByRole('button', { name: 'Tous les titres' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    /** Both are usually changed together: a choice applies at once and leaves the sheet open. */
+    test('stays open after a choice, until it is closed', async () => {
+      libraryReturns([ROMAN]);
+      renderWithProviders(<CollectionPage />);
+
+      const sheet = await openDisplay();
+      await userEvent.click(sheet.getByText('Titre'));
+      await userEvent.click(sheet.getByText('Tous les titres'));
+      expect(sheet.getByRole('button', { name: 'Titre' })).toHaveAttribute('aria-pressed', 'true');
+
+      await closeDisplay();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Affichage : Titre' })).toBeInTheDocument();
+    });
+
+    /** A row of its own for « Toute la bibliothèque » alone said nothing: it needs a view. */
+    test('shows the views row only once there is a view', async () => {
+      libraryReturns([ROMAN]);
+      renderWithProviders(<CollectionPage />);
+
+      await screen.findByText('Le Nom du vent');
+      expect(screen.queryByText('Toute la bibliothèque')).not.toBeInTheDocument();
     });
   });
 
@@ -754,8 +834,9 @@ describe('CollectionPage', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'Mon ordre' }));
 
-      expect(await screen.findByRole('button', { name: 'Manuel' })).toHaveAttribute('aria-pressed', 'true');
+      expect(await screen.findByRole('button', { name: 'Affichage : Manuel' })).toBeInTheDocument();
       await waitFor(() => expect(titlesInOrder()).toEqual(['Charlie', 'Alpha', 'Bravo']));
+      expect((await openDisplay()).getByRole('button', { name: 'Manuel' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     /** #482: in a view, titles are moved straight on the shelf — no mode to enter first. */
@@ -780,7 +861,7 @@ describe('CollectionPage', () => {
       await waitFor(() => expect(saved).toHaveLength(1));
       expect((saved[0] as { keys: string[] }).keys[0]).toBe('item:b');
       // The view now shows its manual order.
-      expect(await screen.findByRole('button', { name: 'Manuel' })).toHaveAttribute('aria-pressed', 'true');
+      expect(await screen.findByRole('button', { name: 'Affichage : Manuel' })).toBeInTheDocument();
     });
 
     /** #486: the move shows the moment it is made, not once the server has answered. */
@@ -833,11 +914,12 @@ describe('CollectionPage', () => {
       renderWithProviders(<CollectionPage />);
 
       await screen.findByText('Bravo');
-      await userEvent.click(screen.getByRole('button', { name: 'Par catégorie' }));
+      const sheet = await openDisplay();
+      await userEvent.click(sheet.getByRole('button', { name: 'Par catégorie' }));
 
       expect(await screen.findByRole('heading', { name: /Sans catégorie/ })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Par catégorie' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Par série' })).toHaveAttribute('aria-pressed', 'false');
+      expect(sheet.getByRole('button', { name: 'Par catégorie' })).toHaveAttribute('aria-pressed', 'true');
+      expect(sheet.getByRole('button', { name: 'Par série' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('split by category, each category is a section of its own', async () => {
@@ -879,7 +961,7 @@ describe('CollectionPage', () => {
       }));
       renderWithProviders(<CollectionPage />, { route: '/collection?sort=title' });
 
-      await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle vue' }));
+      await userEvent.click((await openDisplay()).getByRole('button', { name: 'Nouvelle vue' }));
       await userEvent.type(screen.getByLabelText('Nom de la vue'), 'Par titre');
       await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 

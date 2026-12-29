@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Pagivore",
-    "tagline": "Votre bibliothèque personnelle de livres et mangas."
+    "tagline": "Ta bibliothèque personnelle de livres et de mangas."
   },
   "nav": {
     "label": "Navigation principale",
@@ -72,7 +72,10 @@
     }
   },
   "home": {
-    "greeting": "Bonsoir",
+    "greeting": {
+      "day": "Bonjour",
+      "evening": "Bonsoir"
+    },
     "resumeReading": "Reprendre la lecture",
     "resumeCount": "{{reading}} en cours",
     "progressBadge": "{{percent}} %",
@@ -123,7 +126,7 @@
     },
     "empty": {
       "title": "Ta bibliothèque est vide.",
-      "description": "Ajoute tes premiers titres depuis l'onglet Ajouter un livre.",
+      "description": "Fais-la venir de Booknode, Babelio, Mangacollec ou d'un fichier CSV, ou commence par un premier titre.",
       "action": "Ajouter un livre"
     },
     "error": "Impossible de charger ton tableau de bord.",
@@ -276,6 +279,7 @@
     "list": "Liste",
     "series": "Séries",
     "searchPlaceholder": "Rechercher dans ma bibliothèque…",
+    "searchHint": "Titre, auteur, série…",
     "loadMore": "Voir plus ({{loaded}} / {{total}})",
     "total_one": "{{count}} titre",
     "total_other": "{{count}} titres",
@@ -321,7 +325,7 @@
     },
     "empty": {
       "title": "Aucun titre ici.",
-      "description": "Ajoute des livres depuis l'onglet Ajouter un livre.",
+      "description": "Change d'étagère ou de type, ou ajoute un livre.",
       "action": "Ajouter un livre"
     },
     "onPile": {
@@ -333,7 +337,13 @@
     "grouped": "Par série",
     "flat": "Tous les titres",
     "groupedTotal_one": "{{count}} série · {{oneShots}} titres seuls",
-    "groupedTotal_other": "{{count}} séries · {{oneShots}} titres seuls"
+    "groupedTotal_other": "{{count}} séries · {{oneShots}} titres seuls",
+    "display": {
+      "title": "Affichage",
+      "open": "Affichage : {{sort}}",
+      "sortedBy": "· {{sort}}",
+      "layout": "Présentation"
+    }
   },
   "categories": {
     "title": "Mes catégories",
@@ -499,8 +509,8 @@
     "searchPlaceholder": "Titre, auteur ou ISBN…",
     "clearSearch": "Effacer la recherche",
     "popularGenres": "Genres populaires",
-    "recommended": "Recommandé pour vous",
-    "start": "Lancez une recherche pour trouver des titres à ajouter.",
+    "recommended": "Recommandé pour toi",
+    "start": "Lance une recherche pour trouver des titres à ajouter.",
     "noResults": "Aucun titre ne correspond à cette recherche.",
     "isbnDetected": "ISBN reconnu : recherche sur l’ISBN {{isbn}}.",
     "addToLibrary": "Bibliothèque",

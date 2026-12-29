@@ -72,7 +72,10 @@
     }
   },
   "home": {
-    "greeting": "Good evening",
+    "greeting": {
+      "day": "Hello",
+      "evening": "Good evening"
+    },
     "resumeReading": "Resume reading",
     "resumeCount": "{{reading}} in progress",
     "progressBadge": "{{percent}}%",
@@ -123,7 +126,7 @@
     },
     "empty": {
       "title": "Your library is empty.",
-      "description": "Add your first titles from the Add a book tab.",
+      "description": "Bring it over from Booknode, Babelio, Mangacollec or a CSV file, or start with a first title.",
       "action": "Add a book"
     },
     "error": "Your dashboard could not be loaded.",
@@ -276,6 +279,7 @@
     "list": "List",
     "series": "Series",
     "searchPlaceholder": "Search my library…",
+    "searchHint": "Title, author, series…",
     "loadMore": "Show more ({{loaded}} / {{total}})",
     "total_one": "{{count}} title",
     "total_other": "{{count}} titles",
@@ -321,7 +325,7 @@
     },
     "empty": {
       "title": "Nothing here.",
-      "description": "Add books from the Add a book tab.",
+      "description": "Try another shelf or type, or add a book.",
       "action": "Add a book"
     },
     "onPile": {
@@ -333,7 +337,13 @@
     "grouped": "By series",
     "flat": "All titles",
     "groupedTotal_one": "{{count}} series · {{oneShots}} standalone titles",
-    "groupedTotal_other": "{{count}} series · {{oneShots}} standalone titles"
+    "groupedTotal_other": "{{count}} series · {{oneShots}} standalone titles",
+    "display": {
+      "title": "Display",
+      "open": "Display: {{sort}}",
+      "sortedBy": "· {{sort}}",
+      "layout": "Layout"
+    }
   },
   "categories": {
     "title": "My categories",

@@ -1,0 +1,14 @@
+.title {
+  margin: 0 0 10px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 9 px between two rows: each chip keeps its 44 px hit area (#813). */
+.sorts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 8px;
+  margin-bottom: 8px;
+}

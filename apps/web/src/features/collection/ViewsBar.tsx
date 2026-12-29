@@ -22,6 +22,8 @@ export type ViewSettings = Omit<LibraryViewInput, 'name'>;
  * The reader's saved views (#451) as one row of chips over the library: "Toute la
  * bibliothèque", then each view, then a button that saves what the screen shows as a new one.
  * The view in force can be renamed, overwritten with the screen's settings, or deleted.
+ *
+ * Without a view there is no row (#862): the first one is saved from the display sheet.
  */
 export function ViewsBar({
   views,
@@ -37,6 +39,7 @@ export function ViewsBar({
   const { t } = useTranslation();
   const [editing, setEditing] = useState<LibraryViewDto | 'new' | null>(null);
   const active = views.find((v) => v.id === activeId) ?? null;
+  if (views.length === 0) return null;
 
   return (
     <div className={styles.bar}>
@@ -76,7 +79,8 @@ export function ViewsBar({
   );
 }
 
-function ViewEditor({
+/** The form of a view: a new one (`view` null), or an existing one to edit or delete. */
+export function ViewEditor({
   view,
   current,
   onClose,

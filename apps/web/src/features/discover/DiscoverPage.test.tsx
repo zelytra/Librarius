@@ -88,7 +88,7 @@ describe('DiscoverPage', () => {
   test('invites the user to start a search on first render', async () => {
     renderWithProviders(<DiscoverPage />);
 
-    expect(await screen.findByText(/Lancez une recherche/)).toBeInTheDocument();
+    expect(await screen.findByText(/Lance une recherche/)).toBeInTheDocument();
   });
 
   /** #730: one tap empties the field, and the screen goes back to its starting state. */
@@ -111,7 +111,7 @@ describe('DiscoverPage', () => {
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Effacer la recherche' })).not.toBeInTheDocument();
-    expect(await screen.findByText(/Lancez une recherche/)).toBeInTheDocument();
+    expect(await screen.findByText(/Lance une recherche/)).toBeInTheDocument();
     expect(screen.queryByText('Fourth Wing')).not.toBeInTheDocument();
     await waitFor(() => expect(location).toBe(''));
   });
