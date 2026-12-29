@@ -123,7 +123,8 @@ class CoverProxyTest {
     void aMalformedArkIsRefusedWithoutCallingUpstream() {
         given().when().get("/api/covers/bnf/cbXYZ").then().statusCode(404);
         given().when().get("/api/covers/bnf/cb458523524/../../etc").then().statusCode(404);
-        given().when().get("/api/covers/bnf/..%2F..%2Fetc").then().statusCode(404);
+        // An encoded `../` is refused by Quarkus itself, before any route (#895).
+        given().when().get("/api/covers/bnf/..%2F..%2Fetc").then().statusCode(400);
         Mockito.verifyNoInteractions(upstream);
     }
 
