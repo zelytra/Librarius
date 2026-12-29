@@ -67,13 +67,18 @@ trap cleanup EXIT
 echo "Rendering the chart with both providers and the mail relay on"
 helm template librarius "$REPO/infra/helm/librarius" \
   --set postgres.existingSecret=check --set keycloak.existingSecret=check >"$WORK/default.yaml"
+# The setting, as the Job (`verifyEmail=`) or the realm file (`"verifyEmail"`) writes it: the
+# login theme's messages, in the same rendered chart, hold a `verifyEmailMessage` of their own.
+mail_settings=(-e 'verifyEmail[="]' -e smtpServer)
 check "without a relay, the realm's mail settings are left alone" \
-  "$(grep -c -e verifyEmail -e smtpServer "$WORK/default.yaml" || true)" "0"
+  "$(grep -c "${mail_settings[@]}" "$WORK/default.yaml" || true)" "0"
 helm template librarius "$REPO/infra/helm/librarius" \
   --set postgres.existingSecret=check --set keycloak.existingSecret=check \
   --set keycloak.smtp.enabled=true \
   --set keycloak.identityProviders.google.enabled=true \
   --set keycloak.identityProviders.apple.enabled=true >"$WORK/rendered.yaml"
+check "with one, they are written" \
+  "$(grep -q "${mail_settings[@]}" "$WORK/rendered.yaml" && echo written)" "written"
 
 yq -r 'select(.kind == "Job") | .spec.template.spec.containers[0].args[0]' \
   "$WORK/rendered.yaml" >"$WORK/setup.sh"
@@ -209,6 +214,9 @@ login="$(curl -sS "$base/realms/librarius/protocol/openid-connect/auth?$query")"
 echo "Reading the sign-in page"
 check "it offers Google" "$login" 'id="social-google"'
 check "it offers Apple"  "$login" 'id="social-apple"'
+# The markup the theme dresses: Keycloak 26 changed it once, and both buttons silently went back
+# to PatternFly's own square outline (#861).
+check "their buttons are the ones the theme dresses" "$login" 'pf-v5-c-button pf-m-tertiary'
 check "it offers to reset the password" "$login" "login-actions/reset-credentials"
 
 # A member registers: the verification mail has to reach the relay, or nobody can sign up.

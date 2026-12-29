@@ -68,11 +68,23 @@ describe('HomePage', () => {
   });
 
   test('offers to resume the books being read', async () => {
-    libraryReturns([libraryItem({ id: 'en-cours', status: 'READING' })]);
+    libraryReturns([
+      libraryItem({ id: 'en-cours', status: 'READING' }),
+      libraryItem({ id: 'en-cours-2', status: 'READING', book: { title: 'Un autre livre' } }),
+    ]);
     renderWithProviders(<HomePage />);
 
     expect(await screen.findByText('Reprendre la lecture')).toBeInTheDocument();
-    expect(screen.getByText('1 en cours')).toBeInTheDocument();
+    expect(screen.getByText('2 en cours')).toBeInTheDocument();
+  });
+
+  /** #864: one book in progress is already the « En ce moment » card, right above this shelf. */
+  test('does not draw a single book in progress twice', async () => {
+    libraryReturns([libraryItem({ id: 'en-cours', status: 'READING' })]);
+    renderWithProviders(<HomePage />);
+
+    expect(await screen.findByText('Continuer ma lecture')).toBeInTheDocument();
+    expect(screen.queryByText('Reprendre la lecture')).not.toBeInTheDocument();
   });
 
   /**
@@ -82,6 +94,7 @@ describe('HomePage', () => {
   test('shows how far into each book being read the user is', async () => {
     libraryReturns([
       libraryItem({ id: 'en-cours', status: 'READING', progress: { currentPage: 120, percent: 40 } }),
+      libraryItem({ id: 'en-cours-2', status: 'READING', book: { title: 'Un autre livre' } }),
     ]);
     renderWithProviders(<HomePage />);
 
@@ -112,7 +125,10 @@ describe('HomePage', () => {
 
     test('below the tablet breakpoint the shelf stays the horizontal scroller it ships today', async () => {
       mockViewportWidth(390);
-      libraryReturns([libraryItem({ id: 'en-cours', status: 'READING' })]);
+      libraryReturns([
+        libraryItem({ id: 'en-cours', status: 'READING' }),
+        libraryItem({ id: 'en-cours-2', status: 'READING', book: { title: 'Un autre livre' } }),
+      ]);
       renderWithProviders(<HomePage />);
 
       const row = await shelfRow('Reprendre la lecture');
@@ -122,7 +138,10 @@ describe('HomePage', () => {
 
     test('at the tablet breakpoint the shelf wraps instead of scrolling', async () => {
       mockViewportWidth(600);
-      libraryReturns([libraryItem({ id: 'en-cours', status: 'READING' })]);
+      libraryReturns([
+        libraryItem({ id: 'en-cours', status: 'READING' }),
+        libraryItem({ id: 'en-cours-2', status: 'READING', book: { title: 'Un autre livre' } }),
+      ]);
       renderWithProviders(<HomePage />);
 
       const row = await shelfRow('Reprendre la lecture');
@@ -268,6 +287,50 @@ describe('HomePage', () => {
     expect(await screen.findByText(/Ta bibliothèque est vide/)).toBeInTheDocument();
   });
 
+  /**
+   * #863: closing the tour used to be the last time the import was mentioned. The empty Home
+   * offers both ways in, the import first, and no counters at zero above them.
+   */
+  test('offers the import, then the search, on an empty library, and no counter at zero', async () => {
+    markOnboardingSeen();
+    libraryReturns([]);
+    server.use(http.get('*/api/stats', () =>
+      HttpResponse.json(stats({ read: 0, reading: 0, toRead: 0 }))));
+    render(
+      <TestProviders route="/">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/settings/:category" element={<p>écran des données</p>} />
+        </Routes>
+      </TestProviders>,
+    );
+
+    const importing = await screen.findByRole('button', { name: 'Importer ma bibliothèque' });
+    const adding = screen.getByRole('button', { name: 'Ajouter un livre' });
+    expect(importing.compareDocumentPosition(adding)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByText('lus')).not.toBeInTheDocument();
+
+    await userEvent.click(importing);
+    expect(await screen.findByText('écran des données')).toBeInTheDocument();
+  });
+
+  /** #863: « Bonsoir » was a constant, at seven in the morning too. */
+  test.each([
+    ['2026-12-29T07:00:00', 'Bonjour'],
+    ['2026-12-29T17:59:00', 'Bonjour'],
+    ['2026-12-29T18:00:00', 'Bonsoir'],
+    ['2026-12-29T04:59:00', 'Bonsoir'],
+    ['2026-12-29T05:00:00', 'Bonjour'],
+  ])('greets by the time of day: %s', (at, greeting) => {
+    vi.useFakeTimers({ now: new Date(at), toFake: ['Date'] });
+    try {
+      renderWithProviders(<HomePage />);
+      expect(screen.getByText(greeting)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('does not offer to add titles to a library made only of unread ones', async () => {
     libraryReturns([]);
     server.use(http.get('*/api/stats', () =>
@@ -342,7 +405,7 @@ describe('HomePage', () => {
     libraryReturns([]);
     renderWithProviders(<HomePage />);
 
-    await screen.findByText('lus');
+    await screen.findByText('Ta bibliothèque est vide.');
     expect(screen.queryByText('Ta bibliothèque')).not.toBeInTheDocument();
   });
 
@@ -628,6 +691,7 @@ describe('HomePage', () => {
     }))));
     libraryReturns([
       libraryItem({ id: 'en-cours', status: 'READING' }),
+      libraryItem({ id: 'en-cours-2', status: 'READING', book: { title: 'Un autre livre' } }),
       libraryItem({ id: 'lu', status: 'READ' }),
     ]);
     const { container } = renderWithProviders(<HomePage />);

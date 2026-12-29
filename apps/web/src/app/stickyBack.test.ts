@@ -27,6 +27,20 @@ describe('the back button', () => {
     expect(rule).not.toMatch(/pointer-events:\s*none/);
   });
 
+  /**
+   * #864: over a coloured header, at the top of the page, the bar cut a paler rectangle out of
+   * the colour. Its tint now comes in with the first pixels scrolled; a browser without
+   * scroll-driven animations keeps the plain bar of the rule above.
+   */
+  test('takes its tint from the scroll, so it is invisible at the top of a coloured header', () => {
+    const block = /@supports \(animation-timeline: scroll\(\)\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(block).toMatch(/\.sticky-back\s*\{[^}]*background:\s*transparent/);
+    expect(block).toMatch(/animation:\s*sticky-back-tint var\(--motion-ease-standard\) both/);
+    // After the shorthand, which would reset it.
+    expect(block).toMatch(/animation:[^}]*animation-timeline:\s*scroll\(\)/);
+    expect(css).toMatch(/@keyframes sticky-back-tint/);
+  });
+
   // The icon button in a screen's header, not the « Retour » of an error state.
   const BACK = "aria-label={t('common.back')}";
   const withBack = Object.entries(screens).filter(([, source]) => source.includes(BACK));

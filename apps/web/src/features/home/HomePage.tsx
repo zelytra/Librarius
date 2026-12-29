@@ -94,14 +94,17 @@ function Dashboard() {
 export function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const today = new Intl.DateTimeFormat(activeLanguage(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const now = new Date();
+  const today = new Intl.DateTimeFormat(activeLanguage(), { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  // On the device's own clock, like the date above it (#863).
+  const daytime = now.getHours() >= 5 && now.getHours() < 18;
 
   return (
     <Screen>
       <div className={styles.header}>
         <div className={styles.heading}>
           <div className={styles.date}>{today}</div>
-          <div className={styles.greeting}>{t('home.greeting')}</div>
+          <div className={styles.greeting}>{t(daytime ? 'home.greeting.day' : 'home.greeting.evening')}</div>
         </div>
         <div className={styles.headerActions}>
           {/* The reader's level, the way into the achievements (#287). */}

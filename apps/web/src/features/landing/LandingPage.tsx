@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useApiAuth, useSignIn } from '../../shared/api';
 import { Button } from '../../shared/ui/primitives';
 import { Icon } from '../../shared/ui/Icon';
-import { Cover } from '../../shared/ui/Cover';
 import { LegalLinks } from '../legal/LegalLinks';
 import { currentOrigin, isProductionOrigin } from '../../shared/site/site';
 import { usePageMeta } from '../../shared/site/pageMeta';
+import { DrawnCover } from './DrawnCover';
 import { landingStructuredData } from './structuredData';
 import styles from './LandingPage.module.css';
 import i18n from 'i18next';
@@ -23,9 +23,9 @@ i18n.addResourceBundle('en', 'landing', en, true, true);
  * The public page a stranger meets, at `/welcome` — the shop window of the application.
  *
  * It states the argument before asking for anything, and shows the product rather than
- * describing it: the hero holds a window drawn from the very components the application
- * renders (cover tiles, a series block, the reading card), and each feature row carries the
- * picture of the screen it talks about. Every claim is a shipped feature; nothing here shows
+ * describing it: the hero holds the library and the book being read, laid out as the
+ * application lays them out, and each feature row carries the picture of the screen it talks
+ * about. Every claim is a shipped feature; nothing here shows
  * a screen that does not exist.
  *
  * The titles in the pictures are invented on purpose: naming a publisher's run on a public
@@ -40,11 +40,12 @@ i18n.addResourceBundle('en', 'landing', en, true, true);
 type VolumeState = 'read' | 'owned' | 'missing';
 
 /** The illustrated run: twelve volumes, in the three states the Series screen draws. */
-const RUN = { owned: 12, total: 105 };
 const VOLUMES: VolumeState[] = [
   'read', 'read', 'read', 'read', 'read', 'owned',
   'owned', 'missing', 'owned', 'owned', 'missing', 'owned',
 ];
+// Counted from the picture: a reader who compares the two must not find them at odds (#860).
+const RUN = { owned: VOLUMES.filter((state) => state !== 'missing').length, total: 105 };
 
 const VOLUME_ICONS: Record<VolumeState, string> = {
   read: 'check_circle',
@@ -65,13 +66,6 @@ const NEEDS = [
   { key: 'next', icon: 'calendar_month' },
 ] as const;
 
-/** The three readers of PRODUCT § 2, described by what they do rather than by name. */
-const AUDIENCE = [
-  { key: 'manga', icon: 'collections_bookmark' },
-  { key: 'novels', icon: 'auto_stories' },
-  { key: 'import', icon: 'upload_file' },
-] as const;
-
 /** What is online today. Every line is a ✅ in PRODUCT — see the list there before adding. */
 const FEATURES = [
   { key: 'collection', icon: 'collections_bookmark' },
@@ -84,7 +78,7 @@ const FEATURES = [
 ] as const;
 
 /** Where a library can come from, as the Settings import offers it. */
-const SOURCES = ['booknode', 'babelio', 'csv'] as const;
+const SOURCES = ['booknode', 'mangacollec', 'babelio', 'csv'] as const;
 
 const noSubscription = () => () => {};
 
@@ -102,12 +96,8 @@ function useTestInstance(): boolean {
 }
 
 /**
- * Sign in / create an account.
- *
- * One button rather than two, and its label names both halves, because that is what the
- * destination offers: sign-up is open on the realm, and Keycloak's own page carries the
- * registration link under the form. `prompt=create` is not honoured by the Keycloak this
- * project runs, so a second button would point at the same screen.
+ * Creates an account. Whoever reads this page has none yet (#860): signing in stays in the top
+ * bar, where a returning reader looks for it.
  */
 function CallToAction({ onClick, disabled, size = 'lg' }: {
   onClick: () => void;
@@ -117,44 +107,37 @@ function CallToAction({ onClick, disabled, size = 'lg' }: {
   const { t } = useTranslation();
   return (
     <Button variant="primary" size={size} onClick={onClick} disabled={disabled} aria-busy={disabled} className={styles.cta}>
-      <Icon name="login" size={20} fill color="var(--on-accent-fill)" />
       {t('landing:cta.label')}
     </Button>
   );
 }
 
-/**
- * The application, as a window: the collection grouped by series and the book being read.
- * Drawn from the components the screens use, so it cannot drift from what a reader gets.
- */
+/** The application, as a window: the collection grouped by series and the book being read. */
 function ProductWindow() {
   const { t } = useTranslation();
   return (
     <div className={styles.window} role="img" aria-label={t('landing:mock.alt')}>
       <div className={styles.windowBar} aria-hidden="true">
-        <span className={styles.dot} />
-        <span className={styles.dot} />
-        <span className={styles.dot} />
-        <span className={styles.windowTitle}>{t('landing:mock.collection')}</span>
+        {t('landing:mock.collection')}
       </div>
       <div className={styles.windowBody} aria-hidden="true">
         <div className={styles.shelf}>
           <div className={styles.seriesTile}>
             <div className={styles.seriesSheets} />
-            <Cover variant="tile" title={t('landing:mock.series')} tag={t('series.block.tag')} caption={null}>
+            <DrawnCover book="series" title={t('landing:mock.series')}>
               <span className={styles.seriesBadge}>{t('landing:mock.seriesBadge')}</span>
               <span className={styles.seriesTrack}>
                 <span className={styles.seriesFill} />
               </span>
-            </Cover>
+            </DrawnCover>
           </div>
           {SHELF.map((key) => (
-            <Cover key={key} variant="tile" title={t(`landing:mock.${key}`)} tag={t('collection.tag.book')} caption={null} />
+            <DrawnCover key={key} book={key} title={t(`landing:mock.${key}`)} />
           ))}
         </div>
         <div className={styles.nowCard}>
           <div className={styles.nowCover}>
-            <Cover variant="tile" title={t('landing:mock.now')} caption={null} />
+            <DrawnCover book="now" title={t('landing:mock.now')} />
           </div>
           <div className={styles.nowBody}>
             <span className={styles.nowLabel}>{t('home.showcase.now')}</span>
@@ -173,7 +156,7 @@ function ProductWindow() {
 export function LandingPage() {
   const { t } = useTranslation();
   const { authed } = useApiAuth();
-  const { signIn, pending, failed } = useSignIn();
+  const { signIn, signUp, pending, failed } = useSignIn();
   const testInstance = useTestInstance();
   usePageMeta({
     title: t('landing:meta.title'),
@@ -215,7 +198,7 @@ export function LandingPage() {
           <h1 className={styles.title}>{t('landing:hero.title')}</h1>
           <p className={styles.lead}>{t('landing:hero.lead')}</p>
           <div className={styles.heroActions}>
-            <CallToAction onClick={signIn} disabled={pending} />
+            <CallToAction onClick={signUp} disabled={pending} />
             <a href="#how" className={styles.secondary}>
               {t('landing:hero.how')}
               <Icon name="arrow_forward" size={18} color="var(--accent-deep)" />
@@ -268,7 +251,7 @@ export function LandingPage() {
                 out one by one would be noise, and the caption already says what it shows. */}
             <div className={styles.volumes} role="img" aria-label={t('landing:series.alt')}>
               {VOLUMES.map((state, index) => (
-                <span key={index} className={`${styles.volume} ${styles[state]}`} aria-hidden="true">
+                <span key={index} data-state={state} className={`${styles.volume} ${styles[state]}`} aria-hidden="true">
                   <Icon name={VOLUME_ICONS[state]} size={14} />
                   {index + 1}
                 </span>
@@ -313,36 +296,15 @@ export function LandingPage() {
             <p className={styles.sectionLead}>{t('landing:import.body')}</p>
           </div>
           <div className={styles.panel}>
-            <div className={styles.sources}>
+            {/* Where it comes from, and what it takes: four ways in, not four steps. */}
+            <dl className={styles.sources}>
               {SOURCES.map((source) => (
-                <span key={source} className={styles.source}>
-                  {t(`landing:import.sources.${source}`)}
-                </span>
+                <div key={source} className={styles.source}>
+                  <dt>{t(`landing:import.sources.${source}.name`)}</dt>
+                  <dd>{t(`landing:import.sources.${source}.how`)}</dd>
+                </div>
               ))}
-            </div>
-            <ol className={styles.steps}>
-              {(['step1', 'step2', 'step3'] as const).map((step, index) => (
-                <li key={step} className={styles.step}>
-                  <span className={styles.stepNumber}>{index + 1}</span>
-                  {t(`landing:import.${step}`)}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{t('landing:audience.title')}</h2>
-          <div className={styles.cards}>
-            {AUDIENCE.map(({ key, icon }) => (
-              <article key={key} className={styles.card}>
-                <span className={styles.cardIcon}>
-                  <Icon name={icon} size={22} color="var(--accent-deep)" />
-                </span>
-                <h3 className={styles.cardTitle}>{t(`landing:audience.${key}.title`)}</h3>
-                <p className={styles.cardBody}>{t(`landing:audience.${key}.body`)}</p>
-              </article>
-            ))}
+            </dl>
           </div>
         </section>
 
@@ -361,7 +323,7 @@ export function LandingPage() {
         <footer className={styles.closing}>
           <h2 className={styles.closingTitle}>{t('landing:closing.title')}</h2>
           <p className={styles.closingBody}>{t('landing:closing.body')}</p>
-          <CallToAction onClick={signIn} disabled={pending} />
+          <CallToAction onClick={signUp} disabled={pending} />
           {signInError}
         </footer>
 

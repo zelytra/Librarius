@@ -1,0 +1,7 @@
+/* Two buttons of one width, one under the other: a choice between two ways in, not a pair of
+   dialog buttons. */
+.actions {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 10px;
+}

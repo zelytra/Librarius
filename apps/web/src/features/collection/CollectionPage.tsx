@@ -14,7 +14,6 @@ import {
   Kind,
   getApiLibrary,
   getGetApiLibraryQueryKey,
-  useDeleteApiLibraryId,
   useGetApiCategories,
   useGetApiLibrary,
   useGetApiSeries,
@@ -27,6 +26,7 @@ import {
   type LibraryItemDto,
 } from '../../api/generated/librarius';
 import { AuthorNames } from '../author/AuthorNames';
+import { EmptyLibrary } from '../onboarding/EmptyLibrary';
 import { SeriesBlock } from '../series/SeriesBlock';
 import { filterSeries } from '../series/series';
 import { OWNERSHIPS, ownershipLabelKey, type Ownership } from '../../shared/statuses';
@@ -34,7 +34,8 @@ import { readLibraryKind } from '../../shared/libraryKind';
 import styles from './CollectionPage.module.css';
 import { CategoryFilter } from './CategoryFilter';
 import { interleave, isKeyedSort, mergeByActivity } from './shelfOrder';
-import { ViewsBar, type ViewSettings } from './ViewsBar';
+import { DisplaySheet } from './DisplaySheet';
+import { ViewEditor, ViewsBar, type ViewSettings } from './ViewsBar';
 import { ReorderGrid } from './ReorderGrid';
 import { medalInk } from '../../shared/ui/medalInk';
 import { SERIES_KEY, useSelection } from '../../shared/selection/useSelection';
@@ -42,7 +43,6 @@ import { Selectable } from '../../shared/selection/Selectable';
 import { SelectButton, SelectionBar } from '../../shared/selection/SelectionBar';
 import { byCategory, inManualOrder, keyOf, mergedOrder, type ShelfEntry } from './views';
 import { toast } from '../../shared/ui/toast';
-import { STATS_QUERIES } from '../../shared/statsQueries';
 
 /**
  * The whole taxonomy, in the order the shelf switch offers it — same order as the API's
@@ -153,16 +153,11 @@ const SORTS: { id: SortBy; labelKey: string }[] = [
 function CoverTile({
   item,
   rankColor,
-  onDelete,
   onOpen,
-  selecting = false,
 }: {
   item: LibraryItemDto;
-  /** While several titles are being picked (#468): the remove button would only get in the way. */
-  selecting?: boolean;
   /** Colour of the category the title is filed under, absent when it carries no rank. */
   rankColor?: string;
-  onDelete: () => void;
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
@@ -201,18 +196,6 @@ function CoverTile({
           <span className={styles.rankBadge} style={{ background: rankColor }}>
             <Icon name={rankIcon} size={14} fill color={medalInk(rankColor)} />
           </span>
-        )}
-        {!selecting && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          aria-label={t('common.remove')}
-          className={styles.removeButton}
-        >
-          <Icon name="delete" size={14} color="var(--rose)" />
-        </button>
         )}
       </Cover>
     </div>
@@ -256,6 +239,8 @@ function CollectionContent() {
     })),
   });
   const totalOf = (kind: Kind) => kindCounts[ALL_KINDS.indexOf(kind)]?.data?.total ?? 0;
+  // Nothing of any kind, the to-read pile included: known only once every count has answered.
+  const libraryEmpty = kindCounts.every((q) => q.isSuccess && (q.data.total ?? 0) === 0);
 
   // The shelf the user owns the most of; the first kind of the taxonomy wins a tie, and is
   // also what an account that owns nothing yet lands on — never a hardcoded 'BOOK'.
@@ -337,7 +322,6 @@ function CollectionContent() {
   // rather than declared as a media query here.
   const wide = useViewportAtLeast('tablet');
   const chipRowClass = wide ? `${styles.chipRow} ${styles.rowWide}` : `scroll-x ${styles.chipRow}`;
-  const sortRowClass = wide ? `${styles.sortRow} ${styles.rowWide}` : `scroll-x ${styles.sortRow}`;
 
   // One request per pause in the typing rather than one per keystroke.
   useEffect(() => {
@@ -394,20 +378,6 @@ function CollectionContent() {
   const items = useMemo(() => data?.pages.flatMap((p) => p.items ?? []) ?? [], [data]);
   // Every page carries the same total; the first one is enough.
   const total = data?.pages[0]?.total ?? 0;
-
-  const { mutate: removeItem } = useDeleteApiLibraryId({
-    mutation: {
-      onSuccess: () => {
-        toast.info(t('toasts.removed'), 'delete');
-        // Removing a title also changes the counters and the home carousels.
-        void queryClient.invalidateQueries({ queryKey: getGetApiLibraryQueryKey() });
-        void queryClient.invalidateQueries(STATS_QUERIES);
-      },
-      onError: () => toast.error(t('toasts.failed')),
-    },
-  });
-
-  const remove = (id: string) => removeItem({ id });
 
   // The series blocks are not a grouping of the loaded page: `/api/series` knows the whole
   // run — its announced total, what is owned of it and what is read — which no amount of
@@ -576,8 +546,6 @@ function CollectionContent() {
           item={entry.item}
           rankColor={entry.item.rankCode ? rankColors.get(entry.item.rankCode) : undefined}
           onOpen={() => open(entry.item)}
-          onDelete={() => void remove(entry.item.id!)}
-          selecting={selection.active}
         />
       </Selectable>
     );
@@ -598,6 +566,20 @@ function CollectionContent() {
       return next;
     });
 
+  // The sort and the layout, behind one button (#862), and the view saved from them.
+  const [displayOpen, setDisplayOpen] = useState(false);
+  const [namingView, setNamingView] = useState(false);
+  const sortOptions = [
+    ...SORTS.map((s) => ({ id: s.id, label: t(s.labelKey) })),
+    // The order the reader arranged by hand belongs to a view (#451).
+    ...(activeView ? [{ id: 'manual' as const, label: t('collection.sorts.manual') }] : []),
+  ];
+  const sortLabel = sortOptions.find((s) => s.id === sortBy)?.label;
+
+  // Nothing to sort, filter or search (#863): seven rows of controls would only push the way in
+  // under the navigation bar.
+  if (libraryEmpty) return <EmptyLibrary className={styles.empty} />;
+
   return (
     <>
       <ViewsBar views={views} activeId={activeView?.id ?? null} current={currentSettings} onSelect={selectView} />
@@ -610,15 +592,26 @@ function CollectionContent() {
         />
       </div>
 
-      <div className={styles.searchBar}>
-        <Icon name="search" size={21} color="var(--faint)" />
-        <input
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={t('collection.searchPlaceholder')}
-          aria-label={t('collection.searchPlaceholder')}
-          className={styles.searchInput}
-        />
+      <div className={styles.searchRow}>
+        <div className={styles.searchBar}>
+          <Icon name="search" size={21} color="var(--faint)" />
+          <input
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder={t('collection.searchHint')}
+            aria-label={t('collection.searchPlaceholder')}
+            className={styles.searchInput}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setDisplayOpen(true)}
+          aria-label={t('collection.display.open', { sort: sortLabel })}
+          aria-haspopup="dialog"
+          className={styles.displayButton}
+        >
+          <Icon name="tune" size={22} color="var(--accent-deep)" />
+        </button>
       </div>
 
       {/* The shelves filter titles one by one: picking one lists the titles themselves,
@@ -665,40 +658,48 @@ function CollectionContent() {
 
       <div className={styles.countRow}>
         <span className={styles.count}>
-          {grouped && shelf.length > 0
-            ? t('collection.groupedTotal', { count: shelf.length, oneShots: total })
-            : t('collection.total', { count: total })}
+          <span>
+            {grouped && shelf.length > 0
+              ? t('collection.groupedTotal', { count: shelf.length, oneShots: total })
+              : t('collection.total', { count: total })}
+          </span>{' '}
+          <span>{t('collection.display.sortedBy', { sort: sortLabel })}</span>
         </span>
-        <div className={styles.viewSwitch}>
-          <SelectButton selection={selection} />
-          {/* The three layouts in one control (#482): series as blocks, every title, or one
-              section per category with the series kept whole. */}
-          <Segmented<Layout>
-            value={byCategoryOn ? 'category' : view}
-            onChange={setLayout}
-            options={[
-              { id: 'grouped', label: t('collection.grouped') },
-              { id: 'flat', label: t('collection.flat') },
-              { id: 'category', label: t('views.byCategoryShort') },
-            ]}
-          />
-        </div>
+        <SelectButton selection={selection} />
       </div>
 
-      <div className={sortRowClass}>
-        <span className={styles.sortLabel}>{t('collection.sortBy')}</span>
-        {SORTS.map((s) => (
-          <Chip key={s.id} selected={sortBy === s.id} onClick={() => setSortBy(s.id)}>
-            {t(s.labelKey)}
-          </Chip>
-        ))}
-        {/* The order the reader arranged by hand belongs to a view (#451). */}
-        {activeView && (
-          <Chip selected={sortBy === 'manual'} onClick={() => setSortBy('manual')}>
-            {t('collection.sorts.manual')}
-          </Chip>
-        )}
-      </div>
+      {displayOpen && (
+        <DisplaySheet<SortBy, Layout>
+          sorts={sortOptions}
+          sort={sortBy}
+          onSort={setSortBy}
+          // The three layouts in one control (#482): series as blocks, every title, or one
+          // section per category with the series kept whole.
+          layouts={[
+            { id: 'grouped', label: t('collection.grouped') },
+            { id: 'flat', label: t('collection.flat') },
+            { id: 'category', label: t('views.byCategoryShort') },
+          ]}
+          layout={byCategoryOn ? 'category' : view}
+          onLayout={setLayout}
+          onNewView={() => {
+            setDisplayOpen(false);
+            setNamingView(true);
+          }}
+          onClose={() => setDisplayOpen(false)}
+        />
+      )}
+      {namingView && (
+        <ViewEditor
+          view={null}
+          current={currentSettings}
+          onClose={() => setNamingView(false)}
+          onSaved={(saved) => {
+            setNamingView(false);
+            selectView(saved);
+          }}
+        />
+      )}
 
       {showLoading && <Loading />}
 

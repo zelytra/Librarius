@@ -6,7 +6,18 @@
   margin-bottom: 18px;
 }
 
+/* The search and the display button as one control row, the shape Discover gives its search and
+   its scanner. */
+.searchRow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
 .searchBar {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -14,11 +25,35 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-field);
   padding: 10px 14px;
-  margin-bottom: 16px;
+}
+
+.displayButton {
+  flex: 0 0 auto;
+  min-width: 46px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.displayButton:hover {
+  border-color: var(--accent);
+}
+
+.displayButton:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
 }
 
 .searchInput {
   flex: 1;
+  /* Shrinks beside the display button rather than pushing it out. */
+  min-width: 0;
+  text-overflow: ellipsis;
   border: none;
   outline: none;
   background: transparent;
@@ -72,8 +107,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -83,47 +117,7 @@
   font-weight: 500;
 }
 
-/* As wide as its two labels: a fixed 160px squeezed "Tous les titres" onto two lines. */
-.viewSwitch {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* The layout control (#482): its three options on a row of their own on a phone rather than
-   cut off, each taking an equal share. */
-.viewSwitch > :last-child {
-  flex: 1 1 300px;
-}
-
-.viewSwitch > :last-child > * {
-  flex: 1;
-}
-
-.sortRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 var(--screen-bleed-x) 18px;
-  padding: 0 var(--screen-pad-x) 2px;
-  overflow-x: auto;
-  /* Room for the chips' 44 px hit area, which the scrolling row would clip (#813), taken
-     back by the margin so the screen does not move. */
-  padding-block: 5px;
-  margin-block: -5px 15px;
-}
-
-.sortLabel {
-  font-size: var(--fs-12);
-  color: var(--faint);
-  font-weight: 600;
-  flex: 0 0 auto;
-}
-
-/* Past --bp-tablet, applied alongside `.chipRow` / `.sortRow`: once the row's own content
+/* Past --bp-tablet, applied alongside `.chipRow`: once the row's own content
    fits the available width, dragging it sideways is a scrollbar with nothing behind it —
    CollectionPage swaps this in once `useViewportAtLeast('tablet')` says there is room, and
    whatever does not fit wraps onto a second line instead of a scrollbar appearing. */
@@ -161,9 +155,8 @@
    a medal hung outside came out sliced along two edges. */
 .rankBadge {
   position: absolute;
-  /* Under the remove button: the bottom edge belongs to the title, which the button used
-     to cover ("One Piece Tom…" — the volume number was the part hidden). */
-  top: 36px;
+  /* The top corner: the bottom edge belongs to the title. */
+  top: 6px;
   right: 6px;
   width: 24px;
   height: 24px;
@@ -172,21 +165,6 @@
   align-items: center;
   justify-content: center;
   box-shadow: var(--shadow-badge);
-}
-
-.removeButton {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-round);
-  background: var(--overlay-strong);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .loadMore {
@@ -244,13 +222,6 @@
   font-size: var(--fs-13);
   font-weight: 600;
   color: var(--muted);
-}
-
-/* The cross stays small on the cover, but the finger gets 44 px around it (#78). */
-.removeButton::after {
-  content: '';
-  position: absolute;
-  inset: -10px;
 }
 
 /* #598: the whole heading folds its category. */

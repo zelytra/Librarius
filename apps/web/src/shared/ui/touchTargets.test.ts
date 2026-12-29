@@ -4,6 +4,7 @@ import primitives from './primitives.module.css?raw';
 import statusPicker from './StatusPicker.module.css?raw';
 import kindFilter from './KindFilter.module.css?raw';
 import viewsBar from '../../features/collection/ViewsBar.module.css?raw';
+import displaySheet from '../../features/collection/DisplaySheet.module.css?raw';
 import collection from '../../features/collection/CollectionPage.module.css?raw';
 import discover from '../../features/discover/DiscoverPage.module.css?raw';
 import settings from '../../features/settings/SettingsPage.module.css?raw';
@@ -55,7 +56,6 @@ describe('touch targets', () => {
     ['the library views', viewsBar, '.chips'],
     ['the kind filter', kindFilter, '.row'],
     ['the library shelves', collection, '.chipRow'],
-    ['the library sort', collection, '.sortRow'],
   ])('%s row leaves the chips room for their hit area', (_, css, selector) => {
     const [top, bottom = top] = (/padding-block:\s*(\d+)px(?:\s+(\d+)px)?/.exec(rule(css, selector)) ?? [])
       .slice(1)
@@ -70,6 +70,7 @@ describe('touch targets', () => {
     ['the reading status, ownership, format and kind', statusPicker, '.chips'],
     ['the advanced search', fields, '.chipRow'],
     ['the settings', settings, '.chips'],
+    ['the library sort', displaySheet, '.sorts'],
   ])('%s chips leave 9 px between their lines', (_, css, selector) => {
     expect(rule(css, selector)).toMatch(/gap:\s*9px 8px/);
   });

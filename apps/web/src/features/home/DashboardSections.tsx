@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Cover } from '../../shared/ui/Cover';
 import { AuthorNames } from '../author/AuthorNames';
-import { Button, SectionHeader } from '../../shared/ui/primitives';
-import { EmptyState } from '../../shared/ui/states';
+import { SectionHeader } from '../../shared/ui/primitives';
 import { useViewportAtLeast } from '../../shared/ui/breakpoints';
 import {
   useGetApiDashboardLayout,
   type LibraryItemDto,
   type StatsDto,
 } from '../../api/generated/librarius';
+import { EmptyLibrary } from '../onboarding/EmptyLibrary';
 import { BookStack } from './BookStack';
 import { GoalCard } from './GoalCard';
 import { ToReadPile } from './ToReadPile';
@@ -99,8 +99,9 @@ export function DashboardSections({ reading, read, stats, libraryEmpty }: Dashbo
     if (isHidden(code)) return null;
     switch (code) {
       case 'resumeReading':
+        // A single book in progress is already the showcase's card, right above (#864).
         return (
-          reading.length > 0 && (
+          reading.length > 1 && (
             <section key={code}>
               <SectionHeader
                 title={t('home.resumeReading')}
@@ -118,17 +119,20 @@ export function DashboardSections({ reading, read, stats, libraryEmpty }: Dashbo
         return <ToReadPile key={code} />;
 
       case 'counters':
+        // Three zeros say nothing to somebody who has not added a book yet (#863).
         return (
-          <section key={code}>
-            <div className={styles.miniRow}>
-              {mini.map((s) => (
-                <div key={s.label} className={`${styles.miniTile} ${s.tone}`}>
-                  <div className={styles.miniValue}>{s.value}</div>
-                  <div className={styles.miniLabel}>{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </section>
+          !libraryEmpty && (
+            <section key={code}>
+              <div className={styles.miniRow}>
+                {mini.map((s) => (
+                  <div key={s.label} className={`${styles.miniTile} ${s.tone}`}>
+                    <div className={styles.miniValue}>{s.value}</div>
+                    <div className={styles.miniLabel}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
         );
 
       case 'bookStack':
@@ -174,19 +178,7 @@ export function DashboardSections({ reading, read, stats, libraryEmpty }: Dashbo
     <div className={styles.sections}>
       {sections.map((s) => renderSection(s.code))}
 
-      {libraryEmpty && (
-        <EmptyState
-          icon="auto_stories"
-          className={styles.empty}
-          title={t('home.empty.title')}
-          description={t('home.empty.description')}
-          action={
-            <Button variant="secondary" onClick={() => navigate('/discover')}>
-              {t('home.empty.action')}
-            </Button>
-          }
-        />
-      )}
+      {libraryEmpty && <EmptyLibrary className={styles.empty} />}
     </div>
   );
 }

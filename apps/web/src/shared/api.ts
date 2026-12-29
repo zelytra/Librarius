@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useAuth } from 'react-oidc-context';
+import type { SigninRedirectArgs } from 'oidc-client-ts';
 import { canRestore } from './sessionRestore';
 import { forgetSession } from './authToken';
 
@@ -59,14 +60,18 @@ export function useSignIn() {
   const hydrated = useHydrated();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const signIn = () => {
+  const leave = (args?: SigninRedirectArgs) => {
     setFailed(false);
     setPending(true);
     Promise.resolve()
-      .then(() => auth.signinRedirect())
+      .then(() => auth.signinRedirect(args))
       .catch(() => setFailed(true))
       .finally(() => setPending(false));
   };
+  const signIn = () => leave();
+  // OpenID Connect's registration prompt: the sign-up form itself, not the sign-in one with a
+  // small link under it (#860). Open to whoever has a session too, checked on staging.
+  const signUp = () => leave({ prompt: 'create' });
   // Not yet hydrated counts as pending: the button shows busy rather than looking clickable.
-  return { signIn, pending: pending || !hydrated, failed };
+  return { signIn, signUp, pending: pending || !hydrated, failed };
 }

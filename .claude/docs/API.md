@@ -468,9 +468,10 @@ collection.
 sending a null rating removes it. A blank review is stored as nothing rather than as an
 empty string.
 
-Both are **strictly private**. They live on the caller's own `library_item`, are returned to
-nobody else, and are never aggregated into a shared score — there is no public average and
-no plan for one. Another user's identifier answers 404 like an unknown one.
+Both are **private until shared**. They live on the caller's own `library_item`; `reviewShared`
+(#205) lets the readers who may already see the caller's activity read them
+(`SharedReviewService`), in averages computed per caller over exactly the reviews that caller
+sees. There is no public average. Another user's identifier answers 404 like an unknown one.
 
 ## Editions
 

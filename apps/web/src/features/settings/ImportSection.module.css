@@ -24,6 +24,8 @@
 
 .handleInput {
   flex: 1;
+  /* Below its browser width, or it pushes the button out of the card (#864). */
+  min-width: 0;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-control);
   padding: 11px 14px;

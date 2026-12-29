@@ -54,7 +54,7 @@ export default defineConfig({
       manifest: {
         name: 'Pagivore',
         short_name: 'Pagivore',
-        description: 'Votre bibliothèque personnelle de livres et mangas.',
+        description: 'Ta bibliothèque personnelle de livres et de mangas.',
         lang: 'fr',
         theme_color: '#9aab92',
         background_color: '#f3ede3',

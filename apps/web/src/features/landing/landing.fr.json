@@ -6,8 +6,8 @@
     "how": "Voir comment ça marche"
   },
   "cta": {
-    "label": "Se connecter ou créer un compte",
-    "note": "L'inscription est ouverte.",
+    "label": "Créer mon compte",
+    "note": "Gratuit, sans publicité ni traceur tiers.",
     "beta": "Bêta ouverte : cette instance est un environnement de test, ses données peuvent être remises à zéro sans préavis."
   },
   "needs": {
@@ -37,34 +37,19 @@
       "missing": "Manquant"
     }
   },
-  "audience": {
-    "title": "C'est pour toi si…",
-    "manga": {
-      "title": "Tu collectionnes des mangas",
-      "body": "Vingt-cinq séries en cours : savoir quel tome manque compte plus que la liste."
-    },
-    "novels": {
-      "title": "Tu lis des romans",
-      "body": "Suivre ta progression, tenir un objectif sur l'année, retrouver ce que tu avais aimé."
-    },
-    "import": {
-      "title": "Tu viens de Booknode ou de Babelio",
-      "body": "Ta bibliothèque te suit : statuts, notes, dates de lecture, séries."
-    }
-  },
   "features": {
     "title": "Ce qui est en ligne aujourd'hui",
     "collection": "Bibliothèque en couvertures rangée par série, recherche, tri, catégories",
     "discover": "Recherche dans Open Library, la BnF et AniList, par titre, auteur ou ISBN",
-    "wishlist": "Souhaits classés par urgence, budget estimé, « je l'ai acheté »",
+    "wishlist": "Souhaits classés par urgence, budget estimé, « je l'ai acheté »",
     "stats": "Objectif annuel, rythme, répartition par genre et par auteur",
-    "import": "Import depuis Booknode, Babelio, Goodreads ou un fichier CSV",
+    "import": "Import depuis Booknode, Babelio, Mangacollec, Goodreads ou un fichier CSV",
     "export": "Export JSON et CSV, suppression du compte et des données",
     "themes": "Quatre thèmes clairs et sombres, en français et en anglais"
   },
   "closing": {
     "title": "Commence par un tome.",
-    "body": "Tes notes et tes avis restent privés, et ne sont jamais agrégés entre utilisateurs."
+    "body": "Tes notes et tes avis restent privés tant que tu ne les partages pas."
   },
   "nav": {
     "signIn": "Se connecter"
@@ -91,19 +76,29 @@
   },
   "import": {
     "title": "Arrive avec ta bibliothèque",
-    "body": "Pas besoin de tout retaper : ta bibliothèque Booknode ou Babelio arrive avec tes statuts et tes notes. Les couvertures et les ISBN manquants se complètent tout seuls.",
+    "body": "Pas besoin de tout retaper : tes livres arrivent rangés par série, avec les statuts et les notes que tu leur avais donnés. Les couvertures et les ISBN manquants se complètent tout seuls.",
     "sources": {
-      "booknode": "Booknode",
-      "babelio": "Babelio",
-      "csv": "Goodreads et CSV"
-    },
-    "step1": "Booknode : donne ton pseudo, on s’occupe du reste.",
-    "step2": "Babelio, Goodreads : exporte ta bibliothèque, puis choisis le fichier.",
-    "step3": "Tes livres sont là, rangés par série."
+      "booknode": {
+        "name": "Booknode",
+        "how": "Donne ton pseudo, on s’occupe du reste."
+      },
+      "mangacollec": {
+        "name": "Mangacollec",
+        "how": "Suis le guide en images pour envoyer ta collection."
+      },
+      "babelio": {
+        "name": "Babelio",
+        "how": "Exporte ta bibliothèque, puis choisis le fichier."
+      },
+      "csv": {
+        "name": "Goodreads et CSV",
+        "how": "Choisis ton fichier, et c’est tout."
+      }
+    }
   },
   "footer": "{{name}} · ta bibliothèque, tome par tome",
   "meta": {
     "title": "Gérer sa bibliothèque de livres et de mangas, tome par tome",
-    "description": "Application gratuite pour gérer ta collection de livres et de mangas : séries tome par tome, suivi de lecture, liste de souhaits, statistiques, import Booknode et Babelio."
+    "description": "Application gratuite pour gérer ta collection de livres et de mangas : séries tome par tome, suivi de lecture, liste de souhaits, statistiques, import Booknode, Babelio et Mangacollec."
   }
 }

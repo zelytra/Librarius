@@ -89,10 +89,20 @@ describe('LandingPage', () => {
     renderLanding();
 
     expect(screen.getByText("Une série n'est pas une pile de livres")).toBeInTheDocument();
-    expect(screen.getByText('12 / 105 tomes')).toBeInTheDocument();
+    expect(screen.getByText('10 / 105 tomes')).toBeInTheDocument();
     expect(screen.getByText('Incomplète')).toBeInTheDocument();
     // Twelve tiles, announced once: the caption carries the meaning, not the tiles.
     expect(screen.getByRole('img', { name: /douze tomes/ })).toBeInTheDocument();
+  });
+
+  /** #860: « 12 / 105 tomes » stood over twelve tiles, two of them marked as missing. */
+  test('counts the volumes the picture shows as owned', () => {
+    renderLanding();
+
+    const run = screen.getByRole('img', { name: /douze tomes/ });
+    const owned = run.querySelectorAll('[data-state="read"], [data-state="owned"]').length;
+    expect(run.querySelectorAll('[data-state]')).toHaveLength(12);
+    expect(screen.getByText(`${owned} / 105 tomes`)).toBeInTheDocument();
   });
 
   /**
@@ -107,14 +117,29 @@ describe('LandingPage', () => {
     expect(screen.getByText(/remises à zéro/)).toBeInTheDocument();
   });
 
-  test('sends the visitor to Keycloak from either call to action', async () => {
+  /**
+   * #860: the visitor of this page has no account yet, and the only button opened the sign-in
+   * form, with the registration as a small link under it. `prompt=create` (OpenID Connect's
+   * registration prompt) opens the sign-up form itself.
+   */
+  test('opens the sign-up form from either call to action', async () => {
     renderLanding();
 
-    const calls = screen.getAllByText('Se connecter ou créer un compte');
+    const calls = screen.getAllByRole('button', { name: /Créer mon compte/ });
     expect(calls).toHaveLength(2);
 
-    await userEvent.click(calls[0]);
-    expect(signinRedirect).toHaveBeenCalled();
+    for (const call of calls) {
+      signinRedirect.mockClear();
+      await userEvent.click(call);
+      expect(signinRedirect).toHaveBeenCalledExactlyOnceWith({ prompt: 'create' });
+    }
+  });
+
+  /** #860: free was only written in the search engines' description. */
+  test('says it is free next to the invitation, with what the privacy policy guarantees', () => {
+    renderLanding();
+
+    expect(screen.getByText('Gratuit, sans publicité ni traceur tiers.')).toBeInTheDocument();
   });
 
   /** Being shown a marketing page when you already have a library is a bug, not a page. */
@@ -129,8 +154,8 @@ describe('LandingPage', () => {
     const page = document.createElement('div');
     page.innerHTML = html;
 
-    const buttons = within(page).getAllByRole('button', { name: /Se connecter/ });
-    expect(buttons.length).toBeGreaterThan(1);
+    const buttons = within(page).getAllByRole('button', { name: /Se connecter|Créer mon compte/ });
+    expect(buttons).toHaveLength(3);
     for (const button of buttons) {
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute('aria-busy', 'true');
@@ -140,7 +165,7 @@ describe('LandingPage', () => {
   test('its sign-in buttons are live once rendered in the browser', () => {
     renderLanding();
 
-    for (const button of screen.getAllByRole('button', { name: /Se connecter/ })) {
+    for (const button of screen.getAllByRole('button', { name: /Se connecter|Créer mon compte/ })) {
       expect(button).toBeEnabled();
       expect(button).not.toHaveAttribute('aria-busy', 'true');
     }
@@ -159,7 +184,8 @@ describe('LandingPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 
-    expect(signinRedirect).toHaveBeenCalled();
+    // Somebody who already has an account: the sign-in form, not the sign-up one.
+    expect(signinRedirect).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
   /** When Keycloak is down the button used to do nothing at all, with no word to the visitor. */
@@ -167,11 +193,22 @@ describe('LandingPage', () => {
     signinRedirect.mockRejectedValueOnce(new Error('Failed to fetch the OpenID configuration'));
     renderLanding();
 
-    await userEvent.click(screen.getAllByText('Se connecter ou créer un compte')[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /Créer mon compte/ })[0]);
 
     expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent(
       'La connexion est indisponible pour le moment',
     );
+  });
+
+  /**
+   * #860: the page promised that reviews are private and never aggregated. Sharing one is a
+   * choice since #206, and a shared rating counts in a volume's average since #379.
+   */
+  test('promises no more privacy than the application gives', () => {
+    renderLanding();
+
+    expect(screen.getByText('Tes notes et tes avis restent privés tant que tu ne les partages pas.')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/agrégé/);
   });
 
   test('shows the product and how a library comes over', () => {
@@ -182,6 +219,7 @@ describe('LandingPage', () => {
     expect(screen.getByText('Arrive avec ta bibliothèque')).toBeInTheDocument();
     expect(screen.getByText('Booknode')).toBeInTheDocument();
     expect(screen.getByText('Babelio')).toBeInTheDocument();
+    expect(screen.getByText('Mangacollec')).toBeInTheDocument();
     expect(screen.getByText("Où tu en es, d'un coup d'œil")).toBeInTheDocument();
   });
 });
