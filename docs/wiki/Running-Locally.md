@@ -6,7 +6,7 @@ which is the version to copy commands from — this page is the narrative around
 
 ## Requirements
 
-- **Node.js 24** and **pnpm 9** (`corepack enable`, or `npm i -g pnpm`)
+- **Node.js 24** and **pnpm 11** (`corepack enable`, or `npm i -g pnpm`)
 - **JDK 21+**
 - **Docker**, to run PostgreSQL, Keycloak, Prometheus and Grafana locally
 

@@ -24,7 +24,7 @@ stops halfway.
 2. **Fork and branch** from an up-to-date `main`: `feature/<topic>`, `fix/<topic>`,
    `docs/<topic>`. There is no `develop` branch.
 3. **Set up the stack**: [Running locally](docs/wiki/Running-Locally.md) walks through it
-   (Node 24 + pnpm 9, JDK 21, Docker).
+   (Node 24 + pnpm 11, JDK 21, Docker).
 4. **Write the test first.** The project is test-driven: a failing test, the smallest change
    that makes it pass, then the clean-up. A bug is reproduced by a test before it is fixed.
 5. **Run the quality gate** before you push. It is exactly what CI runs:

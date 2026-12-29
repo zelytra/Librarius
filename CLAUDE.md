@@ -22,7 +22,7 @@ code, the code wins; fix the document in the same change.
 ## Commands
 
 ```bash
-pnpm install                       # pnpm 9, Node 24
+pnpm install                       # pnpm 11, Node 24
 pnpm infra:up                      # postgres :5432, keycloak :8081 (alice/alice, bob/bob)
 pnpm api:dev                       # :8080
 pnpm web:dev                       # :5173, proxies /api

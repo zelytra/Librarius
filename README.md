@@ -135,7 +135,7 @@ docs/         # ARCHITECTURE.md, DEPLOYMENT.md
 
 ## Requirements
 
-- **Node.js 24** + **pnpm 9** (`corepack enable` or `npm i -g pnpm`)
+- **Node.js 24** + **pnpm 11** (`corepack enable` or `npm i -g pnpm`)
 - **JDK 21+**
 - **Docker**, to run PostgreSQL, Keycloak, Prometheus and Grafana locally
 

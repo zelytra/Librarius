@@ -386,7 +386,7 @@ regeneration.
 | Static analysis | CodeQL on `javascript-typescript` and `java-kotlin`, weekly and on every pull request (`codeql.yml`) |
 | Dependency vulnerabilities | `pnpm audit --prod --audit-level high` blocks the pull request (`audit.yml`); Maven is covered by Dependabot alerts only — no keyless CI gate exists (see below) |
 | Supply chain | Every GitHub Action pinned by commit SHA, version in a trailing comment; Dependabot bumps SHA and comment together |
-| Dependency updates | Dependabot monthly, condensed (#133): per ecosystem one group of minor/patch bumps (npm: runtime and toolchain apart), one of majors, one of security fixes (`applies-to: security-updates`), 3 open PRs at most. Transitive npm advisories: see below |
+| Dependency updates | Dependabot, condensed (#133), monthly, npm weekly (#892): per ecosystem one group of minor/patch bumps (npm: Capacitor, runtime and toolchain apart), one of majors, one of security fixes (`applies-to: security-updates`), 3 open PRs at most, 4 for npm. Transitive npm advisories: see below |
 
 The Maven side has no CI gate: OWASP dependency-check now needs an NVD API key, and the
 keyless alternatives (Sonatype OSS Index anonymous, GitHub's dependency-review) either
@@ -394,23 +394,33 @@ throttle per runner IP or need the dependency graph enabled on the repository. E
 **Dependency graph** and **Dependabot security updates** in the repository settings is the
 missing piece; the gate can then be revisited.
 
-### Advisories Dependabot cannot fix (#884)
+### What Dependabot updates by itself (#884, #892)
 
-With pnpm, Dependabot asks for the latest version of an indirect dependency; when a parent's
-range refuses it, the run ends on `security_update_not_possible` and no pull request comes.
-`pnpm audit` lists what is open on the whole tree, `pnpm why -r <package>` names the parent.
-Then, in this order:
+| Vulnerable npm package | What brings the fix |
+|---|---|
+| direct | its security pull request |
+| indirect, a fixed version is in the parent's range | its security pull request, **which needs pnpm 11.23 or later**: with an older pnpm it asks for the latest version, gets nothing and ends on `security_update_not_possible` |
+| indirect, only a newer parent accepts the fix | the weekly version updates, which raise the parent; the security run still ends on `security_update_not_possible` |
+| indirect, the parent has no release that accepts the fix | a person: an override |
 
-1. **The parent has a release that accepts the fix**: raise the parent. The four
+Version updates wait until a release is three days old (Dependabot's default); security updates
+do not. pnpm 11 refuses to install a release younger than a day, so a security pull request
+opened within hours of the fix is red with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`: re-run its
+checks the next day.
+
+By hand, `pnpm audit` lists what is open on the whole tree and `pnpm why -r <package>` names
+the parent. Then, in this order:
+
+1. **Raise the parent** when it has a release that accepts the fix. The four
    `@capacitor/{core,cli,android,ios}` move together, `core` in `apps/web` too, and
    `pnpm mobile:build` rewrites the version in `CapApp-SPM/Package.swift`: commit it.
-2. **The parent's range already allows a fixed version**: refresh the lockfile. To move that
+2. **Refresh the lockfile** when the parent's range already allows a fixed version. To move that
    package alone, add an override for it, run `pnpm install --lockfile-only`, remove the
    override and run it again: pnpm keeps what is locked. `pnpm update -r <package>` works too,
    and moves unrelated indirect dependencies along.
-3. **The parent pins the old version and has no newer release**: `pnpm.overrides` in the root
-   `package.json`, scoped to that parent, once the tool has been run with it. In place: `glob`
-   under `workbox-build`, `node-html-parser` under `@capacitor/assets`, `minimatch` 7–11,
+3. **Add an override** when the parent has no such release: `overrides` in
+   `pnpm-workspace.yaml`, scoped to that parent, once the tool has been run with it. In place:
+   `glob` under `workbox-build`, `node-html-parser` under `@capacitor/assets`, `minimatch` 7–11,
    `brace-expansion` 1.x.
 
 ### Where the session lives (#581)

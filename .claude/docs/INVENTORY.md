@@ -37,7 +37,7 @@ the project owner can do: rotating the credentials still readable in the git his
 
 | Area | State |
 |---|---|
-| Monorepo | pnpm workspaces (`apps/web`) + Maven (`apps/api`), Node 24 / pnpm 9.15.9 / JDK 21 |
+| Monorepo | pnpm workspaces (`apps/web`) + Maven (`apps/api`), Node 24 / pnpm 11.29.1 / JDK 21 |
 | Auth | Keycloak OIDC end to end — Dev Services in tests, realm imported in dev, `/auth` ingress in staging. Google and Apple as identity providers (#177), e-mail only (#538), configured by the `keycloak-setup` Job once their Secrets exist on the cluster — see debt #26. The sign-in pages now carry the app's own theme (`infra/helm/librarius/files/keycloak-theme/`), in French and English; putting it on the long-lived staging realm is a manual step, see debt #24 |
 | Persistence | PostgreSQL + Panache + Flyway (13 migrations), Hibernate in `validate` mode |
 | Catalog | `CatalogService` aggregates Open Library **and the BnF** (books) and AniList (manga), two-level cache Caffeine → `catalog_cache` (6 h / 12 h). Search on text, author, year, language, publisher or ISBN, each provider honouring what it indexes ([API](API.md#catalog-search)). A book search merges the two catalogues and survives either being down; a cold fetch holds a connection while the provider answers, capped at 4 of the 50 pooled ([ARCHITECTURE](ARCHITECTURE.md)) |

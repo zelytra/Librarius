@@ -39,13 +39,13 @@ jobs:
       #
       # Scoped to `--prod` deliberately. Runtime dependencies are the ones that
       # reach a browser; the toolchain (vitest, orval, eslint and their trees)
-      # runs on trusted machines only and is kept current by the monthly
+      # runs on trusted machines only and is kept current by the weekly
       # Dependabot pull requests, and by hand where Dependabot cannot
       # (.github/dependabot.yml), instead of by a hard gate — otherwise a
       # build-tool advisory blocks every unrelated pull request.
       #
-      # Advisories deliberately accepted would be listed in `pnpm.auditConfig`
-      # in the root package.json. There are none: the only entry there was
+      # Advisories deliberately accepted would be listed in `auditConfig`, in
+      # pnpm-workspace.yaml. There are none: the only entry there was
       # GHSA-qwww-vcr4-c8h2, cleared by the react-router 8 upgrade. Keep it that
       # way — an allowlist entry outlives the reasoning that justified it.
       - name: Audit runtime dependencies
