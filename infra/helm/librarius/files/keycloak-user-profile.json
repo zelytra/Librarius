@@ -60,12 +60,10 @@
       },
       "permissions": {
         "view": [
-          "admin",
-          "user"
+          "admin"
         ],
         "edit": [
-          "admin",
-          "user"
+          "admin"
         ]
       },
       "multivalued": false
@@ -81,12 +79,10 @@
       },
       "permissions": {
         "view": [
-          "admin",
-          "user"
+          "admin"
         ],
         "edit": [
-          "admin",
-          "user"
+          "admin"
         ]
       },
       "multivalued": false
