@@ -10,8 +10,13 @@ sign-in pages wear the `librarius` login theme — CSS and message files on top 
 `keycloak.v2`, no template overridden. `infra/keycloak/check-theme.sh` (CI job *the login page
 renders*) serves it from the chart's ConfigMap and checks, among others, that a registration
 refused by a validation error keeps what the reader typed (#729: Keycloak 25.0.6 emptied every
-field, the reason for the move to 26). The first admin account is created from
+field, the reason for the move to 26). The theme speaks like the application, « tu » and
+« e-mail » (#861), and says the password's minimum length under the field: that sentence sits in
+the stylesheet, and the same script reads it against the chart's `passwordPolicy`. The first admin account is created from
 `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD`, on an empty database only.
+
+« Créer mon compte », on the landing page, opens the sign-up form itself: `useSignIn().signUp`
+sends OpenID Connect's `prompt=create`. Every other sign-in button opens the sign-in form (#860).
 
 ## Google and Apple
 

@@ -17,7 +17,8 @@ possèdent le même roman pointent sur la même fiche.
 
 Ce qui t'appartient, c'est le **lien** entre toi et cette fiche : le fait que tu la
 possèdes, ton statut de lecture, ta progression, ta note, ton avis, ton classement.
-Personne d'autre ne le voit, et rien n'est agrégé : ta note ne participe à aucune moyenne.
+Ta note et ton avis restent privés tant que tu ne les partages pas ; une note partagée
+compte dans la moyenne d'un tome, pour les lecteurs qui peuvent voir ton activité.
 
 ### Œuvre, édition, tome, série
 
@@ -122,10 +123,11 @@ catégories apparaît dans chacune.
 
 ### Chercher, trier, filtrer
 
-La collection se lit en **Bibliothèque** (romans) ou **Mangathèque**, et se présente en
-**Liste** ou en **Séries**. La recherche porte sur le titre, les auteurs et la série. Le
-tri se fait par ajout, titre, auteur, genre ou note ; « Mes coups de cœur » ne garde que
-ce que tu as noté 4 ou plus.
+La bibliothèque se lit par type : **Livres**, **Mangas**, **BD**. La recherche porte sur le
+titre, les auteurs et la série ; « Mes coups de cœur » ne garde que ce que tu as noté 4 ou
+plus. Le bouton à droite de la recherche ouvre l'**Affichage** : le tri (par ajout, titre,
+auteur, genre ou note) et la présentation, « Par série », « Tous les titres » ou « Par
+catégorie ». Le tri en cours est rappelé à côté du nombre de titres.
 
 La liste se charge **toute seule** en descendant : plus besoin d'appuyer sur « Voir plus ».
 
@@ -149,20 +151,19 @@ La pile à lire et la liste d'envies se filtrent aussi par type : **Livres, Mang
 Une **vue** retient ta façon de ranger la bibliothèque : le type (livres, mangas, BD),
 l'étagère, le tri, les séries regroupées ou tome par tome, et la séparation **par
 catégorie** (une section Or, une Argent… les séries restent d'un seul bloc). Règle l'écran
-comme tu le veux, puis « Nouvelle vue » pour l'enregistrer ; tes vues s'affichent en haut de
-la bibliothèque, « Modifier la vue » la renomme, la met à jour ou la supprime.
+comme tu le veux, puis « Affichage » et « Nouvelle vue » pour l'enregistrer ; tes vues
+s'affichent en haut de la bibliothèque, « Modifier la vue » la renomme, la met à jour ou la supprime.
 
 Dans une vue, chaque couverture a une **poignée** : fais glisser un titre (au doigt ou à la
 souris), ou utilise les flèches ← →, pour le placer où tu veux. L'ordre est enregistré dès que
 tu lâches — où que tu lâches —, et la vue passe en tri **Manuel**. Changer de tri ou de filtre
 réaffiche aussitôt la vue dans le nouvel ordre. En « Par catégorie », un titre se déplace
-dans sa catégorie. « Par série », « Tous les titres » et « Par
-catégorie » se choisissent dans le même sélecteur. Pour donner un classement à une série entière,
+dans sa catégorie. Pour donner un classement à une série entière,
 choisis-le dans « Catégorie de la série », sur la page de la série ; pour la ranger dans une de
 tes catégories, sélectionne-la dans la collection et choisis la catégorie.
 
-La petite corbeille d'une couverture retire le titre de ta collection **immédiatement, et
-sans confirmation**. Elle ne touche pas au catalogue partagé.
+Un titre se retire de ta bibliothèque depuis sa page, ou à plusieurs avec « Sélectionner » :
+une confirmation est demandée dans les deux cas. Le catalogue partagé, lui, ne change pas.
 
 ### Tes amis et l'avis des autres
 

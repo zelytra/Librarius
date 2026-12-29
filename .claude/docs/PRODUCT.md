@@ -121,14 +121,14 @@ Personal dashboard.
 
 | Section | State | Detail |
 |---|---|---|
-| Header (date, greeting, Settings shortcut) | ✅ | Greeting to be made contextual (morning/evening) |
-| Continue reading | ✅ | Carousel of `READING` titles, each cover carrying its progress |
+| Header (date, greeting, Settings shortcut) | ✅ | « Bonjour » from 5:00 to 17:59 on the device's clock, « Bonsoir » otherwise ([#863](https://github.com/zelytra/Librarius/issues/863)) |
+| Continue reading | ✅ | Carousel of `READING` titles, each cover carrying its progress, from two books in progress: a single one is already the card of the opening banner ([#864](https://github.com/zelytra/Librarius/issues/864)) |
 | **To-read pile ("PAL")** | ✅ | Carousel of `TO_READ` titles — owned and never opened, so neither what is being read nor what was given up on ([#166](https://github.com/zelytra/Librarius/issues/166)). One page of the pile, the header reporting how big the whole of it is; absent, rather than empty, when nothing is waiting |
-| Counters (read / in progress / to read) | ✅ | |
+| Counters (read / in progress / to read) | ✅ | Absent while the library is empty |
 | **Stack of books read** | ✅ | The "read" counter drawn out ([#181](https://github.com/zelytra/Librarius/issues/181)): a pile built from the design tokens, beside the number of books, the pages and the paper they come to in centimetres or metres. One spine per book up to eight, then one more per doubling and capped at fourteen, so three books and four hundred both read; the height is labelled as an estimate and names the sheet thickness it assumes. Absent, rather than empty, on a library with nothing read yet |
 | Upcoming releases | ✅ | Personalised to the series the reader owns, wishes on or follows, each date labelled with its market (FR/JP/EN) and its precision ([#57](https://github.com/zelytra/Librarius/issues/57)). No stake in anything → invites the reader towards their collection rather than an empty section. 🔜 admin/CSV ingestion of curated dates — entries are seeded by hand for now |
 | Recently read | ✅ | |
-| Empty state | ✅ | Points to Discover |
+| Empty state | ✅ | Two ways in, the import first, then adding a book ([#863](https://github.com/zelytra/Librarius/issues/863)). Shared with the library (`onboarding/EmptyLibrary.tsx`) |
 | **Reorder / hide sections** | ✅ | "Personnaliser l'accueil" panel: move a section up/down, toggle it hidden — buttons rather than a drag gesture, so the same controls work with a finger, a mouse or a keyboard. A hidden section stays listed there, marked, so it can be found again. Persisted per user (`dashboard_layout`, #54); a fresh account sees the same order the sections used to be hard-coded in, and a section shipped later shows up on its own |
 | **Annual goal** | ✅ | Gauge, what is left, pace to hold; invitation when no goal is set, and the previous year's target offered on 1 January |
 | **First-login onboarding** | ✅ | A short, three-step, dismissible tour ([#76](https://github.com/zelytra/Librarius/issues/76)): import an existing library, discover titles, set a reading goal — each step's action leaves the tour for the screen it names. Shown once, to a **new** account only — an empty collection with the local "seen" flag unset — and never again once dismissed, skipped or finished, whichever comes first. A returning user with any library never sees it. Replayable on purpose from Settings, which bypasses the emptiness check: that trigger is a deliberate request, not the automatic first-login one |
@@ -149,8 +149,15 @@ The full inventory, one shelf per support type.
   user owns the most of, resolved from those same counts, a tie or an empty collection
   falling back to the first kind of the taxonomy — never a hardcoded `'BOOK'`. Each kind
   gets its own cover tag through i18n.
-- ✅ Cover grid, rank badge — in the colour of the category the title is filed under —,
-  quick removal.
+- ✅ Cover grid, rank badge — in the colour of the category the title is filed under. No
+  removal on a cover: a stray tap deleted a title and its reading history
+  ([#859](https://github.com/zelytra/Librarius/issues/859)). A title is removed from its page
+  or from a selection, both confirmed.
+- ✅ **The covers come first** ([#862](https://github.com/zelytra/Librarius/issues/862)): kind,
+  search and shelves stay on screen; the sort, the layout and the first view sit behind one
+  button beside the search (`DisplaySheet.tsx`), and the sort in force is written beside the
+  count. The row of views only exists once there is a view. An empty library shows none of it,
+  only the ways in of Home.
 - ✅ Sorting: date added, title, author, genre, rating. Filter by rank, and "my favourites"
   (rated 4 or more). The rank chips are **the categories the user has**, built-ins and their
   own alike, so a category created on the management screen becomes a shelf here; the row
@@ -194,8 +201,8 @@ The full inventory, one shelf per support type.
   up on is a normal thing to do ([#163](https://github.com/zelytra/Librarius/issues/163)).
 - ✅ **Progress input**: current page or percentage — each derived from the other when the
   edition carries a page count — start and finish dates, and a progress bar.
-- ✅ **Personal rating** (1–5) and private review, saved optimistically. Neither is ever
-  shared nor aggregated across users.
+- ✅ **Personal rating** (1–5) and review, saved optimistically. Both are private until the
+  reader shares them ([#206](https://github.com/zelytra/Librarius/issues/206)).
 - ✅ **Link to the series**: the *série* cell of the stat strip opens the series screen when
   the user has a stake in that series.
 - ✅ **Alternate editions**: the other `edition` rows of the same `work` — publisher,
@@ -629,11 +636,11 @@ year 🔜.
    the same list.
 6. Ownership data is **strictly private**: no resource ever returns another user's data.
    The rating and the review are the sharpest case: they live on the user's own
-   `library_item`, are never shared, and are never folded into a score across accounts. The
-   series-level rating and review ([#190](https://github.com/zelytra/Librarius/issues/190),
-   § 4.8) are a second, separate case of the same rule: they live on the caller's own
-   `series_review` row, are equally never shared nor aggregated, and neither review ever
-   feeds the other — a reader's opinion of a series and their opinion of one volume of it
+   `library_item` and stay private until their author shares them (#205, #206). Shared, they
+   are read by whoever may already see that author's activity, and count in the averages shown
+   to those readers (#379). The series-level rating and review
+   ([#190](https://github.com/zelytra/Librarius/issues/190), § 4.8) follow the same rule from
+   the caller's own `series_review` row, and neither review ever feeds the other — a reader's opinion of a series and their opinion of one volume of it
    stay two different pieces of data even when both concern the same account and the same
    run.
 7. An import never creates a duplicate: matching by ISBN13, then by title + author.
@@ -743,11 +750,8 @@ year 🔜.
 - Social network beyond the v1.2 follow: member-to-member following ships (#200), blocking
   ships (#203), and mutual-follow visibility of a public account is #201 — but library sharing
   at large, messaging and public comments stay out.
-- Sharing a series review with other members ([#205](https://github.com/zelytra/Librarius/issues/205))
-  and aggregating series reviews into a public score
-  ([#206](https://github.com/zelytra/Librarius/issues/206)): the series review shipped in
-  #190 (§ 4.8) is private to its author, exactly like the per-title review, until either of
-  those lands.
+- A public score: an average is computed for one caller, over the shared reviews that caller may
+  see ([#206](https://github.com/zelytra/Librarius/issues/206)), never over everybody's.
 - Lending books between users.
 - Reading content (the app manages *ownership*, not files).
 - Marketplace / built-in purchasing: prices are **entered** by the user, not fetched.
