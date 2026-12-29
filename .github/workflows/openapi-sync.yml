@@ -10,6 +10,8 @@ on:
       - 'openapi/**'
       - 'apps/web/orval.config.ts'
       - 'apps/web/src/api/**'
+      # orval's own updates: they can change what it generates.
+      - 'pnpm-lock.yaml'
       - '.github/workflows/openapi-sync.yml'
   pull_request:
     paths:
@@ -17,6 +19,8 @@ on:
       - 'openapi/**'
       - 'apps/web/orval.config.ts'
       - 'apps/web/src/api/**'
+      # orval's own updates: they can change what it generates.
+      - 'pnpm-lock.yaml'
       - '.github/workflows/openapi-sync.yml'
 
 # A newer push on the same ref supersedes the run in progress.
