@@ -168,26 +168,10 @@
 }
 
 .windowBar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line);
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-round);
-  background: var(--chip);
-}
-
-.windowTitle {
-  margin-left: 8px;
-  font-size: var(--fs-12);
-  font-weight: 700;
-  color: var(--muted);
+  padding: 16px 18px 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-19);
+  font-weight: 600;
 }
 
 .windowBody {
@@ -542,49 +526,33 @@
 
 .sources {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+  flex-direction: column;
+  margin: 0;
 }
 
 .source {
-  padding: 6px 14px;
-  border-radius: var(--radius-chip);
-  background: var(--tint-sage);
-  color: var(--tint-sage-ink);
-  font-size: var(--fs-13);
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.source:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.source:last-child {
+  padding-bottom: 0;
+}
+
+.source dt {
   font-weight: 700;
 }
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+.source dd {
+  margin: 2px 0 0;
   font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--ink-soft);
-}
-
-.stepNumber {
-  flex: 0 0 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-round);
-  background: var(--accent-fill);
-  color: var(--on-accent-fill);
-  font-size: var(--fs-13);
-  font-weight: 700;
 }
 
 /* ── What is online today ─────────────────────────────────────────────────── */

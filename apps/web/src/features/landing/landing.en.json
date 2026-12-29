@@ -6,8 +6,8 @@
     "how": "See how it works"
   },
   "cta": {
-    "label": "Sign in or create an account",
-    "note": "Sign-up is open.",
+    "label": "Create my account",
+    "note": "Free, with no ads and no third-party trackers.",
     "beta": "Open beta: this instance is a test environment, and its data can be reset without notice."
   },
   "needs": {
@@ -37,34 +37,19 @@
       "missing": "Missing"
     }
   },
-  "audience": {
-    "title": "It is for you if…",
-    "manga": {
-      "title": "You collect manga",
-      "body": "Twenty-five runs in progress: knowing which volume is missing matters more than the list."
-    },
-    "novels": {
-      "title": "You read novels",
-      "body": "Follow your progress, hold a goal across the year, find again what you enjoyed."
-    },
-    "import": {
-      "title": "You come from Booknode or Babelio",
-      "body": "Your library comes with you: statuses, ratings, reading dates, series."
-    }
-  },
   "features": {
     "title": "What is online today",
     "collection": "Library in covers shelved by series, search, sorting, categories",
     "discover": "Search Open Library, the BnF and AniList, by title, author or ISBN",
     "wishlist": "Wishes ordered by urgency, estimated budget, \"I bought it\"",
     "stats": "Annual goal, pace, breakdown by genre and by author",
-    "import": "Import from Booknode, Babelio, Goodreads or a CSV file",
+    "import": "Import from Booknode, Babelio, Mangacollec, Goodreads or a CSV file",
     "export": "JSON and CSV export, account and data deletion",
     "themes": "Four light and dark themes, in French and English"
   },
   "closing": {
     "title": "Start with one volume.",
-    "body": "Your ratings and reviews stay private, and are never aggregated across users."
+    "body": "Your ratings and reviews stay private until you share them."
   },
   "nav": {
     "signIn": "Sign in"
@@ -91,19 +76,29 @@
   },
   "import": {
     "title": "Bring your library along",
-    "body": "No need to type it all again: your Booknode or Babelio library comes over with your statuses and ratings. Missing covers and ISBNs fill themselves in.",
+    "body": "No need to type it all again: your books arrive grouped by series, with the statuses and the ratings you had given them. Missing covers and ISBNs are filled in on their own.",
     "sources": {
-      "booknode": "Booknode",
-      "babelio": "Babelio",
-      "csv": "Goodreads and CSV"
-    },
-    "step1": "Booknode: give your username, we do the rest.",
-    "step2": "Babelio, Goodreads: export your library, then choose the file.",
-    "step3": "Your books are there, shelved by series."
+      "booknode": {
+        "name": "Booknode",
+        "how": "Give your username, we do the rest."
+      },
+      "mangacollec": {
+        "name": "Mangacollec",
+        "how": "Follow the illustrated guide to send your collection."
+      },
+      "babelio": {
+        "name": "Babelio",
+        "how": "Export your library, then pick the file."
+      },
+      "csv": {
+        "name": "Goodreads and CSV",
+        "how": "Pick your file, and that is all."
+      }
+    }
   },
   "footer": "{{name}} · your library, volume by volume",
   "meta": {
     "title": "Manage your book and manga library, volume by volume",
-    "description": "A free app to manage your book and manga collection: series volume by volume, reading tracking, wishlist, statistics, import from Booknode and Babelio."
+    "description": "A free app to manage your book and manga collection: series volume by volume, reading tracking, wishlist, statistics, import from Booknode, Babelio and Mangacollec."
   }
 }
