@@ -81,11 +81,11 @@ GitHub Actions workflows (path-filtered):
   advisory
 
 Actions are pinned by commit SHA (the tag is kept in a trailing comment): a moved tag must
-not be able to change what runs. Dependency updates come from Dependabot, grouped and
-monthly — minor and patch bumps, majors, and security fixes each in one pull request per
-ecosystem — see `.github/dependabot.yml`. Dependabot cannot fix an indirect npm dependency whose
-parent refuses the latest version: those advisories are cleared by hand, by raising the parent,
-refreshing the lockfile or, last, with `pnpm.overrides` in the root `package.json`.
+not be able to change what runs. Dependency updates come from Dependabot, grouped — minor and
+patch bumps, majors, and security fixes each in one pull request per ecosystem — weekly for
+npm, monthly for the rest: see `.github/dependabot.yml`. What stays by hand is an indirect npm
+dependency whose parent has no release that accepts the fix: it takes an entry under `overrides`
+in `pnpm-workspace.yaml`.
 
 Every pull request must be green before it is merged.
 
