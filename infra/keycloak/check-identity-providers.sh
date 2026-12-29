@@ -209,6 +209,9 @@ login="$(curl -sS "$base/realms/librarius/protocol/openid-connect/auth?$query")"
 echo "Reading the sign-in page"
 check "it offers Google" "$login" 'id="social-google"'
 check "it offers Apple"  "$login" 'id="social-apple"'
+# The markup the theme dresses: Keycloak 26 changed it once, and both buttons silently went back
+# to PatternFly's own square outline (#861).
+check "their buttons are the ones the theme dresses" "$login" 'pf-v5-c-button pf-m-tertiary'
 check "it offers to reset the password" "$login" "login-actions/reset-credentials"
 
 # A member registers: the verification mail has to reach the relay, or nobody can sign up.

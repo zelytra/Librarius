@@ -34,7 +34,8 @@
   --line: #e4dbcb;
   --rose: #83635f;
   --rose-soft: #f3e6e3;
-  --on-accent: #1b2416;
+  --accent-fill: var(--accent-deep);
+  --on-accent-fill: #ffffff;
 
   --shadow: 0 6px 18px -10px rgba(74, 64, 52, 0.25);
   --shadow-accent-sm: 0 4px 12px -3px rgba(122, 143, 115, 0.5);
@@ -64,6 +65,8 @@
     --accent: #9aab92;
     --accent-deep: #b6c4ad;
     --accent-soft: #3a4335;
+    --accent-fill: var(--accent);
+    --on-accent-fill: #1b2416;
     --line: #443d34;
     --rose: #dda29b;
     --rose-soft: #3d312e;
@@ -228,13 +231,12 @@ label {
   letter-spacing: 0.3px;
 }
 
-/* In keycloak.v2 the control is a <span> wrapping the <input>; in the pages that
-   still come from the `base` theme it is the <input> itself. Both are named. */
-.pf-v5-c-form-control,
-input.pf-v5-c-form-control,
-.pf-v5-c-form-control > input,
-.pf-v5-c-form-control > select,
-.pf-v5-c-form-control > textarea {
+/* In keycloak.v2 the control is a <span> wrapping the <input>, and on the sign-up form that
+   inner <input> carries the control's own class as well; in the pages that still come from the
+   `base` theme it is the <input> alone. The box is drawn once, on the outermost of them: drawn
+   on both, every field showed two borders, one inside the other (#861). */
+.pf-v5-c-form-control {
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-field);
   background: var(--surface-2);
@@ -243,14 +245,21 @@ input.pf-v5-c-form-control,
   font-size: 15px;
 }
 
+input.pf-v5-c-form-control,
 .pf-v5-c-form-control > input,
 .pf-v5-c-form-control > select,
 .pf-v5-c-form-control > textarea {
   padding: 10px 12px;
 }
 
-.pf-v5-c-form-control {
-  padding: 0;
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select,
+.pf-v5-c-form-control > textarea {
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
 
 .pf-v5-c-form-control::after,
@@ -258,15 +267,52 @@ input.pf-v5-c-form-control,
   border: 0;
 }
 
+/* One focus ring, around the box: the browser drew its own, black and square, inside it. */
 .pf-v5-c-form-control:focus-within,
 input.pf-v5-c-form-control:focus {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent-soft);
-  outline-offset: 1px;
+  border-color: var(--accent-deep);
+  outline: 2px solid var(--accent-deep);
+  outline-offset: -1px;
 }
 
-.pf-v5-c-form-control.pf-m-error {
+.pf-v5-c-form-control > input:focus,
+.pf-v5-c-form-control > select:focus,
+.pf-v5-c-form-control > textarea:focus {
+  outline: none;
+}
+
+/* The sign-up form marks its password alone with PatternFly's error class, and every refused
+   field with `aria-invalid`. */
+.pf-v5-c-form-control.pf-m-error,
+.pf-v5-c-form-control:has([aria-invalid='true']) {
   border-color: var(--rose);
+}
+
+.pf-v5-c-form-control__icon.pf-m-status {
+  color: var(--rose);
+}
+
+/* « * Champs obligatoires », a legend set by default larger than the labels it explains. */
+.subtitle .pf-v5-c-helper-text__item-text {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* What the password has to be, said under the field before anything is refused (#861). The
+   template leaves this container empty until there is an error to put in it, and the error then
+   takes the hint's place. The one sentence of copy in this file: the two forms share the
+   « Mot de passe » label, so a message file cannot say it on one of them only. The number is
+   the realm's own `passwordPolicy`, and `infra/keycloak/check-theme.sh` reads them together. */
+#kc-register-form #input-error-container-password:not(:has(*))::before,
+#kc-passwd-update-form #input-error-container-password-new:not(:has(*))::before {
+  content: '10 caractères au minimum';
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+#kc-register-form #input-error-container-password:not(:has(*)):lang(en)::before,
+#kc-passwd-update-form #input-error-container-password-new:not(:has(*)):lang(en)::before {
+  content: 'At least 10 characters';
 }
 
 /* The asterisk beside a required label, which PatternFly paints its own red. */
@@ -286,8 +332,8 @@ input.pf-v5-c-form-control:focus {
 .pf-v5-c-button.pf-m-primary,
 #kc-login {
   border: 0;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
   box-shadow: var(--shadow-accent-sm);
   font-size: 15px;
   padding: 11px 18px;
@@ -295,42 +341,44 @@ input.pf-v5-c-form-control:focus {
 
 .pf-v5-c-button.pf-m-primary:hover,
 #kc-login:hover {
-  background: var(--accent-deep);
-  color: var(--surface);
+  filter: brightness(1.08);
 }
 
-.pf-v5-c-button.pf-m-primary:focus-visible,
+.pf-v5-c-button:focus-visible,
 #kc-login:focus-visible {
   outline: 2px solid var(--accent-deep);
   outline-offset: 2px;
 }
 
-/* The password-visibility toggle, and the social provider buttons the sign-in
-   issue will add: secondary controls, drawn as an outline rather than a fill. */
+/* Every other button: the password-visibility toggle (`control`), the way back of the reset
+   page (`secondary`) and the identity providers (`tertiary`), drawn as an outline rather than
+   a fill. PatternFly draws its own outline on a square ::after, not on the element, so a border
+   set here alone would leave the original showing as a second frame around the rounded one. */
 .pf-v5-c-button.pf-m-control,
-.pf-v5-c-login__main-footer-links-item-link {
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-button.pf-m-tertiary {
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink-soft);
 }
 
+.pf-v5-c-button.pf-m-control::after,
+.pf-v5-c-button.pf-m-secondary::after,
+.pf-v5-c-button.pf-m-tertiary::after {
+  border: 0;
+}
+
 .pf-v5-c-button.pf-m-control:hover,
-.pf-v5-c-login__main-footer-links-item-link:hover {
+.pf-v5-c-button.pf-m-secondary:hover,
+.pf-v5-c-button.pf-m-tertiary:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
 
-/* PatternFly draws a button's outline on an ::after rather than on the element,
-   so a border set above leaves the original showing through underneath — a bright
-   grey rectangle around the password toggle, glaring on the dark palette. */
-.pf-v5-c-button.pf-m-control::after,
-.pf-v5-c-login__main-footer-links-item-link::after {
-  border-color: var(--line);
-}
-
-.pf-v5-c-button.pf-m-control:hover::after,
-.pf-v5-c-login__main-footer-links-item-link:hover::after {
-  border-color: var(--accent);
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-button.pf-m-tertiary {
+  padding: 11px 18px;
+  font-size: 15px;
 }
 
 /* The password field and its visibility toggle read as one control rather than
@@ -341,7 +389,8 @@ input.pf-v5-c-form-control:focus {
   background: transparent;
 }
 
-.pf-v5-c-input-group > .pf-v5-c-button.pf-m-control {
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  height: 100%;
   border-radius: var(--radius-field);
   padding-inline: 12px;
 }
@@ -416,12 +465,8 @@ a:focus-visible {
    Rendered by keycloak.v2 as a <select> in the card's header once the realm
    declares more than one supported locale. */
 
-.pf-v5-c-login__main-header-utilities select {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-field);
-  background: var(--surface-2);
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control > select {
   color: var(--ink-soft);
-  font-family: var(--font-sans);
   font-size: 13px;
   padding: 7px 10px;
 }
@@ -450,8 +495,8 @@ button.btn {
 .btn-primary,
 input.btn-primary {
   border: 0;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
 }
 
 .btn-default,
@@ -461,58 +506,9 @@ input.btn-default {
   color: var(--ink-soft);
 }
 
-/* Sign in with Google and Apple (#177). keycloak.v2 draws a provider it has an icon
-   for (Google) as a bare 23 px glyph with its name only in `aria-label`, and one it
-   has none for (Apple) as plain text: two shapes, neither of them a 44 px target.
-   Each becomes one full-width button carrying its name; the name of an icon-only
-   provider is read back from its `aria-label` — `::before`, because PatternFly
-   already spends `::after` on the outline. */
-#kc-social-providers {
-  padding-bottom: 24px;
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links-item {
-  width: 100%;
-  margin: 0;
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links-item-link {
-  display: flex;
+/* Sign in with Google and Apple (#177): the logo at the start of the button, the name centred,
+   as keycloak.v2 lays them out; the button itself is the `tertiary` one above. */
+#kc-social-providers .pf-v5-c-button {
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  border-radius: var(--radius-button);
   color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links-item-link::after {
-  border-radius: var(--radius-button);
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links-item-link svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links-item-link:has(svg)::before {
-  content: attr(aria-label);
-  order: 1;
-}
-
-#kc-social-providers .pf-v5-c-login__main-footer-links-item-link:focus-visible {
-  outline: 2px solid var(--accent-deep);
-  outline-offset: 2px;
 }

@@ -40,6 +40,18 @@ check() { # check <description> <condition-output> <expected-substring>
   fi
 }
 
+check_absent() { # check_absent <description> <output> <pattern that must not match>
+  local found
+  found="$(printf '%s' "$2" | grep -oiE -- ".{0,40}($3).{0,40}" | head -3 || true)"
+  if [ -n "$2" ] && [ -z "$found" ]; then
+    echo "  ok    $1"
+  else
+    echo "  FAIL  $1"
+    echo "        found: ${found:-an empty page}"
+    failures=$((failures + 1))
+  fi
+}
+
 cleanup() {
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   rm -rf "$WORK"
@@ -149,11 +161,30 @@ check "and the e-mail address"                   "$refused" 'value="theme-check@
 check "and the first name"                       "$refused" 'value="Theme"'
 check "and the last name"                        "$refused" 'value="Check"'
 
+# #861: the application says « tu » and « e-mail »; Keycloak's French says « vous » and
+# « courriel ». Read on the pages a newcomer meets: the two forms, and the sign-up form sent
+# back empty, which is every message about a missing field at once.
+empty="$(curl -sS -b "$jar" -c "$jar" "$(printf '%s' "$refused" | grep -o 'id="kc-register-form"[^>]*action="[^"]*"' \
+  | sed 's/.*action="//; s/"$//; s/&amp;/\&/g')" --data-urlencode username=)"
+check "a sign-up form sent empty says what is missing" "$empty" "kc-feedback-text"
+formal='vous|votre|veuillez|courriel'
+check_absent "the sign-in form speaks like the application"  "$(sed 's/<script.*//' <<<"$login_fr")" "$formal"
+check_absent "so does the sign-up form"                      "$register" "$formal"
+check_absent "and its messages"                              "$empty" "$formal"
+check_absent "the way back carries no stray quotation mark"  "$register" '«'
+
 css_url="$(printf '%s' "$login_fr" | grep -o '/resources/[^"]*/login/librarius/css/librarius.css' | head -1)"
 css_status="$(curl -s -o "$WORK/served.css" -w '%{http_code}' "$base$css_url")"
 css_bytes="$(wc -c <"$WORK/served.css" | tr -d ' ')"
 check "the stylesheet itself is served"  "$css_status" "200"
 check "and is not an empty file"         "$([ "$css_bytes" -gt 2000 ] && echo big || echo "only $css_bytes bytes")" "big"
+
+# #861: the password rule is written under the field before anything is refused. It is the one
+# number the stylesheet repeats from the realm, so the two are read together.
+length="$(grep -oE 'passwordPolicy[^a-z]+length\([0-9]+\)' "$WORK/rendered.yaml" | grep -oE '[0-9]+' | sort -u)"
+check "the chart asks for one password length" "$(wc -w <<<"$length" | tr -d ' ')" "1"
+check "the French form announces it"  "$(cat "$WORK/served.css")" "$length caractères au minimum"
+check "and the English one"           "$(cat "$WORK/served.css")" "At least $length characters"
 
 echo
 if [ "$failures" -eq 0 ]; then
