@@ -183,6 +183,9 @@ check "Google trusts the verified e-mail"   "$(printf '%s' "$google" | yq -r '.t
 check "Apple trusts the verified e-mail"    "$(printf '%s' "$apple" | yq -r '.trustEmail')" "true"
 check "the first name is optional"          "$(printf '%s' "$profile" | yq -r '.attributes[] | select(.name == "firstName") | has("required")')" "false"
 check "the last name is optional"           "$(printf '%s' "$profile" | yq -r '.attributes[] | select(.name == "lastName") | has("required")')" "false"
+# #865: a name typed at sign-up became the display name every member sees, without a word.
+check "only an admin edits the first name"  "$(printf '%s' "$profile" | yq -r '.attributes[] | select(.name == "firstName") | .permissions.edit | join(",")')." "admin."
+check "only an admin edits the last name"   "$(printf '%s' "$profile" | yq -r '.attributes[] | select(.name == "lastName") | .permissions.edit | join(",")')." "admin."
 check "the e-mail stays required"           "$(printf '%s' "$profile" | yq -r '.attributes[] | select(.name == "email") | has("required")')" "true"
 
 # The realm's security settings (#578, #579, #581, #584), applied by the same Job.
@@ -222,7 +225,12 @@ check "it offers to reset the password" "$login" "login-actions/reset-credential
 # A member registers: the verification mail has to reach the relay, or nobody can sign up.
 echo "Registering an account"
 jar="$WORK/cookies"
-action="$(curl -sS -c "$jar" "$base/realms/librarius/protocol/openid-connect/registrations?$query" \
+form="$(curl -sS -c "$jar" "$base/realms/librarius/protocol/openid-connect/registrations?$query")"
+check "the form asks for a username"      "$form" 'name="username"'
+check "and an e-mail address"             "$form" 'name="email"'
+refute "but for no first name"            "$form" 'name="firstName"'
+refute "nor a last name"                  "$form" 'name="lastName"'
+action="$(printf '%s' "$form" \
   | grep -o 'id="kc-register-form"[^>]*action="[^"]*"' | sed 's/.*action="//; s/"$//; s/&amp;/\&/g')"
 registered="$(curl -sS -L -b "$jar" -c "$jar" "$action" \
   --data-urlencode username=mail-check --data-urlencode email=mail-check@example.org \

@@ -35,7 +35,10 @@ Google does not refuse it as an embedded WebView.
 **Only the e-mail address is imported (#538).** The providers are asked for the e-mail
 scope alone, and the realm's user profile makes first and last name optional
 (`infra/helm/librarius/files/keycloak-user-profile.json`), so a first sign-in creates the
-account without a form. The API creates the `app_user` row on the account's first request
+account without a form. The same profile leaves both names to admins, so the sign-up form asks
+for a username, an e-mail address and a password only (#865): a name typed there became the
+display name every member sees. A new account now starts with its username, changed in Settings;
+the names and display names of older accounts are untouched. The API creates the `app_user` row on the account's first request
 (`CurrentUser.require`), with an insert that does nothing when the row already exists: the
 app's first screen sends several requests at once, and none of them may fail on it (#721). Such an account's token carries no `name`, and its
 `preferred_username` is the e-mail address: `CurrentUser.initialDisplayName` never takes a
@@ -119,7 +122,7 @@ Keycloak imports `realm-librarius.json` only when the realm does not exist yet, 
 to it never reaches a running deployment on its own. On every deploy, the chart's
 `keycloak-setup` Job applies to the live realm what has to stay true there: the session
 lifetimes (`keycloak.sessions` in `values.yaml`), the user profile (first and last name
-optional), the Google and Apple identity providers and the SMTP relay whose Secrets exist, the confidential client
+optional, and edited by admins only), the Google and Apple identity providers and the SMTP relay whose Secrets exist, the confidential client
 `librarius-api-admin`, whose service account (`realm-management` → `manage-users` only)
 lets the api delete a Keycloak login when a reader deletes their account, and the public
 client `librarius-mobile` the installed application signs in with — PKCE `S256`, redirect
