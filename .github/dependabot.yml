@@ -5,9 +5,11 @@
 # security fixes gathered in one of their own — rather than a stream of one-line
 # bumps that nobody reviews. The first day of the month, early morning.
 #
-# Transitive advisories under the toolchain are cleared by refreshing the lockfile
-# (`pnpm update -r --no-save`) and, where a parent pins an old range, by the
-# `pnpm.overrides` of the root package.json.
+# What Dependabot cannot do with pnpm: it moves an indirect dependency to its latest
+# version or not at all, never its parent, and never writes an override. Such a security run
+# ends on `security_update_not_possible` and opens no pull request, however long one waits
+# (#884). Nothing in this file changes that: .claude/docs/ARCHITECTURE.md, "Advisories
+# Dependabot cannot fix", says how they are cleared by hand.
 #
 # Only labels that exist in the repository are used here: Dependabot silently
 # drops a label it cannot find.

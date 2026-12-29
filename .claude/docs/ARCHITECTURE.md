@@ -386,13 +386,32 @@ regeneration.
 | Static analysis | CodeQL on `javascript-typescript` and `java-kotlin`, weekly and on every pull request (`codeql.yml`) |
 | Dependency vulnerabilities | `pnpm audit --prod --audit-level high` blocks the pull request (`audit.yml`); Maven is covered by Dependabot alerts only — no keyless CI gate exists (see below) |
 | Supply chain | Every GitHub Action pinned by commit SHA, version in a trailing comment; Dependabot bumps SHA and comment together |
-| Dependency updates | Dependabot monthly, condensed (#133): per ecosystem one group of minor/patch bumps (npm: runtime and toolchain apart), one of majors, one of security fixes (`applies-to: security-updates`), 3 open PRs at most. Transitive npm advisories: `pnpm update -r --no-save`, then `pnpm.overrides` (root `package.json`) where a parent pins a vulnerable range — `glob` under `workbox-build`, `minimatch` 7–11, `brace-expansion` 1.x. Left: `deepmerge` (low, no patched release) |
+| Dependency updates | Dependabot monthly, condensed (#133): per ecosystem one group of minor/patch bumps (npm: runtime and toolchain apart), one of majors, one of security fixes (`applies-to: security-updates`), 3 open PRs at most. Transitive npm advisories: see below |
 
 The Maven side has no CI gate: OWASP dependency-check now needs an NVD API key, and the
 keyless alternatives (Sonatype OSS Index anonymous, GitHub's dependency-review) either
 throttle per runner IP or need the dependency graph enabled on the repository. Enabling
 **Dependency graph** and **Dependabot security updates** in the repository settings is the
 missing piece; the gate can then be revisited.
+
+### Advisories Dependabot cannot fix (#884)
+
+With pnpm, Dependabot asks for the latest version of an indirect dependency; when a parent's
+range refuses it, the run ends on `security_update_not_possible` and no pull request comes.
+`pnpm audit` lists what is open on the whole tree, `pnpm why -r <package>` names the parent.
+Then, in this order:
+
+1. **The parent has a release that accepts the fix**: raise the parent. The four
+   `@capacitor/{core,cli,android,ios}` move together, `core` in `apps/web` too, and
+   `pnpm mobile:build` rewrites the version in `CapApp-SPM/Package.swift`: commit it.
+2. **The parent's range already allows a fixed version**: refresh the lockfile. To move that
+   package alone, add an override for it, run `pnpm install --lockfile-only`, remove the
+   override and run it again: pnpm keeps what is locked. `pnpm update -r <package>` works too,
+   and moves unrelated indirect dependencies along.
+3. **The parent pins the old version and has no newer release**: `pnpm.overrides` in the root
+   `package.json`, scoped to that parent, once the tool has been run with it. In place: `glob`
+   under `workbox-build`, `node-html-parser` under `@capacitor/assets`, `minimatch` 7–11,
+   `brace-expansion` 1.x.
 
 ### Where the session lives (#581)
 

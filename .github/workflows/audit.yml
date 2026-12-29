@@ -39,8 +39,9 @@ jobs:
       #
       # Scoped to `--prod` deliberately. Runtime dependencies are the ones that
       # reach a browser; the toolchain (vitest, orval, eslint and their trees)
-      # runs on trusted machines only and is kept current by the weekly
-      # Dependabot pull requests instead of by a hard gate — otherwise a
+      # runs on trusted machines only and is kept current by the monthly
+      # Dependabot pull requests, and by hand where Dependabot cannot
+      # (.github/dependabot.yml), instead of by a hard gate — otherwise a
       # build-tool advisory blocks every unrelated pull request.
       #
       # Advisories deliberately accepted would be listed in `pnpm.auditConfig`
