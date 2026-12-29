@@ -28,7 +28,7 @@
     "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "^8.7.2",
     "@librarius/web": "workspace:*",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "typescript": "~5.9.3"
   }
 }

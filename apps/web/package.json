@@ -52,7 +52,7 @@
     "jsdom": "^31.0.1",
     "msw": "^3.0.5",
     "orval": "^8.23.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "subset-font": "^2.5.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.65.0",
